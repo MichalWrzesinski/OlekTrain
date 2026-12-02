@@ -28,13 +28,19 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - **Jedź:** perspective camera fitted numerically to the prototype trapezoid (far edge 510 px at y 130, near edge 876 px at y 282): vertical FOV 59.7°, pitch 36.54° down, position (10, 6.673, 18.989). Narrower viewports widen the FOV to keep the board width ("contain").
 - The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
 
+## Frame time
+
+`DriveSession.advance` in `src/game/simulation.ts` caps each call at `MAX_FRAME` (0.1 s) and integrates in `MAX_STEP` (0.04 s) sub-steps; the UI loop in `src/ui/app.ts` applies the same 0.1 s cap to the smoke. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
+
 ## Performance budgets
 
-Provisional until the rendering spike on reference devices (TASK-003): main JS chunk ≤ 800 kB minified (Three.js ≈ 600 kB); 60 fps target, no recurring frame > 50 ms on a populated 20 × 10 board with steam. Record measured numbers here with device, build and date.
+Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.
+
+Measured 2026-12-02, commit on `feat/TASK-003-catalogue-visuals`, headless Chromium 159 on the owner's Mac, 1440 × 810: 657 kB JS; p50 16.7 ms, p95 16.7 ms, max 16.8 ms over 5 s of driving with smoke after warm-up; first frame ~270 ms. Reference phone and tablet measurements are pending device access.
 
 ## Quality checks
 
-`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.
+`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`. GitHub runners have no GPU (software WebGL), so Playwright allows 90 s per test on CI; local runs keep 30 s. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.
 
 ## Known conditions
 
