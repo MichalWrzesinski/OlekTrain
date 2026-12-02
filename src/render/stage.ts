@@ -1,0 +1,190 @@
+import * as THREE from "three";
+import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
+import { createIsland } from "./island";
+import { createTrackMeshes } from "./tracks";
+
+export type ViewMode = "build" | "drive";
+
+/**
+ * Reference composition from the prototype: a 1000 × 562.8 frame. Build shows the board at
+ * 35.5 px per cell centred on (10, 5); Drive is a pinhole camera fitted to the prototype's
+ * trapezoid (far edge 510 px wide at y 130, near edge 876 px at y 282).
+ */
+export const COMPOSITION = {
+  aspect: 1000 / 562.8,
+  build: { width: 1000 / 35.5, centre: new THREE.Vector3(10, 0, 5) },
+  drive: {
+    fov: 59.7,
+    position: new THREE.Vector3(10, 6.673, 10 + 8.989),
+    pitchDeg: 36.54,
+  },
+} as const;
+
+/** Returns true when WebGL 2 is available. */
+export function webglAvailable(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2"));
+  } catch {
+    return false;
+  }
+}
+
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly buildCamera = new THREE.OrthographicCamera();
+  readonly driveCamera = new THREE.PerspectiveCamera();
+  private mode: ViewMode = "build";
+  private readonly grid: THREE.Group;
+  private tracks: THREE.Group | null = null;
+  private frameRequested = false;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    this.scene.add(new THREE.HemisphereLight(0xf4fbff, 0x6b8a3a, 1.6));
+    const sun = new THREE.DirectionalLight(0xfff2d6, 1.9);
+    sun.position.set(-6, 14, 10);
+    this.scene.add(sun);
+    this.scene.add(createIsland());
+    this.grid = createGrid();
+    this.scene.add(this.grid);
+
+    const { position, pitchDeg, fov } = COMPOSITION.drive;
+    this.driveCamera.fov = fov;
+    this.driveCamera.position.copy(position);
+    this.driveCamera.rotation.set(-THREE.MathUtils.degToRad(pitchDeg), 0, 0);
+    this.driveCamera.near = 0.5;
+    this.driveCamera.far = 100;
+
+    this.buildCamera.position.set(COMPOSITION.build.centre.x, 30, COMPOSITION.build.centre.z);
+    this.buildCamera.up.set(0, 0, -1);
+    this.buildCamera.lookAt(COMPOSITION.build.centre);
+    this.buildCamera.near = 1;
+    this.buildCamera.far = 60;
+  }
+
+  get camera(): THREE.Camera {
+    return this.mode === "build" ? this.buildCamera : this.driveCamera;
+  }
+
+  setMode(mode: ViewMode): void {
+    this.mode = mode;
+    this.grid.visible = mode === "build";
+    this.requestRender();
+  }
+
+  setLayout(layout: Layout): void {
+    if (this.tracks) {
+      this.scene.remove(this.tracks);
+      this.tracks.traverse((object) => {
+        if (object instanceof THREE.Mesh) (object.geometry as THREE.BufferGeometry).dispose();
+      });
+    }
+    this.tracks = createTrackMeshes(layout);
+    this.scene.add(this.tracks);
+    this.requestRender();
+  }
+
+  /** Fit the reference composition inside the canvas ("contain"), preserving its aspect. */
+  resize(): void {
+    const width = Math.max(1, this.canvas.clientWidth);
+    const height = Math.max(1, this.canvas.clientHeight);
+    this.renderer.setSize(width, height, false);
+    const aspect = width / height;
+    const reference = COMPOSITION.aspect;
+
+    const buildWidth = COMPOSITION.build.width * Math.max(1, aspect / reference);
+    const buildHeight = buildWidth / aspect;
+    Object.assign(this.buildCamera, {
+      left: -buildWidth / 2,
+      right: buildWidth / 2,
+      top: buildHeight / 2,
+      bottom: -buildHeight / 2,
+    });
+    this.buildCamera.updateProjectionMatrix();
+
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(COMPOSITION.drive.fov / 2));
+    const fitted = aspect < reference ? halfTan * (reference / aspect) : halfTan;
+    this.driveCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
+    this.driveCamera.aspect = aspect;
+    this.driveCamera.updateProjectionMatrix();
+    this.requestRender();
+  }
+
+  /** Board cell under a client point, picked on the ground plane with the active camera. */
+  pickCell(clientX: number, clientY: number): { x: number; y: number } | null {
+    const point = this.pickGround(clientX, clientY);
+    if (!point) return null;
+    const x = Math.floor(point.x);
+    const y = Math.floor(point.z);
+    return x >= 0 && y >= 0 && x < BOARD_COLUMNS && y < BOARD_ROWS ? { x, y } : null;
+  }
+
+  pickGround(clientX: number, clientY: number): THREE.Vector3 | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    return this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
+  }
+
+  /** Project a board point to client coordinates with the active camera. */
+  toClient(x: number, y: number, height = 0): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const v = new THREE.Vector3(x, height, y).project(this.camera);
+    return {
+      x: rect.left + ((v.x + 1) / 2) * rect.width,
+      y: rect.top + ((1 - v.y) / 2) * rect.height,
+    };
+  }
+
+  requestRender(): void {
+    if (this.frameRequested) return;
+    this.frameRequested = true;
+    requestAnimationFrame(() => {
+      this.frameRequested = false;
+      this.renderer.render(this.scene, this.camera);
+    });
+  }
+
+  dispose(): void {
+    this.renderer.dispose();
+  }
+}
+
+function createGrid(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "grid";
+  const light = new THREE.MeshBasicMaterial({ color: 0xf1ff75, transparent: true, opacity: 0.17 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x365e18, transparent: true, opacity: 0.12 });
+  const cell = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  for (let y = 0; y < BOARD_ROWS; y++) {
+    for (let x = 0; x < BOARD_COLUMNS; x++) {
+      const mesh = new THREE.Mesh(cell, (x + y) % 2 ? dark : light);
+      mesh.position.set(x + 0.5, 0.004, y + 0.5);
+      group.add(mesh);
+    }
+  }
+  const points: THREE.Vector3[] = [];
+  for (let x = 0; x <= BOARD_COLUMNS; x++) {
+    points.push(new THREE.Vector3(x, 0.006, 0), new THREE.Vector3(x, 0.006, BOARD_ROWS));
+  }
+  for (let y = 0; y <= BOARD_ROWS; y++) {
+    points.push(new THREE.Vector3(0, 0.006, y), new THREE.Vector3(BOARD_COLUMNS, 0.006, y));
+  }
+  group.add(
+    new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.LineBasicMaterial({ color: 0xf8ffac, transparent: true, opacity: 0.45 }),
+    ),
+  );
+  return group;
+}

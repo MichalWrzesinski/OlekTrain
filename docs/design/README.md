@@ -10,8 +10,8 @@ The approved direction is the interactive HTML prototype in [`prototype/`](proto
 
 ## Assets
 
-| File                                                                 | Use                                                 | Origin and rights                                                                                  |
-| -------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `logo.png`, `chlopiec.png`, `parowoz.png`, `chmura.svg`, `ikona.svg` | Title screen, clouds, favicon / app icon            | Supplied by the owner with the brief; origin and usage rights to be recorded before public release |
-| `wyspa-z-gory.svg`                                                   | Island outline used by the 3D island                | Supplied by the owner; same as above                                                               |
-| `wyspa-bez-siatki.png`, `wyspa-z-gory.png`                           | Visual reference for island materials (not shipped) | Supplied by the owner                                                                              |
+| File                                                                 | Use                                                 | Origin and rights                                                  |
+| -------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
+| `logo.png`, `chlopiec.png`, `parowoz.png`, `chmura.svg`, `ikona.svg` | Title screen, clouds, favicon / app icon            | Created by the owner, who holds full rights (confirmed 2026-12-02) |
+| `wyspa-z-gory.svg`                                                   | Island outline used by the 3D island                | Created by the owner, full rights (confirmed 2026-12-02)           |
+| `wyspa-bez-siatki.png`, `wyspa-z-gory.png`                           | Visual reference for island materials (not shipped) | Created by the owner, full rights (confirmed 2026-12-02)           |

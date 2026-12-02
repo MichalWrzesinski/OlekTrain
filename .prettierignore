@@ -1,0 +1,9 @@
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+docs/standards/
+docs/design/prototype/
+src-tauri/target/
+src-tauri/gen/

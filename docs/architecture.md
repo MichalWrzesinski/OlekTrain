@@ -1,0 +1,23 @@
+# Architecture
+
+Static single-page game; the same `dist/` build is served on the web, cached by the PWA service worker and bundled into Tauri shells.
+
+## Modules
+
+| Path            | Responsibility                                                                                                                                                                                         | May depend on               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `src/game/`     | Typed game rules: catalogue (footprints, ports, links), board occupancy and edits, track network (port pairing), route selection, presets, seeded randomness; later the deterministic drive simulation | nothing outside `src/game/` |
+| `src/render/`   | Three.js stage: island, grid, track meshes, cameras, ground-plane picking                                                                                                                              | `src/game/`, `three`        |
+| `src/ui/`       | DOM screens and controls, app state wiring, announcements                                                                                                                                              | `src/game/`, `src/render/`  |
+| `src/platform/` | Orientation, lifecycle, PWA/Tauri adapters (planned)                                                                                                                                                   | browser / Tauri APIs        |
+
+## Track model
+
+- Every piece has ports on the half-cell lattice of its footprint and links between ports (straight or quarter circle with a tangent corner). Turnouts have `common`, `straight`, `branch` ports and two links.
+- Two ports connect when their world positions coincide and their outward tangents are opposite; a point shared by more than two ports connects nothing.
+- Turnout settings are explicit state keyed by placed item uid (`TurnoutState`), not stored on the layout.
+- Route for Drive: first closed loop in placement order, otherwise the longest open route from a free end (ties: placement order).
+
+## Data
+
+No personal data, no network calls, no persistent storage in the first release. Board state lives in memory for the session.

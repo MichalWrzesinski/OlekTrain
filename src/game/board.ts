@@ -1,0 +1,103 @@
+import { definition, type ItemDefinition } from "./catalogue";
+
+export const BOARD_COLUMNS = 20;
+export const BOARD_ROWS = 10;
+
+/** An item placed on the board. `x`, `y` is the top-left anchor cell. */
+export interface PlacedItem {
+  readonly uid: number;
+  readonly defId: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Tracks and scenery share one occupancy space; order is placement order. */
+export interface Layout {
+  readonly items: readonly PlacedItem[];
+  readonly nextUid: number;
+}
+
+export const EMPTY_LAYOUT: Layout = { items: [], nextUid: 1 };
+
+export function footprint(item: PlacedItem): { x: number; y: number; w: number; h: number } {
+  const { w, h } = definition(item.defId);
+  return { x: item.x, y: item.y, w, h };
+}
+
+export function occupantAt(layout: Layout, x: number, y: number): PlacedItem | undefined {
+  return layout.items.find((item) => {
+    const box = footprint(item);
+    return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
+  });
+}
+
+export function insideBoard(x: number, y: number, w = 1, h = 1): boolean {
+  return (
+    Number.isInteger(x) &&
+    Number.isInteger(y) &&
+    x >= 0 &&
+    y >= 0 &&
+    x + w <= BOARD_COLUMNS &&
+    y + h <= BOARD_ROWS
+  );
+}
+
+export function canPlace(layout: Layout, def: ItemDefinition, x: number, y: number): boolean {
+  if (!insideBoard(x, y, def.w, def.h)) return false;
+  return !layout.items.some((other) => {
+    const box = footprint(other);
+    return x < box.x + box.w && x + def.w > box.x && y < box.y + box.h && y + def.h > box.y;
+  });
+}
+
+export type EditOutcome =
+  | { readonly kind: "placed"; readonly item: PlacedItem }
+  | { readonly kind: "removed"; readonly item: PlacedItem }
+  | { readonly kind: "rejected" }
+  | { readonly kind: "none" };
+
+/**
+ * One click on cell (x, y): removes the occupant if any (even with a tool selected); otherwise
+ * places the selected item with (x, y) as its top-left anchor. Invalid placements leave the
+ * layout unchanged.
+ */
+export function clickCell(
+  layout: Layout,
+  x: number,
+  y: number,
+  selectedId: string | null,
+): { layout: Layout; outcome: EditOutcome } {
+  if (!insideBoard(x, y)) return { layout, outcome: { kind: "none" } };
+  const occupant = occupantAt(layout, x, y);
+  if (occupant) {
+    return {
+      layout: { ...layout, items: layout.items.filter((item) => item !== occupant) },
+      outcome: { kind: "removed", item: occupant },
+    };
+  }
+  if (selectedId === null) return { layout, outcome: { kind: "none" } };
+  const def = definition(selectedId);
+  if (!canPlace(layout, def, x, y)) return { layout, outcome: { kind: "rejected" } };
+  const item: PlacedItem = { uid: layout.nextUid, defId: def.id, x, y };
+  return {
+    layout: { items: [...layout.items, item], nextUid: layout.nextUid + 1 },
+    outcome: { kind: "placed", item },
+  };
+}
+
+export function clearLayout(layout: Layout): Layout {
+  return { items: [], nextUid: layout.nextUid };
+}
+
+/** Build a layout from (defId, x, y) triples, validating every placement. */
+export function layoutFrom(entries: readonly (readonly [string, number, number])[]): Layout {
+  let layout = EMPTY_LAYOUT;
+  for (const [defId, x, y] of entries) {
+    const next = clickCell(layout, x, y, defId);
+    if (next.outcome.kind !== "placed") {
+      throw new Error(`Invalid placement of ${defId} at ${x},${y}`);
+    }
+    layout = next.layout;
+  }
+  return layout;
+}

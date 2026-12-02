@@ -1,0 +1,244 @@
+import { describe, expect, it } from "vitest";
+import {
+  BOARD_COLUMNS,
+  BOARD_ROWS,
+  EMPTY_LAYOUT,
+  clearLayout,
+  clickCell,
+  footprint,
+  layoutFrom,
+  occupantAt,
+} from "./board";
+import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, trackDefinition } from "./catalogue";
+import { buildNetwork, traversal, type PlacedTrack } from "./network";
+import { PRESETS, choosePreset, loopLayout, seededRandom } from "./presets";
+import { exitName, selectRoute } from "./route";
+
+describe("catalogue", () => {
+  it("has the agreed variants and footprints", () => {
+    expect(STRAIGHTS.map((d) => [d.w, d.h])).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
+    expect(CURVES).toHaveLength(4);
+    expect(CURVES.every((d) => d.w === 2 && d.h === 2)).toBe(true);
+    expect(TURNOUTS).toHaveLength(8);
+    expect(new Set(TURNOUTS.map((d) => d.id)).size).toBe(8);
+    expect(SCENERY.map((d) => [d.kind, d.w, d.h])).toEqual([
+      ["pine", 1, 1],
+      ["leaf", 1, 1],
+      ["station", 3, 1],
+      ["station", 1, 3],
+    ]);
+  });
+
+  it("defines the base turnout ports from the brief", () => {
+    const base = trackDefinition("turnout-h-fn");
+    expect(base.ports).toEqual({ common: [0, 0.5], straight: [2, 0.5], branch: [1.5, 2] });
+  });
+
+  it("keeps every port on the half-cell edge lattice of its footprint", () => {
+    for (const def of [...STRAIGHTS, ...CURVES, ...TURNOUTS]) {
+      for (const [x, y] of Object.values(def.ports)) {
+        const onEdge = x === 0 || y === 0 || x === def.w || y === def.h;
+        expect(onEdge, `${def.id} ${x},${y}`).toBe(true);
+        expect((x * 2) % 1, def.id).toBe(0);
+        expect((y * 2) % 1, def.id).toBe(0);
+      }
+    }
+  });
+});
+
+describe("board editing", () => {
+  it("places with the clicked cell as the top-left anchor", () => {
+    const { layout, outcome } = clickCell(EMPTY_LAYOUT, 3, 4, "curve-ne");
+    expect(outcome.kind).toBe("placed");
+    expect(occupantAt(layout, 4, 5)?.defId).toBe("curve-ne");
+    expect(occupantAt(layout, 5, 5)).toBeUndefined();
+  });
+
+  it("rejects out-of-bounds and overlapping placements without changing the layout", () => {
+    const outOfBounds = clickCell(EMPTY_LAYOUT, BOARD_COLUMNS - 1, 0, "straight-h");
+    expect(outOfBounds.outcome.kind).toBe("rejected");
+    expect(outOfBounds.layout).toBe(EMPTY_LAYOUT);
+    const bottom = clickCell(EMPTY_LAYOUT, 0, BOARD_ROWS - 2, "station-v");
+    expect(bottom.outcome.kind).toBe("rejected");
+
+    const tree = clickCell(EMPTY_LAYOUT, 5, 5, "pine").layout;
+    const overlap = clickCell(tree, 4, 5, "straight-h");
+    expect(overlap.outcome.kind).toBe("rejected");
+    expect(overlap.layout).toBe(tree);
+  });
+
+  it("removes a whole item when any occupied cell is clicked, even with a tool selected", () => {
+    const station = clickCell(EMPTY_LAYOUT, 2, 2, "station-h").layout;
+    const removed = clickCell(station, 4, 2, "pine");
+    expect(removed.outcome.kind).toBe("removed");
+    expect(removed.layout.items).toHaveLength(0);
+    // The click performs one action; the next click can place in the cleared area.
+    const placed = clickCell(removed.layout, 4, 2, "pine");
+    expect(placed.outcome.kind).toBe("placed");
+  });
+
+  it("clears tracks and scenery", () => {
+    const layout = layoutFrom([
+      ["pine", 0, 0],
+      ["straight-h", 2, 0],
+    ]);
+    expect(clearLayout(layout).items).toHaveLength(0);
+  });
+});
+
+function tracksOf(layout: ReturnType<typeof layoutFrom>): PlacedTrack[] {
+  return buildNetwork(layout).tracks.slice();
+}
+
+describe("track connectivity", () => {
+  it("joins the 4 × 4 loop of four curves into a closed route", () => {
+    const layout = layoutFrom([
+      ["curve-es", 0, 0],
+      ["curve-sw", 2, 0],
+      ["curve-wn", 2, 2],
+      ["curve-ne", 0, 2],
+    ]);
+    const network = buildNetwork(layout);
+    expect(network.ports.every((port) => network.neighbour(port))).toBe(true);
+    const route = selectRoute(network, new Map());
+    expect(route?.closed).toBe(true);
+    expect(route?.steps).toHaveLength(4);
+    expect(route?.length).toBeCloseTo(4 * ((1.5 * Math.PI) / 2));
+  });
+
+  it("does not join a straight end to the side of a perpendicular track", () => {
+    // Horizontal straight ends at (2, 0.5); the adjacent vertical straight's ports are at
+    // (2.5, 0) and (2.5, 2), so the pieces touch without a rail connection.
+    const layout = layoutFrom([
+      ["straight-h", 0, 0],
+      ["straight-v", 2, 0],
+    ]);
+    const network = buildNetwork(layout);
+    expect(network.ports.some((port) => network.neighbour(port))).toBe(false);
+  });
+
+  it("closes every preset loop and matches the prototype footprints", () => {
+    const sizes = PRESETS.map((make) => {
+      const layout = make();
+      const boxes = layout.items.map(footprint);
+      const left = Math.min(...boxes.map((b) => b.x));
+      const top = Math.min(...boxes.map((b) => b.y));
+      const right = Math.max(...boxes.map((b) => b.x + b.w));
+      const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+      const route = selectRoute(buildNetwork(layout), new Map());
+      expect(route?.closed).toBe(true);
+      expect(route?.steps).toHaveLength(layout.items.length);
+      return [right - left, bottom - top];
+    });
+    expect(sizes).toEqual([
+      [10, 6],
+      [14, 8],
+      [18, 10],
+    ]);
+  });
+
+  it("reports section lengths consistent with the geometry", () => {
+    const layout = loopLayout(0, 0, 6, 4);
+    const route = selectRoute(buildNetwork(layout), new Map());
+    if (!route) throw new Error("route expected");
+    const sum = route.steps.reduce(
+      (total, step) => total + traversal(step.entry.track, step.entry.name, step.exit.name).length,
+      0,
+    );
+    expect(route.length).toBeCloseTo(sum);
+  });
+});
+
+describe("route selection", () => {
+  it("disables driving on an empty board", () => {
+    expect(selectRoute(buildNetwork(EMPTY_LAYOUT), new Map())).toBeNull();
+  });
+
+  it("drives a single straight as an open route", () => {
+    const route = selectRoute(buildNetwork(layoutFrom([["straight-h", 4, 4]])), new Map());
+    expect(route?.closed).toBe(false);
+    expect(route?.length).toBeCloseTo(2);
+  });
+
+  it("prefers a closed loop over a longer open route", () => {
+    const layout = layoutFrom([
+      ["straight-h", 0, 9],
+      ["straight-h", 2, 9],
+      ["straight-h", 4, 9],
+      ["straight-h", 6, 9],
+      ["straight-h", 8, 9],
+      ["straight-h", 10, 9],
+      ["curve-es", 0, 0],
+      ["curve-sw", 2, 0],
+      ["curve-wn", 2, 2],
+      ["curve-ne", 0, 2],
+    ]);
+    expect(selectRoute(buildNetwork(layout), new Map())?.closed).toBe(true);
+  });
+
+  it("chooses the longest open route, ties broken by placement order", () => {
+    const layout = layoutFrom([
+      ["straight-h", 0, 0],
+      ["straight-h", 0, 4],
+      ["straight-h", 2, 4],
+      ["straight-h", 0, 8],
+      ["straight-h", 2, 8],
+    ]);
+    const route = selectRoute(buildNetwork(layout), new Map());
+    expect(route?.length).toBeCloseTo(4);
+    expect(route?.steps[0]?.entry.track.item.y).toBe(4);
+  });
+});
+
+describe("turnouts", () => {
+  const all = TURNOUTS.map((def) => tracksOf(layoutFrom([[def.id, 0, 0]]))[0]);
+
+  it("follows the setting from common and returns to common from either leg", () => {
+    const [base] = tracksOf(layoutFrom([["turnout-h-fn", 0, 0]]));
+    if (!base) throw new Error("turnout expected");
+    const network = buildNetwork(layoutFrom([["turnout-h-fn", 0, 0]]));
+    const [placed] = network.tracks;
+    if (!placed) throw new Error("turnout expected");
+    const common = network.portOf(placed, "common");
+    expect(exitName(common, new Map())).toBe("straight");
+    expect(exitName(common, new Map([[placed.item.uid, "branch"]]))).toBe("branch");
+    expect(exitName(network.portOf(placed, "branch"), new Map())).toBe("common");
+    expect(exitName(network.portOf(placed, "straight"), new Map())).toBe("common");
+  });
+
+  it("produces eight distinct variants whose branch is a true quarter circle", () => {
+    const shapes = new Set<string>();
+    for (const track of all) {
+      if (!track) throw new Error("turnout expected");
+      shapes.add(JSON.stringify(track.def.ports));
+      const branch = traversal(track, "common", "branch");
+      expect(branch.length).toBeCloseTo((1.5 * Math.PI) / 2);
+      const start = branch.sample(0);
+      const straight = traversal(track, "common", "straight").sample(0);
+      // Branch and straight leave the common port with the same tangent.
+      expect(start.tx).toBeCloseTo(straight.tx);
+      expect(start.ty).toBeCloseTo(straight.ty);
+    }
+    expect(shapes.size).toBe(8);
+  });
+});
+
+describe("preset choice", () => {
+  it("never repeats the previous preset and is reproducible with a seed", () => {
+    const random = seededRandom(42);
+    let previous: number | null = null;
+    const picks: number[] = [];
+    for (let i = 0; i < 50; i++) {
+      const pick = choosePreset(previous, random);
+      expect(pick).not.toBe(previous);
+      picks.push(pick);
+      previous = pick;
+    }
+    expect(new Set(picks).size).toBe(3);
+    const again = seededRandom(42);
+    expect(choosePreset(null, again)).toBe(picks[0]);
+  });
+});

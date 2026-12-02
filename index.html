@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#167bbc" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <title>OlekTrain</title>
+    <link rel="icon" href="./assets/ikona.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main id="app">
+      <section id="home" class="screen" aria-label="Menu główne">
+        <div class="sky" aria-hidden="true">
+          <i class="cloud cloud-nw"></i><i class="cloud cloud-ne"></i> <i class="cloud cloud-sw"></i
+          ><i class="cloud cloud-se"></i>
+        </div>
+        <div class="hero">
+          <h1><img src="./assets/logo.png" alt="OlekTrain" /></h1>
+          <img class="boy" src="./assets/chlopiec.png" alt="" />
+          <button class="wood menu" id="start-game" type="button">Start</button>
+          <img class="engine" src="./assets/parowoz.png" alt="" />
+        </div>
+      </section>
+
+      <section id="game" class="screen" aria-label="Gra" data-view="build" hidden>
+        <div class="sky" aria-hidden="true">
+          <i class="cloud cloud-nw"></i><i class="cloud cloud-ne"></i> <i class="cloud cloud-sw"></i
+          ><i class="cloud cloud-se"></i>
+        </div>
+        <canvas id="stage" aria-label="Plansza wyspy" role="img"></canvas>
+        <header class="top">
+          <div class="top-left">
+            <div class="modes" role="group" aria-label="Tryb gry">
+              <div class="mode-buttons">
+                <button class="wood mode" type="button" data-mode="build" aria-pressed="true">
+                  Buduj
+                </button>
+                <button class="wood mode" type="button" data-mode="drive" aria-pressed="false">
+                  Jedź
+                </button>
+              </div>
+              <svg
+                id="switch-art"
+                viewBox="0 0 108 62"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                focusable="false"
+              ></svg>
+            </div>
+            <button class="wood clear-layout" id="clear-layout" type="button">Wyczyść</button>
+          </div>
+          <button class="wood square" id="back" type="button" aria-label="Menu główne">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                d="M5 19 20 7l15 12m-26-2v16h8v-9h6v9h8V17"
+                fill="none"
+                stroke="#612d11"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </header>
+      </section>
+
+      <section id="no-webgl" class="screen notice" hidden>
+        <img src="./assets/logo.png" alt="OlekTrain" />
+        <p>Ta przeglądarka nie obsługuje grafiki potrzebnej do gry.</p>
+        <p>Włącz akcelerację sprzętową albo otwórz grę w innej przeglądarce.</p>
+        <button class="wood menu" id="retry-webgl" type="button">Spróbuj ponownie</button>
+      </section>
+
+      <section id="portrait" class="screen notice" aria-label="Orientacja pozioma">
+        <img src="./assets/logo.png" alt="OlekTrain" />
+        <p>Obróć ekran do poziomu</p>
+      </section>
+
+      <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
