@@ -10,6 +10,10 @@ process.env.VITE_APP_VERSION ??= process.env.GITHUB_SHA
   : version;
 
 export default defineConfig({
+  define: {
+    // Also compiled into the bundle, so each version has its own hashed JS.
+    __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION),
+  },
   // Relative base so the same build works from a web root, a sub-path and the Tauri shell.
   base: "./",
   build: {
@@ -54,6 +58,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,webmanifest}"],
         globIgnores: ["**/*.map"],
+        // Only Vite's content-hashed files skip revisioning; public/assets keeps stable names
+        // (logo.webp, ikona.svg…) and must be revisioned by content.
+        dontCacheBustURLsMatching: /-[A-Za-z0-9_-]{8}\.\w+$/,
         cleanupOutdatedCaches: true,
         // The first worker takes over the page that installed it, so a later update waits
         // behind a controlled client instead of activating under an uncontrolled one.
