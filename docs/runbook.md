@@ -20,28 +20,44 @@ Decision: [ADR 0001](decisions/0001-staging-hosting.md). The site is static: no 
    ```
 3. **Deploy user and directory** — creates `deploy-olektrain` (locked password, no sudo) whose key may only write into `/srv/OlekTrain` through `rrsync`, and `/srv/OlekTrain` (group `www-data`); stops without changes if either already exists:
    ```bash
-   scp infra/staging/setup-server.sh infra/staging/nginx-olektrain.conf you@SERVER:/tmp/
+   scp infra/staging/setup-server.sh infra/staging/nginx-olektrain-bootstrap.conf you@SERVER:/tmp/
    ssh -t you@SERVER "sudo bash /tmp/setup-server.sh \"$(cat olektrain-staging-deploy.pub)\""
    ```
    If `/etc/ssh/sshd_config` has an `AllowUsers` line, add `deploy-olektrain` and reload sshd.
-4. **nginx site** — installed only if the test passes; otherwise it is removed again, so a broken file never stays (a failed reload at the next certificate renewal would stop every site):
+4. **Check the shared nginx first** — `http2 on;` needs nginx 1.25.1+, and the two certbot files must exist (if one is missing, remove its line from `infra/staging/nginx-olektrain.conf` before step 6):
    ```bash
-   ssh -t you@SERVER 'sudo cp /tmp/nginx-olektrain.conf /etc/nginx/sites-available/OlekTrain && sudo ln -sfn /etc/nginx/sites-available/OlekTrain /etc/nginx/sites-enabled/OlekTrain && { sudo nginx -t && sudo systemctl reload nginx; } || { sudo rm -f /etc/nginx/sites-enabled/OlekTrain && sudo nginx -t && echo "OlekTrain site removed again"; }'
+   ssh you@SERVER 'nginx -v; ls /etc/letsencrypt/options-ssl-nginx.conf /etc/letsencrypt/ssl-dhparams.pem; ls /etc/nginx/sites-enabled/'
    ```
-5. **Certificate and HTTPS redirect**, then a renewal dry run:
+5. **Certificate** — a temporary HTTP-only site lets certbot issue it without editing any site file (`certonly`); the site is removed again if the nginx test fails:
    ```bash
-   ssh -t you@SERVER 'sudo certbot --nginx -d olektrain.gitpush.app --redirect && sudo certbot renew --dry-run --cert-name olektrain.gitpush.app'
+   ssh -t you@SERVER 'sudo cp /tmp/nginx-olektrain-bootstrap.conf /etc/nginx/sites-available/OlekTrain && sudo ln -sfn /etc/nginx/sites-available/OlekTrain /etc/nginx/sites-enabled/OlekTrain && { sudo nginx -t && sudo systemctl reload nginx; } || { sudo rm -f /etc/nginx/sites-enabled/OlekTrain && sudo nginx -t && echo "OlekTrain site removed again"; }'
+   ssh -t you@SERVER 'sudo certbot certonly --nginx -d olektrain.gitpush.app'
    ```
-6. **GitHub secrets** (repository folder, `gh` logged in). Compare the `ssh-keyscan` fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server first:
+6. **Final site** — the same command installs or updates it later (header changes): the previous file is saved and restored automatically if the test fails, so a broken file never stays (a failed reload at the next certificate renewal would stop every site); then a renewal dry run:
+   ```bash
+   scp infra/staging/nginx-olektrain.conf you@SERVER:/tmp/
+   ssh -t you@SERVER 'f=/etc/nginx/sites-available/OlekTrain && sudo cp "$f" "$f.previous" && sudo cp /tmp/nginx-olektrain.conf "$f" && { sudo nginx -t && sudo systemctl reload nginx; } || { sudo cp "$f.previous" "$f" && sudo nginx -t && echo "previous OlekTrain site restored"; }'
+   ssh -t you@SERVER 'sudo certbot renew --dry-run --cert-name olektrain.gitpush.app'
+   ```
+7. **GitHub secrets** (repository folder, `gh` logged in). Compare the `ssh-keyscan` fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server first:
    ```bash
    gh secret set STAGING_SSH_HOST --body "SERVER"
    base64 < olektrain-staging-deploy | tr -d '\n' | gh secret set STAGING_SSH_KEY_BASE64
    ssh-keyscan -t ed25519 SERVER | gh secret set STAGING_SSH_KNOWN_HOSTS
    ```
    Then delete `olektrain-staging-deploy` and `olektrain-staging-deploy.pub` from your computer.
-7. **First deployment:** Actions → _Deploy staging_ → _Run workflow_ (defaults to the head of `main`). Afterwards every merge to `main` deploys after CI.
+8. **First deployment:** Actions → _Deploy staging_ → _Run workflow_ (defaults to the head of `main`). Afterwards every merge to `main` deploys after CI.
 
 Until the secrets exist the workflow skips the deployment with a warning instead of failing.
+
+### Secret scope (accepted risk)
+
+The deploy key is a repository secret: on the current GitHub plan private repositories have no environments, so a workflow edited on another branch could read it. Compensation: the key can only write files into `/srv/OlekTrain` (`rrsync -wo`, `restrict`, no shell, no sudo), staging holds no data, and the workflow itself deploys only from `main` and only CI artifacts. With GitHub Pro (or a public repository), move the secrets into a `staging` environment limited to `main` and add `environment: staging` to the job:
+
+```bash
+gh api -X PUT repos/MichalWrzesinski/OlekTrain/environments/staging -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST repos/MichalWrzesinski/OlekTrain/environments/staging/deployment-branch-policies -f name=main
+```
 
 ## How a deployment works
 
@@ -58,4 +74,4 @@ Run _Deploy staging_ manually with the last good commit on `main` (Actions → _
 
 - `Permission denied (publickey)`: the secret key does not match `authorized_keys`, or `AllowUsers` excludes `deploy-olektrain`.
 - `Host key verification failed`: `STAGING_SSH_KNOWN_HOSTS` is missing or outdated; repeat the `ssh-keyscan` step after checking the fingerprint.
-- Smoke test fails on headers: the live nginx file differs from `infra/staging/nginx-olektrain.conf` (`sudo nginx -T | grep -A40 olektrain`).
+- Smoke test fails on headers: the live nginx file differs from `infra/staging/nginx-olektrain.conf` (`sudo nginx -T | grep -A60 olektrain`); reinstall it with step 6.
