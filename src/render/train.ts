@@ -53,6 +53,11 @@ export class TrainView {
   update(types: readonly (LocomotiveId | WagonId)[], poses: readonly CarPose[]): void {
     const key = types.join(",");
     if (key !== this.key) {
+      this.group.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        (object.geometry as THREE.BufferGeometry).dispose();
+        if (object.material !== wheels) (object.material as THREE.Material).dispose();
+      });
       this.group.clear();
       types.forEach((type, index) => this.group.add(vehicle(type, index === 0)));
       this.key = key;

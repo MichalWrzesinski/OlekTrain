@@ -54,7 +54,13 @@ test.describe("CP-001 Start, edit and drive", () => {
     // Consist survives clearing; Escape cancels the tool.
     await page.getByRole("button", { name: /^Lokomotywa/ }).click();
     await page.getByRole("button", { name: "Zielony spalinowóz" }).click();
+    // Escape cancels the placement tool: a click on a free cell then places nothing.
+    await choose(page, "Drzewa i dworce", "Choinka");
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("status")).toContainText("Anulowano wybór");
+    const before = await items(page);
+    await clickCell(page, 15, 7);
+    expect(await items(page)).toEqual(before);
     await page.getByRole("button", { name: "Wyczyść" }).click();
     await expect(page.getByRole("button", { name: /^Lokomotywa/ })).toHaveAttribute(
       "aria-label",
@@ -134,6 +140,11 @@ test.describe("CP-002 Route and controls", () => {
     await expect(page.getByRole("status")).toContainText("Koniec toru");
     const front = ((await poses(page))[0]?.x ?? 0) + 0.23;
     expect(front).toBeCloseTo(6 + 0.46, 2);
+
+    // Reselecting Jedź without visiting Buduj does not unlock.
+    await drive(page).click();
+    await expect(go(page)).toBeDisabled();
+    await expect(right(page)).toBeDisabled();
 
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
     await drive(page).click();

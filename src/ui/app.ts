@@ -260,7 +260,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (cell) preview(cell.x, cell.y);
     else stage?.setHighlight(null);
   });
-  canvas.addEventListener("pointerleave", () => stage?.setHighlight(null));
+  canvas.addEventListener("pointerleave", (event) => {
+    // Touch has no hover; its pointerleave right after pointerup would cancel the feedback flash.
+    if (event.pointerType !== "touch") stage?.setHighlight(null);
+  });
   canvas.addEventListener("pointerup", (event) => {
     const start = pointerDown;
     pointerDown = null;
@@ -460,6 +463,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   // ---- Modes ----
   function setMode(mode: ViewMode) {
+    // Reselecting Jedź keeps the session: only Buduj → Jedź starts a new one (OT-09 lock).
+    if (mode === "drive" && state.mode === "drive" && !game.hidden) return;
     closeSlots();
     stopLoop();
     state.mode = mode;
