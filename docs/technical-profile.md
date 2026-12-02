@@ -28,6 +28,10 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - **Jedź:** perspective camera fitted numerically to the prototype trapezoid (far edge 510 px at y 130, near edge 876 px at y 282): vertical FOV 59.7°, pitch 36.54° down, position (10, 6.673, 18.989). Narrower viewports widen the FOV to keep the board width ("contain").
 - The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
 
+## Frame time
+
+Each animation frame passes at most 0.1 s to the simulation and the smoke (`MAX_FRAME`), in 0.04 s sub-steps. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
+
 ## Performance budgets
 
 Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.

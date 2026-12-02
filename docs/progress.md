@@ -6,6 +6,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | ---------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
 | 1. Foundation: tools, CI, archived web build, core rules, first stage              | TASK-001 | Done                                                                   |
 | 2. Vertical slice: editor, picking, drive simulation, lamps, open-end lock         | TASK-002 | Done                                                                   |
-| 3. Catalogue visuals: six 3D models, smoke, platforms, island, performance budgets | TASK-003 | In progress (PR)                                                       |
+| 3. Catalogue visuals: six 3D models, smoke, platforms, island, performance budgets | TASK-003 | Done                                                                   |
 | 4. PWA install/offline/update; Tauri desktop and mobile shells                     | planned  | Blocked for native: Rust toolchain, Xcode, Android SDK on a build host |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts    |

@@ -1,6 +1,6 @@
 # TASK-003 Catalogue visuals, smoke and platforms
 
-Status: IN_PROGRESS · Priority: high · Iteration: 2 · Depends on: TASK-002
+Status: DONE · Priority: high · Iteration: 2 · Depends on: TASK-002
 
 ## Goal and scope
 
@@ -30,3 +30,4 @@ Unit tests `src/game/platforms.test.ts`; existing CP-001/CP-002 E2E; close-up ca
 - Island: seven strata from the prototype outline, lower ones roughened; still a stylised approximation of `wyspa-bez-siatki.png`.
 - Frame timing (populated 14 × 8 loop, two stations, nine trees, steam and diesel, 1440 × 810, 5 s): p50 16.7 ms, p95 16.7 ms, no frame over 50 ms after warm-up; one ~270 ms first-frame shader compile.
 - Limitations: reference phones/tablets not measured yet (no device access in this environment).
+- Independent review: approved; non-blocking notes addressed (vertical-station both-edges and perpendicular tests; frame cap documented in the technical profile).
