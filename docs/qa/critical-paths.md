@@ -13,9 +13,9 @@ Release readiness requires versioned web, PWA and native artifacts from the same
 
 ## Readiness
 
-| Path   | Automated coverage                                                                                                      | Status                                                  |
-| ------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| CP-001 | Unit: `src/game/game-core.test.ts` (occupancy, presets); E2E smoke: `e2e/smoke.spec.ts` (Start → Build → Drive → clear) | Partial — editor palette and Drive layout not built yet |
-| CP-002 | Unit: route selection                                                                                                   | Not ready — driving simulation pending (TASK-002)       |
-| CP-003 | Unit: turnout ports and links                                                                                           | Not ready — turnout controls and rolling stock pending  |
-| CP-004 | —                                                                                                                       | Not ready — PWA and native shells pending               |
+| Path   | Automated coverage                                                                                                                                                      | Status                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| CP-001 | Unit: occupancy, presets, catalogue; E2E `e2e/critical-paths.spec.ts` (edit, invalid placements, removal, clear keeps consist, keyboard cursor, Drive shows the layout) | Automated on Chromium; visual comparison with screenshots pending TASK-003 |
+| CP-002 | Unit: `src/game/simulation.test.ts`; E2E direction for both placement orders, lamps, closed loop, open-end overrun and lock, reset via Buduj, empty board               | Automated on Chromium                                                      |
+| CP-003 | Unit: turnout traversal from common, branch and straight, switching during traversal                                                                                    | Partial — six models and smoke pending (TASK-003)                          |
+| CP-004 | —                                                                                                                                                                       | Not ready — PWA and native shells pending                                  |

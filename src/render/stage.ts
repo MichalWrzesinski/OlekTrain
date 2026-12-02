@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { createIsland } from "./island";
+import { createSceneryMeshes } from "./scenery";
 import { createTrackMeshes } from "./tracks";
+import { TrainView } from "./train";
 
 export type ViewMode = "build" | "drive";
 
@@ -38,6 +40,13 @@ export class Stage {
   private mode: ViewMode = "build";
   private readonly grid: THREE.Group;
   private tracks: THREE.Group | null = null;
+  private scenery: THREE.Group | null = null;
+  readonly train = new TrainView();
+  private readonly highlight = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
+  );
+  private flashTimer = 0;
   private frameRequested = false;
   private readonly raycaster = new THREE.Raycaster();
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -54,6 +63,11 @@ export class Stage {
     this.scene.add(createIsland());
     this.grid = createGrid();
     this.scene.add(this.grid);
+    this.highlight.visible = false;
+    this.highlight.renderOrder = 2;
+    this.scene.add(this.highlight);
+    this.train.hide();
+    this.scene.add(this.train.group);
 
     const { position, pitchDeg, fov } = COMPOSITION.drive;
     this.driveCamera.fov = fov;
@@ -76,18 +90,48 @@ export class Stage {
   setMode(mode: ViewMode): void {
     this.mode = mode;
     this.grid.visible = mode === "build";
+    this.highlight.visible = false;
+    if (mode === "build") this.train.hide();
     this.requestRender();
   }
 
   setLayout(layout: Layout): void {
-    if (this.tracks) {
-      this.scene.remove(this.tracks);
-      this.tracks.traverse((object) => {
+    for (const group of [this.tracks, this.scenery]) {
+      if (!group) continue;
+      this.scene.remove(group);
+      group.traverse((object) => {
         if (object instanceof THREE.Mesh) (object.geometry as THREE.BufferGeometry).dispose();
       });
     }
     this.tracks = createTrackMeshes(layout);
-    this.scene.add(this.tracks);
+    this.scenery = createSceneryMeshes(layout);
+    this.scene.add(this.tracks, this.scenery);
+    this.requestRender();
+  }
+
+  /** Placement preview or removal target in Buduj; null hides it. */
+  setHighlight(area: { x: number; y: number; w: number; h: number; valid: boolean } | null): void {
+    window.clearTimeout(this.flashTimer);
+    this.showArea(area);
+  }
+
+  /** Brief feedback on the field after a placement or removal. */
+  flash(area: { x: number; y: number; w: number; h: number }, kind: "placed" | "removed"): void {
+    window.clearTimeout(this.flashTimer);
+    this.showArea({ ...area, valid: kind === "placed" });
+    this.flashTimer = window.setTimeout(() => {
+      this.showArea(null);
+    }, 350);
+  }
+
+  private showArea(area: { x: number; y: number; w: number; h: number; valid: boolean } | null) {
+    this.highlight.visible = area !== null && this.mode === "build";
+    if (area) {
+      const material = this.highlight.material;
+      material.color.set(area.valid ? 0xdfff75 : 0xff716c);
+      this.highlight.scale.set(area.w, 1, area.h);
+      this.highlight.position.set(area.x + area.w / 2, 0.09, area.y + area.h / 2);
+    }
     this.requestRender();
   }
 
@@ -132,6 +176,7 @@ export class Stage {
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
+    this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(ndc, this.camera);
     return this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
   }
@@ -139,11 +184,18 @@ export class Stage {
   /** Project a board point to client coordinates with the active camera. */
   toClient(x: number, y: number, height = 0): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
+    // A camera that has not been rendered yet has a stale world matrix.
+    this.camera.updateMatrixWorld();
     const v = new THREE.Vector3(x, height, y).project(this.camera);
     return {
       x: rect.left + ((v.x + 1) / 2) * rect.width,
       y: rect.top + ((1 - v.y) / 2) * rect.height,
     };
+  }
+
+  /** Render now (used by the animation loop). */
+  renderNow(): void {
+    this.renderer.render(this.scene, this.camera);
   }
 
   requestRender(): void {

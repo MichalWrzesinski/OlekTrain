@@ -1,0 +1,42 @@
+import type { Page } from "@playwright/test";
+
+export interface Pose {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+}
+
+interface Probe {
+  poses(): Pose[];
+  items(): { uid: number; defId: string; x: number; y: number }[];
+  cellCenter(x: number, y: number): { x: number; y: number } | null;
+}
+
+declare global {
+  interface Window {
+    __olektrain: Probe;
+  }
+}
+
+export const poses = (page: Page) => page.evaluate(() => window.__olektrain.poses());
+export const items = (page: Page) => page.evaluate(() => window.__olektrain.items());
+
+/** Click a board cell in Buduj through the real canvas picking path. */
+export async function clickCell(page: Page, x: number, y: number) {
+  const point = await page.evaluate(({ cx, cy }) => window.__olektrain.cellCenter(cx, cy), {
+    cx: x,
+    cy: y,
+  });
+  if (!point) throw new Error("stage not ready");
+  await page.mouse.click(point.x, point.y);
+}
+
+/** Choose an item from a palette by its group label and option label prefix. */
+export async function choose(page: Page, palette: string, option: string) {
+  await page.getByRole("button", { name: new RegExp(`^${palette}`) }).click();
+  await page
+    .getByRole("group", { name: palette })
+    .getByRole("button", { name: new RegExp(`^${option}`) })
+    .click();
+}

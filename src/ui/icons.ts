@@ -1,0 +1,115 @@
+import type { PlacedItem } from "../game/board";
+import {
+  CURVES,
+  type LocomotiveId,
+  type SceneryDefinition,
+  type TrackDefinition,
+  type WagonId,
+} from "../game/catalogue";
+import { linkSection } from "../game/network";
+
+/** SVG icons ported from the prototype; scenery icons reference symbols in index.html. */
+const icon = (content: string) => `<svg viewBox="0 0 40 40" aria-hidden="true">${content}</svg>`;
+
+type Sample = (t: number) => readonly [number, number, number, number];
+
+function railGraphic(sample: Sample, steps: number, sleepers: number) {
+  const point = (t: number, offset: number) => {
+    const [x, y, nx, ny] = sample(t);
+    return `${(x + nx * offset).toFixed(2)} ${(y + ny * offset).toFixed(2)}`;
+  };
+  const ties = Array.from({ length: sleepers }, (_, index) => {
+    const t = (index + 0.5) / sleepers;
+    return `M${point(t, -6.5)}L${point(t, 6.5)}`;
+  }).join("");
+  const rails = [-3.2, 3.2]
+    .map((offset) => {
+      const segments = Array.from({ length: steps + 1 }, (_, i) => point(i / steps, offset));
+      return `M${segments.join("L")}`;
+    })
+    .join("");
+  const layer = (stroke: string, width: number) =>
+    `<path d="${rails}" stroke="${stroke}" stroke-width="${width}"/>`;
+  return {
+    ties: `<path d="${ties}" stroke="#593319" stroke-width="3.6"/><path d="${ties}" stroke="#a76432" stroke-width="2.3"/><path d="${ties}" stroke="#cf9250" stroke-width=".8"/>`,
+    rails: layer("#353743", 3.1) + layer("#b7c8d0", 1.8) + layer("#eef8f7", 0.55),
+  };
+}
+
+const CORNERS: readonly (readonly [number, number, number])[] = [
+  [30, 10, Math.PI],
+  [30, 30, (3 * Math.PI) / 2],
+  [10, 30, 2 * Math.PI],
+  [10, 10, Math.PI / 2],
+];
+
+export function trackIcon(def: TrackDefinition): string {
+  if (def.kind === "turnout") return turnoutIcon(def);
+  const arc = CURVES.indexOf(def);
+  const sample: Sample = (t) => {
+    const corner = CORNERS[arc];
+    if (!corner) return def.w === 2 ? [4 + 32 * t, 20, 0, 1] : [20, 4 + 32 * t, 1, 0];
+    const [cx, cy, start] = corner;
+    const angle = start - (Math.PI / 2) * t;
+    const nx = Math.cos(angle);
+    const ny = Math.sin(angle);
+    return [cx + 20 * nx, cy + 20 * ny, nx, ny];
+  };
+  const { ties, rails } = railGraphic(sample, arc < 0 ? 1 : 16, 7);
+  return icon(`<g fill="none" stroke-linejoin="round">${ties}${rails}</g>`);
+}
+
+function turnoutIcon(def: TrackDefinition): string {
+  const item: PlacedItem = { uid: 0, defId: def.id, x: 0, y: 0 };
+  const drawings = def.links.map((link) => {
+    const section = linkSection({ item, def }, link);
+    return railGraphic(
+      (t) => {
+        const { x, y, tx, ty } = section.sample(t);
+        return [7.5 + x * 12.5, 7.5 + y * 12.5, -ty, tx];
+      },
+      24,
+      7,
+    );
+  });
+  return icon(
+    `<g fill="none" stroke-linejoin="round">${drawings.map((d) => d.ties).join("")}${drawings
+      .map((d) => d.rails)
+      .join("")}</g>`,
+  );
+}
+
+export function sceneryIcon(def: SceneryDefinition): string {
+  const sprite = def.kind === "station" ? "station" : `${def.kind}-side`;
+  const angle = def.h === 3 ? 90 : 0;
+  return icon(
+    `<use href="#scenery-${sprite}" width="40" height="40" transform="rotate(${angle} 20 20)"/>`,
+  );
+}
+
+const COLORS: Record<LocomotiveId | WagonId, string> = {
+  steam: "#d93623",
+  electric: "#2676c4",
+  diesel: "#538a31",
+  passenger: "#2676c4",
+  tank: "#eba62c",
+  coal: "#538a31",
+};
+
+export function vehicleIcon(type: LocomotiveId | WagonId): string {
+  const color = COLORS[type];
+  const shells: Record<LocomotiveId | WagonId, string> = {
+    passenger: `<rect x="4" y="12" width="32" height="19" rx="4" fill="${color}" stroke="#512812" stroke-width="2"/><path d="M10 17h4v6h-4zm8 0h4v6h-4zm8 0h4v6h-4z" fill="#c6efff"/>`,
+    tank: `<path d="M7 27v4m26-4v4" stroke="#48301c" stroke-width="2.4"/><path d="M17 11h7v4h-7z" fill="#9d631a" stroke="#5b381d" stroke-width="1.5"/><rect x="3.5" y="14" width="33" height="14.5" rx="7.25" fill="${color}" stroke="#69431c" stroke-width="1.7"/><path d="M9 17h21" stroke="#ffe0a2" stroke-width="2" stroke-linecap="round"/><path d="M12 14.8v12.7m16-12.7v12.7" stroke="#8a5922" stroke-width="1.6"/><path d="M18 18v10m4-10v10m-4-7h4m-4 4h4" stroke="#695032" stroke-width="1"/>`,
+    coal: `<path d="m6 19 3-4 4 1 4-5 5 2 3-1 4 4 4-1 3 4z" fill="#454b4d" stroke="#292f32" stroke-width="1.6" stroke-linejoin="round"/><path d="m10 17 2 1m5-4 2 .8m5 .4 2 1.5" stroke="#8a8e8d" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 18h33l-4 11h-25z" fill="${color}" stroke="#314323" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.5 19h31" stroke="#badd88" stroke-width="1.6"/><path d="M12 20l1 7m7-7v7m8-7-1 7" stroke="#33502b" stroke-width="1.7"/>`,
+    steam: `<path d="M5 18h5v-6h5v6h6V9h12v22H5z" fill="${color}" stroke="#512812" stroke-width="2"/><path d="M24 13h6v7h-6z" fill="#b9ebff"/><path d="M8 12h9M19 9h16" stroke="#572d17" stroke-width="3"/><path d="M4 27h6" stroke="#ffdf86" stroke-width="3"/>`,
+    electric: `<path d="M3 26c2-5 5-10 10-13 3-2 7-2 11-2h10c2 0 3 2 3 4v13c0 2-1 3-3 3H6c-3 0-5-2-3-5Z" fill="${color}" stroke="#163349" stroke-width="1.6"/><path d="M8 21c3-4 6-7 11-7l-4 7Z" fill="#163349"/><path d="M10 20c2-2 4-4 6-4" stroke="#8bd6fa" stroke-width="1.1"/><path d="M23 15h4v5h-4zm7 0h4v5h-4z" fill="#baf0fd"/><path d="M6 25c7-1 11-2 15-2h14" fill="none" stroke="#e9faff" stroke-width="2"/><path d="M5 27h3" stroke="#fff4af" stroke-width="1.6"/>`,
+    diesel: `<path d="M3 29h3V18h8v-6h10v5h12v12h2v3H3z" fill="${color}" stroke="#26351c" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 12l2-3h10l2 3zM31 17v-3h3v3" fill="#37452d" stroke="#26351c" stroke-width="1.2"/><path d="M16 14h6v6h-6z" fill="#bce6ed" stroke="#293d38" stroke-width="1"/><path d="M26 19v5m2-5v5m2-5v5m2-5v5" stroke="#2f4727"/><path d="M6 26h30" stroke="#f9cf5a" stroke-width="2.3"/><path d="M6 22h3m22 8h4" stroke="#fff3ba" stroke-width="1.5"/>`,
+  };
+  return icon(
+    shells[type] +
+      '<path d="M4 30h32" stroke="#352d25" stroke-width="1.7"/><g fill="#28241f" stroke="#bca683" stroke-width="1.2"><circle cx="11" cy="31" r="3"/><circle cx="29" cy="31" r="3"/></g>',
+  );
+}
+
+export const VEHICLE_COLORS = COLORS;
