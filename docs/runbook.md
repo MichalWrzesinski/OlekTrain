@@ -50,7 +50,7 @@ Decision: [ADR 0001](decisions/0001-staging-hosting.md). The site is static: no 
 
 Until the secrets exist the workflow skips the deployment with a warning instead of failing.
 
-### Secret scope (accepted risk)
+### Secret scope (risk awaiting the owner's acceptance)
 
 The deploy key is a repository secret: on the current GitHub plan private repositories have no environments, so a workflow edited on another branch could read it. Compensation: the key can only write files into `/srv/OlekTrain` (`rrsync -wo`, `restrict`, no shell, no sudo), staging holds no data, and the workflow itself deploys only from `main` and only CI artifacts. With GitHub Pro (or a public repository), move the secrets into a `staging` environment limited to `main` and add `environment: staging` to the job:
 
