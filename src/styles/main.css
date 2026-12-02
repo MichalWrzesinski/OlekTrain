@@ -308,3 +308,218 @@ button {
     display: grid;
   }
 }
+
+.bottom {
+  position: absolute;
+  left: max(var(--edge), env(safe-area-inset-left));
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--gap);
+  pointer-events: none;
+}
+.bottom button {
+  pointer-events: auto;
+}
+.bar {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.square {
+  flex: 0 0 auto;
+}
+#palette .slot > button svg,
+#palette .options svg {
+  width: 88%;
+  height: 88%;
+}
+.slot {
+  position: relative;
+}
+.options {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--gap) + 2px);
+  display: grid;
+  gap: var(--gap);
+}
+#palette .options {
+  left: auto;
+  right: 0;
+}
+#turnouts.options {
+  grid-auto-flow: column;
+  grid-template: repeat(4, var(--control)) / repeat(2, var(--control));
+}
+@media (max-height: 300px) and (orientation: landscape) {
+  #palette .options {
+    grid-template-columns: repeat(2, var(--control));
+  }
+  #turnouts.options {
+    grid-auto-flow: row;
+    grid-template: repeat(2, var(--control)) / repeat(4, var(--control));
+  }
+}
+
+#driving {
+  margin-left: auto;
+  gap: clamp(7px, 1.4vmin, 14px);
+}
+.lamp.square,
+.lamp.go {
+  width: clamp(52px, 11vh, 78px);
+  height: clamp(52px, 11vh, 78px);
+}
+.lamp {
+  --lens-top: #564226;
+  --lens-bottom: #2d2117;
+  --lit-core: #ffe6a4;
+  --lit-mid: #f5ad3c;
+  --lit-edge: #b06318;
+  --lamp-glow: #ffba5466;
+  --symbol: #fff3d8;
+  --lit-symbol: #33210d;
+  display: grid;
+  place-items: stretch;
+  border: 2px solid #342b23;
+  border-radius: 50%;
+  padding: clamp(4px, 0.75vmin, 7px);
+  background: linear-gradient(
+    155deg,
+    #fff1d2 5%,
+    #ab9574 31%,
+    #665645 51%,
+    #c1a982 71%,
+    #84705b 91%
+  );
+  box-shadow:
+    inset 0 0 0 1px #fff3d174,
+    0 3px 0 #322b26,
+    0 6px 10px #16283a75;
+  color: var(--symbol);
+  font:
+    800 clamp(12px, 2.8vh, 17px) / 1 system-ui,
+    sans-serif;
+}
+.lamp.go {
+  --lens-top: #31574b;
+  --lens-bottom: #172f29;
+  --lit-core: #d3ffe1;
+  --lit-mid: #70dc99;
+  --lit-edge: #28935d;
+  --lamp-glow: #62eead75;
+  --symbol: #ecfff4;
+  --lit-symbol: #103727;
+}
+.lamp-lens {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #2b261e;
+  background:
+    radial-gradient(ellipse at 42% 13%, #ffffff29, transparent 53%),
+    linear-gradient(var(--lens-top), var(--lens-bottom));
+  box-shadow:
+    inset 0 1px 1px #ffffff42,
+    inset 0 -2px 3px #0004,
+    0 0 0 1px #241d17b0;
+}
+.lamp svg {
+  fill: currentColor;
+  width: 69%;
+  height: 69%;
+}
+.lamp:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .lamp:hover:not(:disabled) .lamp-lens {
+    filter: brightness(1.13);
+  }
+}
+.lamp:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.lamp.is-lit {
+  color: var(--lit-symbol);
+}
+.lamp.is-lit .lamp-lens {
+  background: radial-gradient(
+    circle at 44% 34%,
+    var(--lit-core),
+    var(--lit-mid) 56%,
+    var(--lit-edge) 100%
+  );
+  box-shadow:
+    inset 0 1px 2px #fff9,
+    inset 0 -2px 4px #0002,
+    0 0 0 1px #241d17a0,
+    0 0 8px 2px var(--lamp-glow);
+}
+.lamp:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+#turnout-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.turnout-control {
+  position: absolute;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #fff3cc;
+  pointer-events: auto;
+}
+.turnout-control span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #6c4a24;
+  border-radius: 50%;
+  background: linear-gradient(#8b6a36, #573c23);
+  box-shadow:
+    inset 0 0 0 1px #e6c987,
+    0 2px 3px #392a1e80;
+}
+.turnout-control[aria-pressed="true"] span {
+  color: #513211;
+  background: linear-gradient(#fff0ac, #e6a443);
+}
+.turnout-control svg {
+  width: 16px;
+  height: 16px;
+}
+.turnout-control:focus-visible {
+  outline: none;
+}
+.turnout-control:focus-visible span {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* Keyboard access to the board: a transparent button over the highlighted cell. */
+.board-cursor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  pointer-events: none;
+}
+#game[data-view="drive"] .board-cursor {
+  display: none;
+}

@@ -1,7 +1,32 @@
-import { EMPTY_LAYOUT, clearLayout, type Layout } from "../game/board";
-import { DEFAULT_CONSIST, type Consist } from "../game/catalogue";
+import {
+  BOARD_COLUMNS,
+  BOARD_ROWS,
+  EMPTY_LAYOUT,
+  canPlace,
+  clearLayout,
+  clickCell,
+  footprint,
+  occupantAt,
+  type Layout,
+} from "../game/board";
+import {
+  CURVES,
+  DEFAULT_CONSIST,
+  LOCOMOTIVES,
+  SCENERY,
+  STRAIGHTS,
+  TURNOUTS,
+  WAGONS,
+  definition,
+  type Consist,
+  type ItemDefinition,
+  type WagonId,
+} from "../game/catalogue";
 import { PRESETS, choosePreset } from "../game/presets";
+import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { Stage, webglAvailable, type ViewMode } from "../render/stage";
+import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
+import { closeSlots, createSlot, type Slot } from "./slots";
 import { switchArt } from "./switch-art";
 
 interface AppState {
@@ -9,6 +34,10 @@ interface AppState {
   consist: Consist;
   mode: ViewMode;
   lastPreset: number | null;
+  selected: string | null;
+  cursor: { x: number; y: number };
+  choice: ScreenDirection;
+  drive: DriveSession | null;
 }
 
 function element<T extends HTMLElement>(root: Document, selector: string, type: new () => T): T {
@@ -16,6 +45,8 @@ function element<T extends HTMLElement>(root: Document, selector: string, type: 
   if (!(found instanceof type)) throw new Error(`Missing element ${selector}`);
   return found;
 }
+
+const sizeLabel = (def: ItemDefinition) => `${def.label} · ${def.w} × ${def.h}`;
 
 export function createApp(root: Document, random: () => number = Math.random): void {
   const home = element(root, "#home", HTMLElement);
@@ -25,21 +56,125 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const canvas = element(root, "#stage", HTMLCanvasElement);
   const startButton = element(root, "#start-game", HTMLButtonElement);
   const clearButton = element(root, "#clear-layout", HTMLButtonElement);
+  const cursorButton = element(root, "#board-cursor", HTMLButtonElement);
+  const paletteBar = element(root, "#palette", HTMLElement);
+  const consistBar = element(root, "#consist", HTMLElement);
+  const drivingBar = element(root, "#driving", HTMLElement);
+  const toggle = element(root, "#toggle", HTMLButtonElement);
+  const turnoutLayer = element(root, "#turnout-controls", HTMLElement);
   const switchSvg = root.querySelector<SVGSVGElement>("#switch-art");
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
+  const arrows = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
+  const portrait = window.matchMedia("(orientation: portrait)");
 
   const state: AppState = {
     layout: EMPTY_LAYOUT,
     consist: DEFAULT_CONSIST,
     mode: "build",
     lastPreset: null,
+    selected: null,
+    cursor: { x: 0, y: 0 },
+    choice: 1,
+    drive: null,
   };
   let stage: Stage | null = null;
+  let frame = 0;
+  let lastTime = 0;
+  const turnoutButtons = new Map<number, HTMLButtonElement>();
 
   const announce = (message: string) => {
     status.textContent = message;
   };
 
+  // ---- Consist selectors (lower left) ----
+  const consistSlots: Slot[] = [];
+  const consistChoices = [LOCOMOTIVES, WAGONS, WAGONS, WAGONS] as const;
+  consistChoices.forEach((choices, index) => {
+    const label = index === 0 ? "Lokomotywa" : `Wagon ${index}`;
+    consistSlots.push(
+      createSlot(
+        consistBar,
+        `train-${index}`,
+        label,
+        "",
+        choices.map(({ id, label: name }) => ({ label: name, picture: vehicleIcon(id) })),
+        (choice) => {
+          if (index === 0) {
+            const locomotive = LOCOMOTIVES[choice];
+            if (locomotive) state.consist = { ...state.consist, locomotive: locomotive.id };
+          } else {
+            const wagon = WAGONS[choice];
+            if (wagon) {
+              const wagons = [...state.consist.wagons] as [WagonId, WagonId, WagonId];
+              wagons[index - 1] = wagon.id;
+              state.consist = { ...state.consist, wagons };
+            }
+          }
+          updateConsistSlots();
+          announce(`${label} · ${choices[choice]?.label ?? ""}`);
+        },
+      ),
+    );
+  });
+
+  function updateConsistSlots() {
+    const ids = [state.consist.locomotive, ...state.consist.wagons];
+    consistSlots.forEach((slot, index) => {
+      const choices = consistChoices[index] ?? WAGONS;
+      const id = ids[index];
+      const current = choices.findIndex((choice) => choice.id === id);
+      const label = index === 0 ? "Lokomotywa" : `Wagon ${index}`;
+      const name = choices[current]?.label ?? "";
+      if (id) slot.opener.innerHTML = vehicleIcon(id);
+      slot.opener.setAttribute("aria-label", `${label} · ${name}`);
+      slot.opener.title = `${label} · ${name}`;
+      slot.buttons.forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(i === current));
+      });
+    });
+  }
+
+  // ---- Building palettes (lower right) ----
+  const groups: [string, string, readonly ItemDefinition[]][] = [
+    ["curves", "Łuki", CURVES],
+    ["straights", "Tory proste", STRAIGHTS],
+    ["turnouts", "Zwrotnice", TURNOUTS],
+    ["scenery-options", "Drzewa i dworce", SCENERY],
+  ];
+  const picture = (def: ItemDefinition) =>
+    def.category === "track" ? trackIcon(def) : sceneryIcon(def);
+  const paletteSlots = groups.map(([id, label, items]) => {
+    const first = items[0];
+    const slot = createSlot(
+      paletteBar,
+      id,
+      label,
+      first ? picture(first) : "",
+      items.map((def) => ({ label: sizeLabel(def), picture: picture(def) })),
+      (choice) => {
+        const def = items[choice];
+        if (!def) return;
+        state.selected = def.id;
+        slot.opener.innerHTML = picture(def);
+        updatePaletteState();
+        announce(`${sizeLabel(def)}. Wybierz wolne pole.`);
+      },
+    );
+    return { slot, items, label };
+  });
+
+  function updatePaletteState() {
+    for (const { slot, items, label } of paletteSlots) {
+      const active = items.find((def) => def.id === state.selected);
+      slot.opener.setAttribute("aria-label", active ? `${label} · ${active.label}` : label);
+      slot.opener.setAttribute("aria-pressed", String(Boolean(active)));
+      slot.buttons.forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(items[index]?.id === state.selected));
+      });
+    }
+  }
+
+  // ---- Stage and board editing ----
   function ensureStage(): Stage | null {
     if (stage) return stage;
     if (!webglAvailable()) {
@@ -49,7 +184,11 @@ export function createApp(root: Document, random: () => number = Math.random): v
       return null;
     }
     stage = new Stage(canvas);
-    new ResizeObserver(() => stage?.resize()).observe(canvas);
+    new ResizeObserver(() => {
+      stage?.resize();
+      positionTurnoutControls();
+      placeCursor();
+    }).observe(canvas);
     return stage;
   }
 
@@ -58,16 +197,311 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage?.setLayout(state.layout);
   }
 
+  function preview(x: number, y: number) {
+    if (state.mode !== "build" || !stage) return;
+    const occupant = occupantAt(state.layout, x, y);
+    if (occupant) {
+      stage.setHighlight({ ...footprint(occupant), valid: false });
+      return;
+    }
+    if (!state.selected) {
+      stage.setHighlight({ x, y, w: 1, h: 1, valid: true });
+      return;
+    }
+    const def = definition(state.selected);
+    stage.setHighlight({
+      x,
+      y,
+      w: Math.min(def.w, BOARD_COLUMNS - x),
+      h: Math.min(def.h, BOARD_ROWS - y),
+      valid: canPlace(state.layout, def, x, y),
+    });
+  }
+
+  function cellLabel(x: number, y: number) {
+    const occupant = occupantAt(state.layout, x, y);
+    return `Pole ${x + 1}, ${y + 1}${occupant ? ` · ${definition(occupant.defId).label}` : " · wolne"}`;
+  }
+
+  function activateCell(x: number, y: number) {
+    closeSlots();
+    const { layout, outcome } = clickCell(state.layout, x, y, state.selected);
+    switch (outcome.kind) {
+      case "placed":
+        state.layout = layout;
+        refreshLayout();
+        stage?.flash(footprint(outcome.item), "placed");
+        announce(`Dodano element. ${definition(outcome.item.defId).label}.`);
+        break;
+      case "removed":
+        state.layout = layout;
+        refreshLayout();
+        stage?.flash(footprint(outcome.item), "removed");
+        announce(`Usunięto element. ${definition(outcome.item.defId).label}.`);
+        break;
+      case "rejected":
+        announce("Element się tutaj nie mieści. Wybierz wolne pola.");
+        preview(x, y);
+        break;
+      case "none":
+        announce("Wybierz element z palety albo kliknij ułożony element, aby go usunąć.");
+        break;
+    }
+    cursorButton.setAttribute("aria-label", cellLabel(x, y));
+  }
+
+  let pointerDown: { x: number; y: number; id: number } | null = null;
+  canvas.addEventListener("pointerdown", (event) => {
+    pointerDown = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (state.mode !== "build" || event.pointerType === "touch") return;
+    const cell = stage?.pickCell(event.clientX, event.clientY);
+    if (cell) preview(cell.x, cell.y);
+    else stage?.setHighlight(null);
+  });
+  canvas.addEventListener("pointerleave", () => stage?.setHighlight(null));
+  canvas.addEventListener("pointerup", (event) => {
+    const start = pointerDown;
+    pointerDown = null;
+    if (!start || start.id !== event.pointerId || state.mode !== "build") return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
+    const cell = stage?.pickCell(event.clientX, event.clientY);
+    if (!cell) return;
+    state.cursor = cell;
+    activateCell(cell.x, cell.y);
+  });
+
+  function placeCursor() {
+    if (!stage || state.mode !== "build") return;
+    const { x, y } = state.cursor;
+    const centre = stage.toClient(x + 0.5, y + 0.5);
+    const rect = game.getBoundingClientRect();
+    cursorButton.style.left = `${centre.x - rect.left}px`;
+    cursorButton.style.top = `${centre.y - rect.top}px`;
+    cursorButton.setAttribute("aria-label", cellLabel(x, y));
+  }
+
+  cursorButton.addEventListener("focus", () => {
+    placeCursor();
+    preview(state.cursor.x, state.cursor.y);
+  });
+  cursorButton.addEventListener("blur", () => stage?.setHighlight(null));
+  cursorButton.addEventListener("click", () => {
+    activateCell(state.cursor.x, state.cursor.y);
+  });
+  cursorButton.addEventListener("keydown", (event) => {
+    const shifts: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const shift = shifts[event.key];
+    if (!shift) return;
+    event.preventDefault();
+    const x = Math.max(0, Math.min(BOARD_COLUMNS - 1, state.cursor.x + shift[0]));
+    const y = Math.max(0, Math.min(BOARD_ROWS - 1, state.cursor.y + shift[1]));
+    state.cursor = { x, y };
+    placeCursor();
+    preview(x, y);
+  });
+
+  // ---- Driving ----
+  function vehicles() {
+    return [state.consist.locomotive, ...state.consist.wagons] as const;
+  }
+
+  function updateLamps() {
+    const lamps = state.drive?.lamps;
+    const running = Boolean(lamps?.running);
+    const locked = Boolean(lamps?.locked);
+    toggle.disabled = !state.drive || locked;
+    toggle.setAttribute("aria-pressed", String(running));
+    toggle.classList.toggle("is-lit", running);
+    toggle.setAttribute(
+      "aria-label",
+      locked
+        ? "Jedź — koniec toru, wróć do trybu Buduj"
+        : running
+          ? "Jedź — zatrzymaj pociąg"
+          : "Jedź — uruchom pociąg",
+    );
+    for (const arrow of arrows) {
+      const selected = Number(arrow.dataset.direction) === state.choice;
+      arrow.setAttribute("aria-pressed", String(selected));
+      arrow.classList.toggle("is-lit", running && selected);
+      arrow.disabled = !state.drive || locked;
+    }
+  }
+
+  function drawTrain() {
+    if (!state.drive || !stage) return;
+    stage.train.update(vehicles(), state.drive.poses());
+  }
+
+  function handleEvents() {
+    for (const event of state.drive?.drainEvents() ?? []) {
+      if (event.kind === "end-of-track") {
+        announce("Koniec toru. Wróć do trybu Buduj, aby ponownie ruszyć.");
+      } else {
+        setTurnoutButton(event.uid, event.setting);
+        announce("Zwrotnica dopasowała się do kierunku jazdy.");
+      }
+    }
+  }
+
+  const paused = () => document.hidden || portrait.matches || game.hidden;
+
+  function tick(now: number) {
+    frame = 0;
+    if (!state.drive || !stage || paused()) {
+      lastTime = 0;
+      return;
+    }
+    const seconds = lastTime ? (now - lastTime) / 1000 : 0;
+    lastTime = now;
+    state.drive.advance(seconds);
+    drawTrain();
+    handleEvents();
+    updateLamps();
+    stage.renderNow();
+    if (state.drive.lamps.running) frame = requestAnimationFrame(tick);
+    else lastTime = 0;
+  }
+
+  function startLoop() {
+    if (frame || paused()) return;
+    lastTime = 0;
+    frame = requestAnimationFrame(tick);
+  }
+
+  function stopLoop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = 0;
+  }
+
+  function setTurnoutButton(uid: number, setting: TurnoutSetting) {
+    const button = turnoutButtons.get(uid);
+    if (!button) return;
+    const branch = setting === "branch";
+    const item = state.layout.items.find((candidate) => candidate.uid === uid);
+    const where = item ? `pole ${item.x + 1}, ${item.y + 1}` : "";
+    const name = branch ? "odnoga" : "na wprost";
+    button.setAttribute("aria-pressed", String(branch));
+    button.setAttribute("aria-label", `Zwrotnica, ${where} · ${name}`);
+    button.title = `Zwrotnica · ${name}`;
+    const path = branch ? "M4 13h4c3 0 3-8 8-8" : "M4 13h12";
+    button.innerHTML = `<span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>`;
+  }
+
+  function showTurnoutControls() {
+    turnoutLayer.replaceChildren();
+    turnoutButtons.clear();
+    const drive = state.drive;
+    turnoutLayer.hidden = state.mode !== "drive" || !drive;
+    if (!drive) return;
+    for (const item of state.layout.items) {
+      if (!item.defId.startsWith("turnout-")) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "turnout-control";
+      button.addEventListener("click", () => {
+        const next = drive.turnoutSetting(item.uid) === "branch" ? "straight" : "branch";
+        drive.setTurnout(item.uid, next);
+        setTurnoutButton(item.uid, next);
+        announce(`Zwrotnica ustawiona: ${next === "branch" ? "odnoga" : "na wprost"}.`);
+      });
+      turnoutLayer.append(button);
+      turnoutButtons.set(item.uid, button);
+      setTurnoutButton(item.uid, drive.turnoutSetting(item.uid));
+    }
+    positionTurnoutControls();
+  }
+
+  function positionTurnoutControls() {
+    if (turnoutLayer.hidden || !stage) return;
+    const rect = game.getBoundingClientRect();
+    const taken: [number, number][] = [];
+    const offsets = [
+      [0, -26],
+      [0, 26],
+      [-28, -20],
+      [28, -20],
+      [-28, 20],
+      [28, 20],
+      [0, -58],
+      [0, 58],
+    ] as const;
+    for (const [uid, button] of turnoutButtons) {
+      const item = state.layout.items.find((candidate) => candidate.uid === uid);
+      if (!item) continue;
+      const anchor = stage.toClient(item.x + 1, item.y + 1);
+      const candidates = offsets.map(([dx, dy]): [number, number] => [
+        Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
+        Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
+      ]);
+      const clearance = ([px, py]: [number, number]) =>
+        taken.reduce(
+          (nearest, [ox, oy]) => Math.min(nearest, Math.hypot(ox - px, oy - py)),
+          Infinity,
+        );
+      const point =
+        candidates.find((candidate) => clearance(candidate) >= 46) ??
+        candidates.reduce((best, candidate) =>
+          clearance(candidate) > clearance(best) ? candidate : best,
+        );
+      taken.push(point);
+      button.style.left = `${point[0]}px`;
+      button.style.top = `${point[1]}px`;
+    }
+  }
+
+  // ---- Modes ----
   function setMode(mode: ViewMode) {
+    closeSlots();
+    stopLoop();
     state.mode = mode;
+    state.drive = null;
     game.dataset.view = mode;
     for (const button of modeButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     }
     if (switchSvg) switchSvg.innerHTML = switchArt(mode);
-    clearButton.hidden = mode !== "build";
+    const building = mode === "build";
+    clearButton.hidden = !building;
+    paletteBar.hidden = !building;
+    consistBar.hidden = !building;
+    drivingBar.hidden = building;
     stage?.setMode(mode);
-    announce(mode === "build" ? "Tryb Buduj." : "Tryb Jedź.");
+    if (building) {
+      showTurnoutControls();
+      announce("Tryb Buduj. Wybierz element z palety.");
+      return;
+    }
+    state.selected = null;
+    updatePaletteState();
+    if (stage) {
+      const view = stage;
+      state.drive = DriveSession.create(state.layout, {
+        cars: 4,
+        project: (x, y) => {
+          const point = view.toClient(x, y);
+          return [point.x, point.y];
+        },
+        choice: state.choice,
+      });
+    }
+    showTurnoutControls();
+    drawTrain();
+    updateLamps();
+    stage?.requestRender();
+    announce(
+      state.drive
+        ? "Tryb Jedź. Wybierz kierunek."
+        : "Ułóż co najmniej jeden odcinek toru, aby ruszyć.",
+    );
   }
 
   function start() {
@@ -77,6 +511,11 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.lastPreset = index;
     state.layout = preset();
     state.consist = DEFAULT_CONSIST;
+    state.choice = 1;
+    state.selected = null;
+    state.cursor = { x: 0, y: 0 };
+    updateConsistSlots();
+    updatePaletteState();
     home.hidden = true;
     game.hidden = false;
     if (!ensureStage()) return;
@@ -89,6 +528,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   startButton.addEventListener("click", start);
   element(root, "#back", HTMLElement).addEventListener("click", () => {
+    stopLoop();
+    closeSlots();
+    state.drive = null;
     game.hidden = true;
     home.hidden = false;
     startButton.focus();
@@ -103,10 +545,76 @@ export function createApp(root: Document, random: () => number = Math.random): v
     });
   }
   clearButton.addEventListener("click", () => {
+    closeSlots();
+    state.selected = null;
+    updatePaletteState();
     state.layout = clearLayout(state.layout);
     refreshLayout();
     announce("Wyczyszczono planszę.");
+    paletteSlots[0]?.slot.opener.focus();
   });
 
+  for (const arrow of arrows) {
+    arrow.addEventListener("click", () => {
+      const drive = state.drive;
+      if (!drive || drive.lamps.locked) return;
+      state.choice = Number(arrow.dataset.direction) < 0 ? -1 : 1;
+      drive.pressArrow(state.choice);
+      drawTrain();
+      updateLamps();
+      stage?.requestRender();
+      announce(state.choice < 0 ? "Jazda w lewo." : "Jazda w prawo.");
+      startLoop();
+    });
+  }
+  toggle.addEventListener("click", () => {
+    const drive = state.drive;
+    if (!drive || drive.lamps.locked) return;
+    drive.pressGo();
+    updateLamps();
+    announce(drive.lamps.running ? "Pociąg jedzie." : "Pociąg stoi.");
+    if (drive.lamps.running) startLoop();
+  });
+
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || game.hidden) return;
+    if (closeSlots(true)) return;
+    if (state.mode === "build" && state.selected) {
+      state.selected = null;
+      updatePaletteState();
+      stage?.setHighlight(null);
+      announce("Anulowano wybór. Kliknij ułożony element, aby go usunąć.");
+    } else if (state.drive?.lamps.running) {
+      state.drive.stop();
+      updateLamps();
+      announce("Pociąg stoi.");
+    }
+  });
+
+  const resume = () => {
+    if (paused()) {
+      stopLoop();
+      return;
+    }
+    stage?.resize();
+    positionTurnoutControls();
+    if (state.drive?.lamps.running) startLoop();
+  };
+  document.addEventListener("visibilitychange", resume);
+  portrait.addEventListener("change", resume);
+
+  updateConsistSlots();
+  updatePaletteState();
   if (switchSvg) switchSvg.innerHTML = switchArt("build");
+
+  // Read-only probe for browser tests, enabled only with ?e2e in the URL.
+  if (new URLSearchParams(window.location.search).has("e2e")) {
+    Object.defineProperty(window, "__olektrain", {
+      value: Object.freeze({
+        poses: () => state.drive?.poses() ?? [],
+        items: () => state.layout.items.map((item) => ({ ...item })),
+        cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
+      }),
+    });
+  }
 }
