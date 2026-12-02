@@ -14,7 +14,7 @@ npm ci
 npm run dev
 ```
 
-Open the printed local URL. Run all checks with `npm run check`; browser tests with `npm run test:e2e` (first run: `npx playwright install chromium`).
+Open the printed local URL. The service worker is active only in production builds (`npm run build && npm run preview`); `npm run verify:pwa-update` checks the update flow. Run all checks with `npm run check`; browser tests with `npm run test:e2e` (first run: `npx playwright install chromium`).
 
 ## Documentation
 

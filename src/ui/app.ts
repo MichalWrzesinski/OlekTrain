@@ -23,6 +23,8 @@ import {
   type WagonId,
 } from "../game/catalogue";
 import { PRESETS, choosePreset } from "../game/presets";
+import { requestLandscape } from "../platform/orientation";
+import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { Stage, webglAvailable, type ViewMode } from "../render/stage";
 import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
@@ -514,6 +516,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   }
 
   function start() {
+    void requestLandscape();
     const index = choosePreset(state.lastPreset, random);
     const preset = PRESETS[index];
     if (!preset) return;
@@ -615,6 +618,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
   updateConsistSlots();
   updatePaletteState();
   if (switchSvg) switchSvg.innerHTML = switchArt("build");
+
+  const updateButton = element(root, "#update-app", HTMLButtonElement);
+  setupPwa({
+    onUpdateReady(apply) {
+      updateButton.hidden = false;
+      updateButton.onclick = apply;
+      announce("Dostępna jest nowa wersja gry.");
+    },
+    onOfflineReady() {
+      announce("Gra jest gotowa do pracy bez internetu.");
+    },
+  });
 
   // Read-only probe for browser tests, enabled only with ?e2e in the URL.
   if (new URLSearchParams(window.location.search).has("e2e")) {

@@ -4,12 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#167bbc" />
+    <meta name="olektrain-version" content="%VITE_APP_VERSION%" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <title>OlekTrain</title>
     <link rel="icon" href="./assets/ikona.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="OlekTrain" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
@@ -174,10 +180,13 @@
           ><i class="cloud cloud-se"></i>
         </div>
         <div class="hero">
-          <h1><img src="./assets/logo.png" alt="OlekTrain" /></h1>
-          <img class="boy" src="./assets/chlopiec.png" alt="" />
+          <h1><img src="./assets/logo.webp" alt="OlekTrain" /></h1>
+          <img class="boy" src="./assets/chlopiec.webp" alt="" />
           <button class="wood menu" id="start-game" type="button">Start</button>
-          <img class="engine" src="./assets/parowoz.png" alt="" />
+          <img class="engine" src="./assets/parowoz.webp" alt="" />
+          <button class="wood update-app" id="update-app" type="button" hidden>
+            Nowa wersja — uruchom ponownie
+          </button>
         </div>
       </section>
 
@@ -263,14 +272,14 @@
       </section>
 
       <section id="no-webgl" class="screen notice" hidden>
-        <img src="./assets/logo.png" alt="OlekTrain" />
+        <img src="./assets/logo.webp" alt="OlekTrain" />
         <p>Ta przeglądarka nie obsługuje grafiki potrzebnej do gry.</p>
         <p>Włącz akcelerację sprzętową albo otwórz grę w innej przeglądarce.</p>
         <button class="wood menu" id="retry-webgl" type="button">Spróbuj ponownie</button>
       </section>
 
       <section id="portrait" class="screen notice" aria-label="Orientacja pozioma">
-        <img src="./assets/logo.png" alt="OlekTrain" />
+        <img src="./assets/logo.webp" alt="OlekTrain" />
         <p>Obróć ekran do poziomu</p>
       </section>
 

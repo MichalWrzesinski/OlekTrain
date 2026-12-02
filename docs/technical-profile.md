@@ -32,6 +32,15 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 
 `DriveSession.advance` in `src/game/simulation.ts` caps each call at `MAX_FRAME` (0.1 s) and integrates in `MAX_STEP` (0.04 s) sub-steps; the UI loop in `src/ui/app.ts` applies the same 0.1 s cap to the smoke. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
 
+## PWA
+
+- `vite-plugin-pwa` (`generateSW`, Workbox) precaches the whole build; config in `vite.config.ts`, registration in `src/platform/pwa.ts`.
+- Update policy: no automatic skip-waiting. A new worker waits until all windows of the old version close or the player accepts on the title screen; then the page reloads on `controllerchange`. `clientsClaim` makes the first worker control the page that installed it. Accepting in one window moves every open window to the new version, so other windows reload too and lose their transient board (accepted: no version mixing, and only the title screen offers the update).
+- The build version (package version plus short commit on CI) is stamped into `index.html` (`<meta name="olektrain-version">`) and compiled into the bundle (`document.documentElement.dataset.build`), so every version has its own precache revision and hashed JS.
+- Only Vite's content-hashed files skip revisioning (`dontCacheBustURLsMatching`); stable-named files from `public/` are revisioned by content. Do not name a public file `name-xxxxxxxx.ext` (eight characters after a dash): it would look hashed and lose its revision.
+- The worker is not registered in Tauri (`__TAURI_INTERNALS__`) or on insecure origins other than localhost.
+- `npm run verify:pwa-update` checks the update flow against two builds that differ in the bundle and in a public image (not in CI; run before releases).
+
 ## Performance budgets
 
 Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.
