@@ -523,3 +523,14 @@ button {
 #game[data-view="drive"] .board-cursor {
   display: none;
 }
+
+.update-app {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  translate: -50% 0;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: clamp(14px, 3vh, 20px);
+  z-index: 1;
+}
