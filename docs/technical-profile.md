@@ -38,5 +38,5 @@ Provisional until the rendering spike on reference devices (TASK-003): main JS c
 
 ## Known conditions
 
-- Rust/Cargo are not installed on the owner's Mac (2026-12-02): Tauri builds and native verification wait for the toolchain (and Xcode / Android SDK for mobile).
+- Native toolchain on the owner's Mac (2026-12-02): only Xcode Command Line Tools; no Rust, full Xcode, JDK or Android SDK. Tauri always needs Rust; iOS needs full Xcode on macOS; Android needs Android Studio (SDK, NDK) and a JDK. Windows and Linux packages are built on their own OS — planned in GitHub Actions runners.
 - Hosting, bundle identifiers, signing, store accounts and OS baselines are owner decisions when needed; provisional identifier `pl.webhome.olektrain` may be used for developer builds only.
