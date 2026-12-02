@@ -46,6 +46,25 @@ function shapeOf(points: readonly THREE.Vector2[], scale = 1, centre = new THREE
   );
 }
 
+/** Radial, deterministic jitter around the board centre so lower rock looks hewn. */
+function roughen(geometry: THREE.BufferGeometry, amount: number, seed: number): void {
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) - 10;
+    const z = position.getZ(i) - 5;
+    const y = position.getY(i);
+    const angle = Math.atan2(z, x);
+    const factor =
+      1 +
+      amount *
+        (Math.sin(angle * 7 + seed * 1.7) +
+          0.6 * Math.sin(angle * 17 + seed) +
+          0.4 * Math.sin(y * 3.1 + angle * 5));
+    position.setXYZ(i, 10 + x * factor, y, 5 + z * factor);
+  }
+  position.needsUpdate = true;
+}
+
 /** Floating island: grass top at y = 0, sandstone cliff and a tapering rocky underside. */
 export function createIsland(): THREE.Group {
   const group = new THREE.Group();
@@ -53,13 +72,24 @@ export function createIsland(): THREE.Group {
   const outline = contour(OUTLINE);
   const meadow = contour(MEADOW);
 
-  const layers: { scale: number; depth: number; top: number; color: number }[] = [
-    { scale: 1, depth: 0.9, top: -0.14, color: PALETTE.sandstone },
-    { scale: 0.9, depth: 1.4, top: -0.9, color: PALETTE.sandstoneDark },
-    { scale: 0.7, depth: 1.6, top: -2.3, color: PALETTE.rock },
-    { scale: 0.42, depth: 1.5, top: -3.9, color: PALETTE.sandstoneDark },
+  // Golden sandstone cliff with a grey band, tapering into a hanging rock (prototype
+  // wyspa-bez-siatki.png). Lower layers are roughened deterministically.
+  const strata: { scale: number; depth: number; color: number; rough: number }[] = [
+    { scale: 1, depth: 0.9, color: PALETTE.sandstone, rough: 0 },
+    { scale: 0.985, depth: 1.1, color: 0xd39450, rough: 0.03 },
+    { scale: 0.95, depth: 1.2, color: 0x9a907c, rough: 0.045 },
+    { scale: 0.88, depth: 1.3, color: 0xc98a45, rough: 0.06 },
+    { scale: 0.76, depth: 1.4, color: PALETTE.sandstoneDark, rough: 0.08 },
+    { scale: 0.58, depth: 1.4, color: PALETTE.rock, rough: 0.11 },
+    { scale: 0.34, depth: 1.2, color: 0x8a6a48, rough: 0.15 },
   ];
-  for (const layer of layers) {
+  let top = -0.14;
+  const layers = strata.map((layer) => {
+    const placed = { ...layer, top };
+    top -= layer.depth;
+    return placed;
+  });
+  layers.forEach((layer, index) => {
     const geometry = new THREE.ExtrudeGeometry(shapeOf(outline, layer.scale), {
       depth: layer.depth,
       bevelEnabled: true,
@@ -72,12 +102,14 @@ export function createIsland(): THREE.Group {
     // pointing up, so shift it down to hang below `top`.
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, layer.top - layer.depth, 0);
+    if (layer.rough > 0) roughen(geometry, layer.rough, index);
+    geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(
       geometry,
       new THREE.MeshStandardMaterial({ color: layer.color, roughness: 0.95, flatShading: true }),
     );
     group.add(mesh);
-  }
+  });
 
   const grass = new THREE.Mesh(
     new THREE.ShapeGeometry(shapeOf(meadow), 8).rotateX(-Math.PI / 2),
