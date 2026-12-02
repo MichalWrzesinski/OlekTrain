@@ -1,6 +1,6 @@
 # TASK-001 Runnable foundation
 
-Status: IN_PROGRESS · Priority: high · Iteration: 1
+Status: DONE · Priority: high · Iteration: 1
 
 ## Goal and scope
 
@@ -26,3 +26,4 @@ Unit tests `src/game/game-core.test.ts`; E2E `e2e/smoke.spec.ts` (CP-001 smoke, 
 - All acceptance items met locally on 2026-12-02 (Node 22.20, macOS): 18 unit tests and 2 E2E runs pass; build 613 kB JS (159 kB gzip).
 - Decisions: TypeScript 6.0 (typescript-eslint limit); Drive camera fitted numerically to the prototype trapezoid; island extruded from the prototype SVG outline.
 - Limitations: island underside and materials are a first approximation; performance budgets provisional; native toolchain (Rust) missing on the owner's Mac.
+- Independent review: approved without blocking findings; two test-adequacy notes (tangent check not exercised, no turnout-in-layout pairing test) moved to TASK-002.
