@@ -1,6 +1,6 @@
 # TASK-004 Installable PWA with offline play and safe updates
 
-Status: IN_PROGRESS · Priority: high · Iteration: 2 · Depends on: TASK-003
+Status: DONE · Priority: high · Iteration: 2 · Depends on: TASK-003
 
 ## Goal and scope
 
@@ -26,3 +26,4 @@ E2E `e2e/pwa.spec.ts` (manifest, icons, offline relaunch and drive); `npm run ve
 - Title images converted from PNG (5.8 MB) to WebP (350 kB) from the owner's originals in `docs/design/prototype/assets/`.
 - `npm audit`: runtime dependencies clean; four moderate advisories in build-only `workbox-build` dependencies (glob, minimatch).
 - Review round 1 fixes: public files (`logo.webp`, `ikona.svg`…) were precached without a revision and would have stayed stale across releases — now revisioned by content; the update check was vacuous (identical bundles) — v2 now differs in the bundle and in a public image, and the script was shown to fail without the fix; multi-window reload on accept documented.
+- Independent review: approved in round 2.
