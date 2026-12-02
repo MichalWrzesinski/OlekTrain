@@ -1,0 +1,42 @@
+# Technical profile
+
+Versions live in `package.json` / `package-lock.json`; Node in `.nvmrc`.
+
+## Stack and departures from AppStandards defaults
+
+- **Game client:** TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), Three.js, Vite. Departure from the React default: prescribed by the brief; a real-time 3D game does not benefit from a component framework, and the DOM controls are few.
+- **Native shells:** Tauri 2 for Windows, macOS, Linux, iOS and Android, wrapping the same static web build. Departure: prescribed by the brief (store distribution, native orientation).
+- **Local-first, no backend:** no server, database, accounts, telemetry or cloud saves in the first release (brief). Departure from the FastAPI/PostgreSQL default; there is no API contract.
+- **Package manager:** npm with a committed lockfile (`npm ci` in CI). TypeScript is pinned to 6.0 because typescript-eslint 8 does not support TypeScript 7 yet.
+
+## Constraints carried from the brief
+
+- Use **TypeScript with strict checking, Three.js and Vite** for the game. Use **Tauri 2** for the five native targets. Share the game build, rules, renderer, assets and HTML controls. Keep the Tauri shell focused on native packaging and lifecycle needs. Record the prescribed stack and the local-first choice in the technical profile as project-specific departures from AppStandards defaults. [Tauri Vite integration](https://v2.tauri.app/start/frontend/vite/)
+- Keep one typed game state, a catalogue describing footprints and ports, a track graph with explicit turnout state, and a deterministic simulation that can be tested without Three.js. Use a frame-rate-independent clock and inject time and randomness in tests. Keep simulation, renderer, DOM controls and platform adapters separate enough to test and replace. The editor uses ray or plane picking against the same board coordinates that the Drive renderer uses.
+- Use an orthographic overhead camera for **Buduj** and a perspective camera for **Jedź**. Calibrate both to the prototype composition. Keep the layout smooth on the selected phone, tablet and desktop reference devices. Establish and record numerical performance budgets from an early rendering spike. Verify a populated 20 × 10 board, multiple turnout controls and steam without prolonged input lag or recurring frame stalls.
+- Use semantic focusable HTML controls and accessible names for game actions. Support mouse, touch and keyboard, visible focus, Escape behavior and predictable tab order. Preserve mobile safe areas and ensure every control and cell remains reachable in supported landscape sizes. Check keyboard, touch and screen-reader status announcements. Show a recoverable Polish state if the required graphics capability is unavailable.
+- Use local bundled assets. Define a deployment-safe content security policy, narrowly scoped native capabilities and repeatable dependency installs. Keep secrets in the approved secret store and out of repository files, builds and logs. Review asset rights and applicable child-audience/store disclosures before public release.
+
+## Module boundaries
+
+See [architecture](architecture.md). `src/game/` must not import Three.js or the DOM; tests run in Node.
+
+## Rendering calibration
+
+- Board units: 1 unit = 1 cell; world X = board x, world Z = board y, ground at Y = 0.
+- **Buduj:** orthographic top-down camera showing 1000/35.5 ≈ 28.17 units across the 16:9 reference frame, centred on (10, 5) — the prototype's 35.5 px cells at left 145, top 103.9 in a 1000 × 562.8 frame.
+- **Jedź:** perspective camera fitted numerically to the prototype trapezoid (far edge 510 px at y 130, near edge 876 px at y 282): vertical FOV 59.7°, pitch 36.54° down, position (10, 6.673, 18.989). Narrower viewports widen the FOV to keep the board width ("contain").
+- The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
+
+## Performance budgets
+
+Provisional until the rendering spike on reference devices (TASK-003): main JS chunk ≤ 800 kB minified (Three.js ≈ 600 kB); 60 fps target, no recurring frame > 50 ms on a populated 20 × 10 board with steam. Record measured numbers here with device, build and date.
+
+## Quality checks
+
+`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`.
+
+## Known conditions
+
+- Rust/Cargo are not installed on the owner's Mac (2026-12-02): Tauri builds and native verification wait for the toolchain (and Xcode / Android SDK for mobile).
+- Hosting, bundle identifiers, signing, store accounts and OS baselines are owner decisions when needed; provisional identifier `pl.webhome.olektrain` may be used for developer builds only.
