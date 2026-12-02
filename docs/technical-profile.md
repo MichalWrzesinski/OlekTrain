@@ -30,7 +30,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 
 ## Frame time
 
-Each animation frame passes at most 0.1 s to the simulation and the smoke (`MAX_FRAME`), in 0.04 s sub-steps. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
+`DriveSession.advance` in `src/game/simulation.ts` caps each call at `MAX_FRAME` (0.1 s) and integrates in `MAX_STEP` (0.04 s) sub-steps; the UI loop in `src/ui/app.ts` applies the same 0.1 s cap to the smoke. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
 
 ## Performance budgets
 
