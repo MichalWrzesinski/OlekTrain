@@ -30,7 +30,9 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 
 ## Performance budgets
 
-Provisional until the rendering spike on reference devices (TASK-003): main JS chunk ≤ 800 kB minified (Three.js ≈ 600 kB); 60 fps target, no recurring frame > 50 ms on a populated 20 × 10 board with steam. Record measured numbers here with device, build and date.
+Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.
+
+Measured 2026-12-02, commit on `feat/TASK-003-catalogue-visuals`, headless Chromium 159 on the owner's Mac, 1440 × 810: 657 kB JS; p50 16.7 ms, p95 16.7 ms, max 16.8 ms over 5 s of driving with smoke after warm-up; first frame ~270 ms. Reference phone and tablet measurements are pending device access.
 
 ## Quality checks
 

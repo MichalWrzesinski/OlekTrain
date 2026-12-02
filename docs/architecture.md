@@ -4,12 +4,12 @@ Static single-page game; the same `dist/` build is served on the web, cached by 
 
 ## Modules
 
-| Path            | Responsibility                                                                                                                                                                                                | May depend on               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `src/game/`     | Typed game rules: catalogue (footprints, ports, links), board occupancy and edits, track network (port pairing), route selection, presets, seeded randomness, deterministic drive simulation (`DriveSession`) | nothing outside `src/game/` |
-| `src/render/`   | Three.js stage: island, grid, track meshes, cameras, ground-plane picking                                                                                                                                     | `src/game/`, `three`        |
-| `src/ui/`       | DOM screens and controls, app state wiring, announcements                                                                                                                                                     | `src/game/`, `src/render/`  |
-| `src/platform/` | Orientation, lifecycle, PWA/Tauri adapters (planned)                                                                                                                                                          | browser / Tauri APIs        |
+| Path            | Responsibility                                                                                                                                                                                                                    | May depend on               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `src/game/`     | Typed game rules: catalogue (footprints, ports, links), board occupancy and edits, platform adjacency, track network (port pairing), route selection, presets, seeded randomness, deterministic drive simulation (`DriveSession`) | nothing outside `src/game/` |
+| `src/render/`   | Three.js stage: island, grid, track meshes, scenery, rolling-stock models, smoke, cameras, ground-plane picking                                                                                                                   | `src/game/`, `three`        |
+| `src/ui/`       | DOM screens and controls, app state wiring, announcements                                                                                                                                                                         | `src/game/`, `src/render/`  |
+| `src/platform/` | Orientation, lifecycle, PWA/Tauri adapters (planned)                                                                                                                                                                              | browser / Tauri APIs        |
 
 ## Track model
 
