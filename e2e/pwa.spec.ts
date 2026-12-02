@@ -46,4 +46,15 @@ test.describe("CP-004 PWA", () => {
       .not.toBe(before);
     await context.setOffline(false);
   });
+
+  test("PWA notices never replace the game's status during play", async ({ page }) => {
+    await page.goto("/?e2e");
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.getByRole("status")).toHaveText("Gotowa trasa. Zmień ją albo wybierz Jedź.");
+    // Give the service worker time to finish installing while the game is open.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("status")).toHaveText("Gotowa trasa. Zmień ją albo wybierz Jedź.");
+  });
 });
