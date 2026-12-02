@@ -12,8 +12,8 @@ The approved direction is the interactive HTML prototype in [`prototype/`](proto
 
 Shipped title images in `public/assets/` are WebP derivatives (1100 px / 700 px wide) of the PNG originals below; PWA icons in `public/icons/` are rendered from `ikona.svg`.
 
-| File                                                                 | Use                                                 | Origin and rights                                                  |
-| -------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| `logo.png`, `chlopiec.png`, `parowoz.png`, `chmura.svg`, `ikona.svg` | Title screen, clouds, favicon / app icon            | Created by the owner, who holds full rights (confirmed 2026-12-02) |
-| `wyspa-z-gory.svg`                                                   | Island outline used by the 3D island                | Created by the owner, full rights (confirmed 2026-12-02)           |
-| `wyspa-bez-siatki.png`, `wyspa-z-gory.png`                           | Visual reference for island materials (not shipped) | Created by the owner, full rights (confirmed 2026-12-02)           |
+| File                                                                 | Use                                                 | Origin and rights                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `logo.png`, `chlopiec.png`, `parowoz.png`, `chmura.svg`, `ikona.svg` | Title screen, clouds, favicon / app icon            | Created by the owner (full rights confirmed 2026-12-02); MIT with the repository |
+| `wyspa-z-gory.svg`                                                   | Island outline used by the 3D island                | Created by the owner; MIT with the repository                                    |
+| `wyspa-bez-siatki.png`, `wyspa-z-gory.png`                           | Visual reference for island materials (not shipped) | Created by the owner; MIT with the repository                                    |
