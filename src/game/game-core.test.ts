@@ -111,7 +111,8 @@ describe("track connectivity", () => {
 
   it("does not join a straight end to the side of a perpendicular track", () => {
     // Horizontal straight ends at (2, 0.5); the adjacent vertical straight's ports are at
-    // (2.5, 0) and (2.5, 2), so the pieces touch without a rail connection.
+    // (2.5, 0) and (2.5, 2), so the pieces touch without a rail connection. (The tangent check
+    // in buildNetwork is a safeguard: catalogue ports always point straight out of their edge.)
     const layout = layoutFrom([
       ["straight-h", 0, 0],
       ["straight-v", 2, 0],
@@ -223,6 +224,40 @@ describe("turnouts", () => {
       expect(start.ty).toBeCloseTo(straight.ty);
     }
     expect(shapes.size).toBe(8);
+  });
+});
+
+describe("turnouts in a layout", () => {
+  const layout = layoutFrom([
+    ["straight-h", 2, 4],
+    ["turnout-h-fn", 4, 4],
+    ["straight-h", 6, 4],
+    ["straight-v", 5, 6],
+  ]);
+
+  it("pairs common, straight and branch ports with neighbouring pieces", () => {
+    const network = buildNetwork(layout);
+    const turnout = network.tracks[1];
+    if (!turnout) throw new Error("turnout expected");
+    for (const name of ["common", "straight", "branch"] as const) {
+      expect(network.neighbour(network.portOf(turnout, name)), name).toBeDefined();
+    }
+  });
+
+  it("selects the longest open route through a turnout whatever its setting", () => {
+    // From the branch end the train always reaches common, so the longest route
+    // (straight 2 + branch arc + vertical 2) wins for both settings; the setting only decides
+    // the exit when entering from common, which the drive simulation tests cover.
+    const network = buildNetwork(layout);
+    const uid = network.tracks[1]?.item.uid ?? 0;
+    for (const setting of ["straight", "branch"] as const) {
+      const route = selectRoute(network, new Map([[uid, setting]]));
+      const legs = route?.steps
+        .filter((step) => step.entry.track.item.uid === uid)
+        .map((step) => [step.entry.name, step.exit.name].sort().join("-"));
+      expect(legs, setting).toEqual(["branch-common"]);
+      expect(route?.length).toBeCloseTo(4 + (1.5 * Math.PI) / 2);
+    }
   });
 });
 
