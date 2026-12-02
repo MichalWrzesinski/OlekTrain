@@ -51,6 +51,22 @@ describe("platform safety lines (OT-05)", () => {
     ).toEqual(["west"]);
   });
 
+  it("marks both edges of a vertical platform and ignores perpendicular track beside it", () => {
+    expect(
+      edgesOf([
+        ["station-v", 5, 2],
+        ["straight-v", 4, 2],
+        ["straight-v", 6, 3],
+      ]),
+    ).toEqual(["east", "west"]);
+    expect(
+      edgesOf([
+        ["station-v", 5, 2],
+        ["straight-h", 6, 3],
+      ]),
+    ).toEqual([]);
+  });
+
   it("ignores perpendicular track and track separated by an empty row", () => {
     expect(
       edgesOf([
