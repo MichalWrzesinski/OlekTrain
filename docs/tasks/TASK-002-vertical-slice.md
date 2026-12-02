@@ -1,6 +1,6 @@
 # TASK-002 Vertical slice: edit and drive
 
-Status: IN_PROGRESS · Priority: high · Iteration: 1 · Depends on: TASK-001
+Status: DONE · Priority: high · Iteration: 1 · Depends on: TASK-001
 
 ## Goal and scope
 
@@ -25,3 +25,4 @@ Vitest for simulation and editing; Playwright CP-001/CP-002 on desktop and phone
 - Placeholder rolling stock and simple scenery meshes; detailed models, smoke and platform safety lines are TASK-003.
 - Review notes from TASK-001 addressed: turnout pairing in a layout is tested; the tangent-check comment no longer claims coverage.
 - Review round 1 fixes: reselecting Jedź no longer recreates the session (lock bypass and train reset); touch pointerleave no longer cancels the placement flash; vehicle meshes are disposed on consist change; Escape tool cancellation and the Jedź-reselect lock are now covered by E2E. Touch feedback itself is verified by code reading only (Playwright projects use mouse events).
+- Independent review: approved in round 2 after the fixes above.
