@@ -1,0 +1,151 @@
+import { expect, test, type Page } from "@playwright/test";
+import { choose, clickCell, items, poses } from "./probe";
+
+async function startGame(page: Page) {
+  await page.goto("/?e2e");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("button", { name: "Buduj", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+}
+
+async function buildLine(page: Page, columns: number[]) {
+  const clear = page.getByRole("button", { name: "Wyczyść" });
+  if (await clear.isEnabled()) await clear.click();
+  await choose(page, "Tory proste", "Tor poziomy");
+  for (const x of columns) await clickCell(page, x, 4);
+}
+
+const drive = (page: Page) => page.getByRole("button", { name: "Jedź", exact: true });
+const go = (page: Page) => page.getByRole("button", { name: /^Jedź —/ });
+const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo" });
+const left = (page: Page) => page.getByRole("button", { name: "Kierunek w lewo" });
+
+test.describe("CP-001 Start, edit and drive", () => {
+  test("edits the board and shows the same layout in Jedź", async ({ page }) => {
+    await startGame(page);
+    expect((await items(page)).length).toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    expect(await items(page)).toEqual([]);
+    await expect(page.getByRole("button", { name: "Wyczyść" })).toBeDisabled();
+
+    // Out of bounds leaves the layout unchanged.
+    await choose(page, "Tory proste", "Tor poziomy");
+    await clickCell(page, 19, 0);
+    expect(await items(page)).toEqual([]);
+    await expect(page.getByRole("status")).toContainText("nie mieści");
+
+    await clickCell(page, 4, 4);
+    await choose(page, "Drzewa i dworce", "Choinka");
+    await clickCell(page, 8, 2);
+    // Overlap is rejected even when clicking a free cell whose footprint is taken.
+    await choose(page, "Drzewa i dworce", "Dworzec z peronem poziomo");
+    await clickCell(page, 6, 2);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "pine"]);
+
+    // Clicking any cell of an item removes the whole item even with a tool selected.
+    await clickCell(page, 5, 4);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["pine"]);
+    await clickCell(page, 4, 4);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["pine", "station-h"]);
+
+    // Consist survives clearing; Escape cancels the tool.
+    await page.getByRole("button", { name: /^Lokomotywa/ }).click();
+    await page.getByRole("button", { name: "Zielony spalinowóz" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await expect(page.getByRole("button", { name: /^Lokomotywa/ })).toHaveAttribute(
+      "aria-label",
+      "Lokomotywa · Zielony spalinowóz",
+    );
+
+    await buildLine(page, [2, 4, 6, 8]);
+    await drive(page).click();
+    await expect(go(page)).toBeEnabled();
+    expect(await poses(page)).toHaveLength(4);
+  });
+
+  test("places items with the keyboard board cursor", async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await choose(page, "Drzewa i dworce", "Drzewo liściaste");
+    await page.locator("#board-cursor").focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    expect((await items(page)).map(({ defId, x, y }) => ({ defId, x, y }))).toEqual([
+      { defId: "leaf", x: 1, y: 1 },
+    ]);
+  });
+});
+
+test.describe("CP-002 Route and controls", () => {
+  for (const order of ["placed left to right", "placed right to left"]) {
+    test(`arrows choose the screen direction (${order})`, async ({ page }) => {
+      await startGame(page);
+      const columns = [2, 4, 6, 8, 10, 12, 14];
+      await buildLine(page, order.startsWith("placed left") ? columns : columns.reverse());
+      await drive(page).click();
+      await expect(right(page)).not.toHaveClass(/is-lit/);
+      await expect(go(page)).not.toHaveClass(/is-lit/);
+
+      const before = (await poses(page))[0]?.x ?? 0;
+      await right(page).click();
+      await expect(go(page)).toHaveClass(/is-lit/);
+      await expect(right(page)).toHaveClass(/is-lit/);
+      // The consist spawns at the open end facing the chosen direction; move away from it
+      // before reversing.
+      await page.waitForTimeout(1500);
+      const moved = (await poses(page))[0]?.x ?? 0;
+      expect(moved).toBeGreaterThan(before);
+
+      await left(page).click();
+      await expect(left(page)).toHaveClass(/is-lit/);
+      await page.waitForTimeout(300);
+      expect((await poses(page))[0]?.x ?? 0).toBeLessThan(moved);
+
+      await go(page).click();
+      await expect(go(page)).not.toHaveClass(/is-lit/);
+      await expect(left(page)).not.toHaveClass(/is-lit/);
+      await expect(go(page)).toBeEnabled();
+    });
+  }
+
+  test("closed loop keeps running", async ({ page }) => {
+    await startGame(page);
+    await drive(page).click();
+    await right(page).click();
+    await page.waitForTimeout(3000);
+    await expect(go(page)).toHaveClass(/is-lit/);
+    await expect(go(page)).toBeEnabled();
+  });
+
+  test("open end overruns one locomotive length, locks, and Buduj resets", async ({ page }) => {
+    await startGame(page);
+    await buildLine(page, [2, 4]);
+    await drive(page).click();
+    await right(page).click();
+    await expect(go(page)).toBeDisabled({ timeout: 10_000 });
+    await expect(right(page)).toBeDisabled();
+    await expect(left(page)).toBeDisabled();
+    await expect(go(page)).not.toHaveClass(/is-lit/);
+    await expect(page.getByRole("status")).toContainText("Koniec toru");
+    const front = ((await poses(page))[0]?.x ?? 0) + 0.23;
+    expect(front).toBeCloseTo(6 + 0.46, 2);
+
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    await drive(page).click();
+    await expect(go(page)).toBeEnabled();
+    await expect(right(page)).toBeEnabled();
+  });
+
+  test("empty board disables driving", async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await drive(page).click();
+    await expect(go(page)).toBeDisabled();
+    await expect(page.getByRole("status")).toContainText("Ułóż co najmniej jeden");
+  });
+});
