@@ -24,3 +24,4 @@ Vitest for simulation and editing; Playwright CP-001/CP-002 on desktop and phone
 - Fixed: the Drive camera's world matrix was stale before its first render, which flipped screen directions.
 - Placeholder rolling stock and simple scenery meshes; detailed models, smoke and platform safety lines are TASK-003.
 - Review notes from TASK-001 addressed: turnout pairing in a layout is tested; the tangent-check comment no longer claims coverage.
+- Review round 1 fixes: reselecting Jedź no longer recreates the session (lock bypass and train reset); touch pointerleave no longer cancels the placement flash; vehicle meshes are disposed on consist change; Escape tool cancellation and the Jedź-reselect lock are now covered by E2E. Touch feedback itself is verified by code reading only (Playwright projects use mouse events).
