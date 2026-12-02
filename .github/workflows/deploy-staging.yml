@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     steps:
@@ -53,11 +53,12 @@ jobs:
             fi
           else
             sha="${INPUT_SHA:-$head}"
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "::error::sha must be a full 40-character commit hash"; exit 1; }
             gh api "repos/$REPO/compare/$sha...main" --jq .status | grep -qE '^(identical|ahead)$' || {
               echo "::error::$sha is not on main"; exit 1; }
-            run=$(gh run list --repo "$REPO" --workflow CI --branch main --event push \
-              --status success --json databaseId,headSha \
-              --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty")
+            run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&branch=main" \
+              --jq '.workflow_runs[0].id // empty')
             test -n "$run" || { echo "::error::No successful CI run on main for $sha"; exit 1; }
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
