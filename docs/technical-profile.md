@@ -34,7 +34,7 @@ Provisional until the rendering spike on reference devices (TASK-003): main JS c
 
 ## Quality checks
 
-`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`.
+`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.
 
 ## Known conditions
 
