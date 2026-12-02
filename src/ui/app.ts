@@ -362,14 +362,17 @@ export function createApp(root: Document, random: () => number = Math.random): v
       lastTime = 0;
       return;
     }
-    const seconds = lastTime ? (now - lastTime) / 1000 : 0;
+    // Long gaps (stalls, resume) are capped for both the simulation and the smoke.
+    const seconds = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0;
     lastTime = now;
     state.drive.advance(seconds);
     drawTrain();
+    stage.train.animateSmoke(seconds, state.drive.lamps.running);
     handleEvents();
     updateLamps();
     stage.renderNow();
-    if (state.drive.lamps.running) frame = requestAnimationFrame(tick);
+    // Keep animating while moving, or at rest while the locomotive smokes.
+    if (state.drive.lamps.running || stage.train.smokes) frame = requestAnimationFrame(tick);
     else lastTime = 0;
   }
 
@@ -500,6 +503,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
     showTurnoutControls();
     drawTrain();
+    startLoop();
     updateLamps();
     stage?.requestRender();
     announce(
@@ -603,7 +607,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
     stage?.resize();
     positionTurnoutControls();
-    if (state.drive?.lamps.running) startLoop();
+    if (state.drive) startLoop();
   };
   document.addEventListener("visibilitychange", resume);
   portrait.addEventListener("change", resume);
