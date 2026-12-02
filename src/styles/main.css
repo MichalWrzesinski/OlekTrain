@@ -1,0 +1,310 @@
+/* Visual tokens and the wooden interface, carried over from docs/design/prototype/style.css. */
+:root {
+  color-scheme: light;
+  --wood: #562710;
+  --gold: #ffc553;
+  --edge: clamp(8px, 2vmin, 24px);
+  --control: clamp(44px, 9.5vh, 68px);
+  --gap: clamp(4px, 1vmin, 10px);
+  --sky:
+    radial-gradient(ellipse at 50% 78%, #8bdcff, transparent 70%),
+    linear-gradient(#1b8cdb, #43b2ef 66%, #78cff9);
+  font-family: system-ui, sans-serif;
+  background: #238fcc;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+[hidden] {
+  display: none !important;
+}
+#app {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cloud {
+  position: absolute;
+  width: clamp(150px, 30vw, 540px);
+  aspect-ratio: 360 / 172;
+  background: url("../assets/chmura.svg") center / contain no-repeat;
+  filter: drop-shadow(0 9px 13px #235eaa36);
+}
+.cloud-nw {
+  top: -3%;
+  left: -6%;
+  transform: rotate(-9deg) scaleX(-1);
+}
+.cloud-ne {
+  top: -6%;
+  right: -5%;
+  transform: rotate(7deg);
+}
+.cloud-sw {
+  bottom: -7%;
+  left: -6%;
+  transform: rotate(5deg);
+}
+.cloud-se {
+  bottom: -6%;
+  right: -6%;
+  transform: rotate(-6deg) scaleX(-1);
+}
+#game .cloud-nw {
+  left: -9%;
+  top: -5%;
+}
+#game .cloud-ne {
+  right: -6%;
+  top: -5%;
+}
+#game .cloud-sw,
+#game .cloud-se {
+  bottom: -9%;
+}
+
+.hero {
+  --logo-center: 20.5%;
+  position: absolute;
+  inset: 0;
+  width: min(100%, 220vh);
+  margin: auto;
+}
+.hero h1,
+.hero img,
+#start-game {
+  position: absolute;
+  margin: 0;
+}
+.hero h1 {
+  width: 35%;
+  left: calc(var(--logo-center) - 17.5%);
+  top: 9%;
+}
+.hero h1 img {
+  position: static;
+  width: 100%;
+  display: block;
+}
+.boy {
+  left: calc(var(--logo-center) - 10.7%);
+  bottom: 11%;
+  width: 24%;
+  height: 61%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.engine {
+  right: 1%;
+  bottom: 9%;
+  width: 43%;
+  height: 65%;
+  object-fit: contain;
+  object-position: right bottom;
+}
+.boy,
+.engine {
+  filter: drop-shadow(0 12px 9px #2557785c);
+  pointer-events: none;
+}
+#start-game {
+  left: 50%;
+  top: 52%;
+  width: 24%;
+  translate: -50% -50%;
+  z-index: 1;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+}
+.wood {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid #783910;
+  border-radius: clamp(8px, 1.8vmin, 15px);
+  color: var(--wood);
+  font-family: Georgia, serif;
+  font-weight: 900;
+  background:
+    radial-gradient(circle at 6px 6px, #fff0a5 0 1px, #a85c25 1.3px 2.7px, transparent 3px),
+    radial-gradient(
+      circle at calc(100% - 6px) 6px,
+      #fff0a5 0 1px,
+      #a85c25 1.3px 2.7px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 6px calc(100% - 6px),
+      #ffe292 0 1px,
+      #a85c25 1.3px 2.7px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at calc(100% - 6px) calc(100% - 6px),
+      #ffe292 0 1px,
+      #a85c25 1.3px 2.7px,
+      transparent 3px
+    ),
+    linear-gradient(#ffebbc, #f9c17b);
+  box-shadow:
+    inset 0 0 0 2px #ffd887,
+    inset 0 -4px 0 #ad5b3038,
+    0 3px 0 #793c20,
+    0 6px 9px #1a356c46;
+}
+.wood:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  z-index: 2;
+}
+@media (hover: hover) {
+  .wood:hover:not(:disabled) {
+    filter: brightness(1.09);
+  }
+}
+.wood:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.wood:disabled {
+  cursor: default;
+  filter: saturate(0.4) opacity(0.7);
+}
+.wood[aria-pressed="true"],
+.wood[aria-expanded="true"] {
+  background: linear-gradient(#ffdf7b, #f4a731);
+  box-shadow:
+    inset 0 0 0 2px #ffe4a0,
+    0 0 0 2px #fff3ae,
+    0 4px 8px #2c351a70;
+}
+.menu {
+  min-height: 48px;
+  height: clamp(48px, 13vh, 100px);
+  font-size: clamp(22px, 6.6vh, 60px);
+}
+.square {
+  width: var(--control);
+  height: var(--control);
+}
+.square svg {
+  width: 72%;
+  height: 72%;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.top {
+  position: absolute;
+  left: max(var(--edge), env(safe-area-inset-left));
+  right: max(var(--edge), env(safe-area-inset-right));
+  top: max(var(--edge), env(safe-area-inset-top));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--gap);
+  pointer-events: none;
+}
+.top button {
+  pointer-events: auto;
+}
+.top-left,
+.modes {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.modes {
+  gap: 3px;
+}
+.mode-buttons {
+  display: grid;
+  gap: 5px;
+}
+#switch-art {
+  display: block;
+  width: clamp(80px, 11vw, 130px);
+  height: 82px;
+  filter: drop-shadow(0 2px 2px #50382680);
+}
+.mode,
+.clear-layout {
+  min-height: 44px;
+  padding: 0 clamp(10px, 2vw, 24px);
+  font-size: clamp(16px, 3.8vh, 22px);
+}
+.clear-layout {
+  align-self: flex-start;
+}
+#game[data-view="drive"] .clear-layout {
+  display: none;
+}
+
+.notice {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2vh;
+  padding: 24px;
+  text-align: center;
+  color: white;
+  font:
+    700 clamp(18px, 5vmin, 34px) Georgia,
+    serif;
+  text-shadow: 0 2px 4px #0d4d7a;
+}
+.notice img {
+  width: min(70vw, 420px);
+}
+.notice p {
+  margin: 0;
+}
+#portrait {
+  display: none;
+  z-index: 10;
+}
+@media (orientation: portrait) {
+  #portrait {
+    display: grid;
+  }
+}
