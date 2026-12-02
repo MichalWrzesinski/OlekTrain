@@ -2,10 +2,11 @@
 
 Plan for the first release (brief sequence). Task files in `docs/tasks/` hold status; this is a view.
 
-| Increment                                                                          | Tasks    | State                                                                  |
-| ---------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
-| 1. Foundation: tools, CI, archived web build, core rules, first stage              | TASK-001 | Done                                                                   |
-| 2. Vertical slice: editor, picking, drive simulation, lamps, open-end lock         | TASK-002 | Done                                                                   |
-| 3. Catalogue visuals: six 3D models, smoke, platforms, island, performance budgets | TASK-003 | Done                                                                   |
-| 4. PWA install/offline/update; Tauri desktop and mobile shells                     | planned  | Blocked for native: Rust toolchain, Xcode, Android SDK on a build host |
-| 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts    |
+| Increment                                                                          | Tasks    | State                                                               |
+| ---------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
+| 1. Foundation: tools, CI, archived web build, core rules, first stage              | TASK-001 | Done                                                                |
+| 2. Vertical slice: editor, picking, drive simulation, lamps, open-end lock         | TASK-002 | Done                                                                |
+| 3. Catalogue visuals: six 3D models, smoke, platforms, island, performance budgets | TASK-003 | Done                                                                |
+| 4a. PWA install, offline and updates                                               | TASK-004 | In progress (PR)                                                    |
+| 4b. Tauri desktop and mobile shells                                                | planned  | Blocked: Rust toolchain, Xcode, Android SDK on a build host         |
+| 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts |

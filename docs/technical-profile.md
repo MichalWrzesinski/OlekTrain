@@ -32,6 +32,14 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 
 `DriveSession.advance` in `src/game/simulation.ts` caps each call at `MAX_FRAME` (0.1 s) and integrates in `MAX_STEP` (0.04 s) sub-steps; the UI loop in `src/ui/app.ts` applies the same 0.1 s cap to the smoke. Below 10 fps the train therefore moves slower than real time, as in the prototype (which caps at 40 ms); this keeps stalls, shader compiles and resumes from jumping the train.
 
+## PWA
+
+- `vite-plugin-pwa` (`generateSW`, Workbox) precaches the whole build; config in `vite.config.ts`, registration in `src/platform/pwa.ts`.
+- Update policy: no automatic skip-waiting. A new worker waits until all windows of the old version close or the player accepts on the title screen; then the page reloads on `controllerchange`. `clientsClaim` makes the first worker control the page that installed it.
+- The build version is stamped into `index.html` (`<meta name="olektrain-version">`, package version plus short commit on CI), which also changes the precache revision.
+- The worker is not registered in Tauri (`__TAURI_INTERNALS__`) or on insecure origins other than localhost.
+- `npm run verify:pwa-update` checks the update flow against two builds (not in CI; run before releases).
+
 ## Performance budgets
 
 Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.
