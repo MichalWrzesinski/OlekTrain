@@ -1,6 +1,6 @@
 # TASK-006 Single mode button, Losuj maps, one-cell straights, closer follow camera
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-005
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-005
 
 ## Goal and scope
 
@@ -28,3 +28,4 @@ Unit: catalogue footprints, one-cell joins, map validity and connectivity, map c
 - Met locally on 2026-12-03 (macOS, Chromium): 55 unit tests, 28 E2E.
 - Maps: „Dwie mijanki” (passing loops top and bottom), „Boczne objazdy” (vertical-turnout bypasses on both sides), „Węzeł z przejazdami” (passing loops plus two crossovers, uses 1 × 1 straights), „Wielki węzeł” (side bypasses, inner passing loops and a double crossover, 12 turnouts).
 - Start still opens one of the three simple loops (OT-01); Losuj is the way to the larger maps.
+- Review round 1 (approved, fixes applied): turnout controls keep clear of the game's own buttons (mode, Wyczyść/Losuj, home, driving lamps) and wait hidden when no free spot remains, so on dense maps in the close-up they no longer cover **Buduj**; Losuj resets the keyboard board cursor and the field highlight. Checked at 844 × 390. `lastMap` deliberately survives a new Start, so Losuj still avoids the last map of the run.

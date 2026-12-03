@@ -447,6 +447,19 @@ export function createApp(root: Document, random: () => number = Math.random): v
     // Read layout once: style writes below would otherwise force a layout per turnout per frame.
     const rect = game.getBoundingClientRect();
     const canvasRect = stage.canvas.getBoundingClientRect();
+    // Keep turnout controls off the game's own buttons (mode, board actions, home, driving lamps),
+    // so a tap near them never toggles a turnout by mistake.
+    const keepOut = [...game.querySelectorAll<HTMLElement>(".top button, #driving")]
+      .filter((control) => !control.hidden && !control.closest("[hidden]"))
+      .map((control) => control.getBoundingClientRect())
+      .map((box) => ({
+        left: box.left - rect.left - 24,
+        right: box.right - rect.left + 24,
+        top: box.top - rect.top - 24,
+        bottom: box.bottom - rect.top + 24,
+      }));
+    const free = ([px, py]: [number, number]) =>
+      !keepOut.some((box) => px > box.left && px < box.right && py > box.top && py < box.bottom);
     const taken: [number, number][] = [];
     const offsets = [
       [0, -26],
@@ -471,10 +484,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
         anchor.y > rect.bottom;
       button.hidden = outside && document.activeElement !== button;
       if (button.hidden) continue;
-      const candidates = offsets.map(([dx, dy]): [number, number] => [
+      const placed = offsets.map(([dx, dy]): [number, number] => [
         Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
         Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
       ]);
+      const open = placed.filter(free);
+      // With no free spot the control waits until the camera moves the turnout clear (a focused
+      // control stays where it can).
+      if (open.length === 0 && document.activeElement !== button) {
+        button.hidden = true;
+        continue;
+      }
+      const candidates = open.length > 0 ? open : placed;
       const clearance = ([px, py]: [number, number]) =>
         taken.reduce(
           (nearest, [ox, oy]) => Math.min(nearest, Math.hypot(ox - px, oy - py)),
@@ -603,6 +624,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (!map) return;
     state.lastMap = index;
     state.layout = map.make();
+    // The keyboard cursor may now sit on a piece of the new map; start again at the corner.
+    state.cursor = { x: 0, y: 0 };
+    stage?.setHighlight(null);
     refreshLayout();
     announce(`Wylosowana mapa: ${map.name}. Zmień ją albo wybierz Jedź.`);
   });
