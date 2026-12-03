@@ -22,3 +22,7 @@ Open the printed local URL. The service worker is active only in production buil
 - [Technical profile](docs/technical-profile.md) · [Architecture](docs/architecture.md)
 - [Progress](docs/progress.md) · [Critical paths](docs/qa/critical-paths.md)
 - Agent instructions: [AGENTS.md](AGENTS.md); standards: [docs/standards/](docs/standards/)
+
+## License
+
+[MIT](LICENSE), including the game artwork in `public/` and `docs/design/`. Copyright (c) 2026 Michał Wrzesiński. The standards copy in `docs/standards/` keeps its own MIT license.
