@@ -74,4 +74,5 @@ Run _Deploy staging_ manually with the last good commit on `main` (Actions → _
 
 - `Permission denied (publickey)`: the secret key does not match `authorized_keys`, or `AllowUsers` excludes `deploy-olektrain`.
 - `Host key verification failed`: `STAGING_SSH_KNOWN_HOSTS` is missing or outdated; repeat the `ssh-keyscan` step after checking the fingerprint.
+- Browsers that saw a 403/404 before the 2026-12-03 nginx fix may hold it in cache for a hashed file; a hard reload (or clearing site data) fixes it.
 - Smoke test fails on headers: the live nginx file differs from `infra/staging/nginx-olektrain.conf` (`sudo nginx -T | grep -A60 olektrain`); reinstall it with step 6.

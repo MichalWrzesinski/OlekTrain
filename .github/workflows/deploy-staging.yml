@@ -164,6 +164,11 @@ jobs:
           check "$css" ''
           check assets/logo.webp ''
           check icons/icon-192.png ''
+          # Errors must not be cacheable (a cached 403 would outlive the fix).
+          missing=$(curl --silent --head --write-out 'HTTP_CODE:%{http_code}' "$base/assets/missing-AAAAAAAA.css" | tr -d '\r' | tr 'A-Z' 'a-z')
+          [ "${missing##*http_code:}" = 404 ] || { echo "::error::missing asset did not answer 404"; exit 1; }
+          ! grep -q '^cache-control: .*immutable' <<< "$missing" || {
+            echo "::error::404 responses are cacheable (nginx Cache-Control uses 'always')"; exit 1; }
           code=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://$DOMAIN/")
           [ "$code" = 301 ] || [ "$code" = 308 ] || { echo "::error::HTTP answered $code"; exit 1; }
           echo "Deployed $SHORT to $base"
