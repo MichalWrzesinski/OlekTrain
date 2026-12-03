@@ -48,15 +48,21 @@ export function trackIcon(def: TrackDefinition): string {
   const arc = CURVES.indexOf(def);
   const sample: Sample = (t) => {
     const corner = CORNERS[arc];
-    if (!corner) return def.w === 2 ? [4 + 32 * t, 20, 0, 1] : [20, 4 + 32 * t, 1, 0];
+    if (!corner) {
+      // Two-cell straights span the icon; one-cell straights span half of it.
+      const length = Math.max(def.w, def.h) * 16;
+      const along = 20 - length / 2 + length * t;
+      return def.ports.a?.[1] === def.ports.b?.[1] ? [along, 20, 0, 1] : [20, along, 1, 0];
+    }
     const [cx, cy, start] = corner;
     const angle = start - (Math.PI / 2) * t;
     const nx = Math.cos(angle);
     const ny = Math.sin(angle);
     return [cx + 20 * nx, cy + 20 * ny, nx, ny];
   };
-  const { ties, rails } = railGraphic(sample, arc < 0 ? 1 : 16, 7);
-  return icon(`<g fill="none" stroke-linejoin="round">${ties}${rails}</g>`);
+  const ties = arc < 0 ? Math.max(def.w, def.h) * 3 + 1 : 7;
+  const { ties: sleepers, rails } = railGraphic(sample, arc < 0 ? 1 : 16, ties);
+  return icon(`<g fill="none" stroke-linejoin="round">${sleepers}${rails}</g>`);
 }
 
 function turnoutIcon(def: TrackDefinition): string {

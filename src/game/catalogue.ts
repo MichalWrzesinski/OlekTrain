@@ -62,6 +62,9 @@ function plain(
 export const STRAIGHTS: readonly TrackDefinition[] = [
   plain("straight-h", "straight", "Tor poziomy", 2, 1, [0, 0.5], [2, 0.5]),
   plain("straight-v", "straight", "Tor pionowy", 1, 2, [0.5, 0], [0.5, 2]),
+  // One-cell pieces close odd gaps that two-cell straights and curves cannot.
+  plain("straight-h1", "straight", "Krótki tor poziomy", 1, 1, [0, 0.5], [1, 0.5]),
+  plain("straight-v1", "straight", "Krótki tor pionowy", 1, 1, [0.5, 0], [0.5, 1]),
 ];
 
 export const CURVES: readonly TrackDefinition[] = [

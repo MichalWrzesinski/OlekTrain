@@ -248,36 +248,23 @@ button {
 .top button {
   pointer-events: auto;
 }
-.top-left,
-.modes {
-  display: flex;
-  gap: var(--gap);
-  align-items: center;
-}
-.modes {
-  gap: 3px;
-}
-.mode-buttons {
+.top-left {
   display: grid;
+  justify-items: start;
   gap: 5px;
 }
-#switch-art {
-  display: block;
-  width: clamp(80px, 11vw, 130px);
-  height: 82px;
-  filter: drop-shadow(0 2px 2px #50382680);
+.board-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 5px;
+  /* A clear break under the mode button. */
+  margin-top: clamp(10px, 3vh, 22px);
 }
 .mode,
-.clear-layout {
+.board-action {
   min-height: 44px;
   padding: 0 clamp(10px, 2vw, 24px);
   font-size: clamp(16px, 3.8vh, 22px);
-}
-.clear-layout {
-  align-self: flex-start;
-}
-#game[data-view="drive"] .clear-layout {
-  display: none;
 }
 
 .notice {

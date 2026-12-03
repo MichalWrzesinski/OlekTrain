@@ -204,24 +204,13 @@
         <div id="turnout-controls" role="group" aria-label="Zwrotnice na mapie" hidden></div>
         <header class="top">
           <div class="top-left">
-            <div class="modes" role="group" aria-label="Tryb gry">
-              <div class="mode-buttons">
-                <button class="wood mode" type="button" data-mode="build" aria-pressed="true">
-                  Buduj
-                </button>
-                <button class="wood mode" type="button" data-mode="drive" aria-pressed="false">
-                  Jedź
-                </button>
-              </div>
-              <svg
-                id="switch-art"
-                viewBox="0 0 108 62"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-                focusable="false"
-              ></svg>
+            <!-- Only the mode to switch to is shown: Jedź in Buduj, Buduj in Jedź. -->
+            <button class="wood mode" type="button" data-mode="build" hidden>Buduj</button>
+            <button class="wood mode" type="button" data-mode="drive">Jedź</button>
+            <div id="board-actions" class="board-actions" role="group" aria-label="Plansza">
+              <button class="wood board-action" id="clear-layout" type="button">Wyczyść</button>
+              <button class="wood board-action" id="random-layout" type="button">Losuj</button>
             </div>
-            <button class="wood clear-layout" id="clear-layout" type="button">Wyczyść</button>
           </div>
           <button class="wood square" id="back" type="button" aria-label="Menu główne">
             <svg viewBox="0 0 40 40" aria-hidden="true">
