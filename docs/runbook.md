@@ -63,8 +63,8 @@ gh api -X POST repos/MichalWrzesinski/OlekTrain/environments/staging/deployment-
 
 1. Runs after _CI_ succeeds for a push to `main` (or manually with a commit on `main`). An automatic run whose commit is no longer the head of `main` is skipped; runs never overlap (`deploy-staging` concurrency group, nothing cancelled).
 2. Downloads that CI run's `olektrain-web-<sha>` artifact and checks that `index.html` carries the commit in `olektrain-version`; source maps are not uploaded.
-3. Uploads in two phases with `rsync` to the key-restricted user: first everything except `index.html`, `sw.js` and `manifest.webmanifest`, then the full tree with `--delete-after`. Visitors therefore never receive entry files pointing to assets that are not there yet; installed PWAs keep their own cached version until the player accepts the update.
-4. Smoke test over HTTPS: the page serves this commit; `noindex` and HSTS headers; `sw.js` is `no-cache`; the manifest has `application/manifest+json`; hashed assets are `immutable`; HTTP redirects to HTTPS.
+3. Uploads in two phases with `rsync` to the key-restricted user: first everything except `index.html`, `sw.js` and `manifest.webmanifest`, then the full tree with `--delete-after`; files are `644` and directories `755` (`-p` also corrects earlier uploads), so nginx can read them whatever their group. Visitors therefore never receive entry files pointing to assets that are not there yet; installed PWAs keep their own cached version until the player accepts the update.
+4. Smoke test over HTTPS (bash with `pipefail`; every checked file must answer 200, because nginx adds its headers to error responses too): the page serves this commit; the bundle, stylesheet, a title image and an icon load; `noindex` and HSTS headers; `sw.js` is `no-cache`; the manifest has `application/manifest+json`; hashed assets are `immutable`; HTTP redirects to HTTPS.
 
 ## Rollback (staging)
 
