@@ -54,4 +54,4 @@ Measured 2026-12-02, commit on `feat/TASK-003-catalogue-visuals`, headless Chrom
 ## Known conditions
 
 - Native toolchain on the owner's Mac (2026-12-02): only Xcode Command Line Tools; no Rust, full Xcode, JDK or Android SDK. Tauri always needs Rust; iOS needs full Xcode on macOS; Android needs Android Studio (SDK, NDK) and a JDK. Windows and Linux packages are built on their own OS — planned in GitHub Actions runners.
-- Hosting, bundle identifiers, signing, store accounts and OS baselines are owner decisions when needed; provisional identifier `pl.webhome.olektrain` may be used for developer builds only.
+- Staging: owner's VPS at https://olektrain.gitpush.app ([ADR 0001](decisions/0001-staging-hosting.md), [runbook](runbook.md)), deployed by `.github/workflows/deploy-staging.yml` from the CI artifact. Production hosting, bundle identifiers, signing, store accounts and OS baselines are owner decisions when needed; provisional identifier `pl.webhome.olektrain` may be used for developer builds only.

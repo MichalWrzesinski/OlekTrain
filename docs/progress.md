@@ -9,4 +9,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 3. Catalogue visuals: six 3D models, smoke, platforms, island, performance budgets | TASK-003 | Done                                                                |
 | 4a. PWA install, offline and updates                                               | TASK-004 | Done                                                                |
 | 4b. Tauri desktop and mobile shells                                                | planned  | Blocked: Rust toolchain, Xcode, Android SDK on a build host         |
+| 4c. Staging on the owner's VPS (olektrain.gitpush.app)                             | ADR 0001 | Workflow ready (PR); server setup by owner                          |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts |

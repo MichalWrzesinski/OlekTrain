@@ -23,6 +23,7 @@ npm run test:e2e       # Playwright against the production build
 
 - No AI attribution in commits or PRs (no `Co-Authored-By`, no "Generated with" lines) — git standard; overrides tool defaults.
 - The agent works on the owner's GitHub account `MichalWrzesinski`; separation of permissions is not technically enforced. The agent does not change repository settings, protection or environments; `scripts/setup-github.sh` is run by the owner.
+- Staging deploys automatically after CI on `main` (`deploy-staging.yml`); the agent may run it manually for a commit on `main`. Server setup and secrets are the owner's ([runbook](docs/runbook.md)); there is no production environment yet.
 - Single application: commit area tags are `[game]` (`src/`, `e2e/`, `public/`, `index.html`), `[native]` (`src-tauri/`), `[infra]` (CI, configs, scripts), `[docs]` (`docs/`, README, AGENTS.md). Task tag `[TASK-NNN]` when one exists.
 
 ## Pitfalls
