@@ -24,6 +24,11 @@ concurrency:
 env:
   DOMAIN: olektrain.gitpush.app
 
+defaults:
+  run:
+    # Explicit bash enables pipefail, so a failing curl inside a pipe fails the step.
+    shell: bash
+
 jobs:
   deploy:
     name: deploy
@@ -119,10 +124,12 @@ jobs:
           USER_NAME: ${{ vars.STAGING_SSH_USER || 'deploy-olektrain' }}
         run: |
           ssh_cmd="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15"
-          rsync -rltz --chmod=D2750,F640 \
+          # Public static files: readable by nginx whatever group they get (-p also fixes
+          # files and directories uploaded earlier).
+          rsync -rlptz --chmod=D755,F644 \
             --exclude=index.html --exclude=sw.js --exclude=manifest.webmanifest \
             -e "$ssh_cmd" site/ "$USER_NAME@$HOST:./"
-          rsync -rltz --chmod=D2750,F640 --delete-after \
+          rsync -rlptz --chmod=D755,F644 --delete-after \
             -e "$ssh_cmd" site/ "$USER_NAME@$HOST:./"
 
       - name: Smoke test
@@ -131,17 +138,34 @@ jobs:
           SHORT: ${{ steps.build.outputs.short }}
         run: |
           base="https://$DOMAIN"
-          fetch() { curl --silent --show-error --fail --retry 3 --retry-delay 2 --max-time 30 "$@"; }
-          fetch "$base/" | grep -q "+$SHORT\""
-          headers() { fetch --head "$base/$1" | tr -d '\r' | tr 'A-Z' 'a-z'; }
-          headers "" | grep -q '^x-robots-tag: noindex'
-          headers "" | grep -q '^strict-transport-security:'
-          headers sw.js | grep -q '^cache-control: no-cache'
-          headers manifest.webmanifest | grep -q '^content-type: application/manifest+json'
-          asset=$(fetch "$base/" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js' | head -1)
-          headers "$asset" | grep -q '^cache-control: .*immutable'
+          page=$(curl --silent --show-error --fail --retry 3 --retry-delay 2 --max-time 30 "$base/")
+          grep -q "+$SHORT\"" <<< "$page"
+          # Every file the page and the service worker need must answer 200 (nginx adds its
+          # headers to error responses too, so headers alone prove nothing).
+          check() {
+            local path="$1" expect="$2" out code
+            out=$(curl --silent --show-error --max-time 30 --head --write-out 'HTTP_CODE:%{http_code}' "$base/$path")
+            code=${out##*HTTP_CODE:}
+            [ "$code" = 200 ] || { echo "::error::/$path answered $code"; return 1; }
+            if [ -n "$expect" ]; then
+              tr -d '\r' <<< "$out" | tr 'A-Z' 'a-z' | grep -q "$expect" || {
+                echo "::error::/$path lacks '$expect'"; return 1; }
+            fi
+            echo "ok /$path"
+          }
+          js=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' <<< "$page" | head -1)
+          css=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.css' <<< "$page" | head -1)
+          test -n "$js" && test -n "$css"
+          check "" '^x-robots-tag: noindex'
+          check "" '^strict-transport-security:'
+          check sw.js '^cache-control: no-cache'
+          check manifest.webmanifest '^content-type: application/manifest+json'
+          check "$js" '^cache-control: .*immutable'
+          check "$css" ''
+          check assets/logo.webp ''
+          check icons/icon-192.png ''
           code=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://$DOMAIN/")
-          test "$code" = 301 || test "$code" = 308
+          [ "$code" = 301 ] || [ "$code" = 308 ] || { echo "::error::HTTP answered $code"; exit 1; }
           echo "Deployed $SHORT to $base"
 
       - name: Remove the key
