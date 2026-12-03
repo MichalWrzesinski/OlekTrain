@@ -9,9 +9,9 @@ import {
   layoutFrom,
   occupantAt,
 } from "./board";
-import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, trackDefinition } from "./catalogue";
+import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, definition, trackDefinition } from "./catalogue";
 import { buildNetwork, traversal, type PlacedTrack } from "./network";
-import { PRESETS, choosePreset, loopLayout, seededRandom } from "./presets";
+import { PRESETS, RANDOM_MAPS, chooseMap, choosePreset, loopLayout, seededRandom } from "./presets";
 import { exitName, selectRoute } from "./route";
 
 describe("catalogue", () => {
@@ -19,6 +19,8 @@ describe("catalogue", () => {
     expect(STRAIGHTS.map((d) => [d.w, d.h])).toEqual([
       [2, 1],
       [1, 2],
+      [1, 1],
+      [1, 1],
     ]);
     expect(CURVES).toHaveLength(4);
     expect(CURVES.every((d) => d.w === 2 && d.h === 2)).toBe(true);
@@ -275,5 +277,59 @@ describe("preset choice", () => {
     expect(new Set(picks).size).toBe(3);
     const again = seededRandom(42);
     expect(choosePreset(null, again)).toBe(picks[0]);
+  });
+});
+
+describe("one-cell straights", () => {
+  it("close an odd gap between two-cell straights", () => {
+    const layout = layoutFrom([
+      ["straight-h", 0, 0],
+      ["straight-h1", 2, 0],
+      ["straight-h", 3, 0],
+      ["straight-v", 6, 1],
+      ["straight-v1", 6, 3],
+      ["straight-v", 6, 4],
+    ]);
+    const network = buildNetwork(layout);
+    const joined = network.ports.filter((port) => network.neighbour(port)).length;
+    // Horizontal run: 2 joints (4 ports); vertical run: 2 joints (4 ports).
+    expect(joined).toBe(8);
+  });
+});
+
+describe("Losuj maps", () => {
+  for (const map of RANDOM_MAPS) {
+    it(`${map.name} is a valid, fully connected network with scenery`, () => {
+      const layout = map.make();
+      const network = buildNetwork(layout);
+      expect(network.ports.filter((port) => !network.neighbour(port))).toEqual([]);
+      expect(selectRoute(network, new Map())?.closed).toBe(true);
+      const kinds = layout.items.map((item) => definition(item.defId).kind);
+      const count = (kind: string) => kinds.filter((k) => k === kind).length;
+      expect(count("turnout")).toBeGreaterThanOrEqual(4);
+      expect(count("station")).toBeGreaterThanOrEqual(2);
+      expect(count("pine") + count("leaf")).toBeGreaterThanOrEqual(10);
+    });
+  }
+
+  it("includes very advanced maps with many turnouts", () => {
+    const turnouts = RANDOM_MAPS.map(
+      (map) => map.make().items.filter((item) => item.defId.startsWith("turnout-")).length,
+    );
+    expect(Math.max(...turnouts)).toBeGreaterThanOrEqual(12);
+    expect(turnouts.filter((n) => n >= 8)).toHaveLength(2);
+  });
+
+  it("never repeats the previous map", () => {
+    const random = seededRandom(7);
+    let previous: number | null = null;
+    const picks = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      const pick = chooseMap(previous, random);
+      expect(pick).not.toBe(previous);
+      picks.add(pick);
+      previous = pick;
+    }
+    expect(picks.size).toBe(RANDOM_MAPS.length);
   });
 });

@@ -4,10 +4,9 @@ import { choose, clickCell, items, poses } from "./probe";
 async function startGame(page: Page) {
   await page.goto("/?e2e");
   await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByRole("button", { name: "Buduj", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // Buduj is active: only Jedź is offered.
+  await expect(page.getByRole("button", { name: "Jedź", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buduj", exact: true })).toBeHidden();
 }
 
 async function buildLine(page: Page, columns: number[]) {
@@ -82,6 +81,24 @@ test.describe("CP-001 Start, edit and drive", () => {
     expect(await poses(page)).toHaveLength(4);
   });
 
+  test("Losuj loads a different ready map that can be driven", async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Losuj" }).click();
+    await expect(page.getByRole("status")).toContainText("Wylosowana mapa");
+    const first = await items(page);
+    expect(first.length).toBeGreaterThan(40);
+    expect(first.filter((item) => item.defId.startsWith("turnout-")).length).toBeGreaterThan(3);
+
+    await page.getByRole("button", { name: "Losuj" }).click();
+    const second = await items(page);
+    expect(second).not.toEqual(first);
+
+    await drive(page).click();
+    await expect(page.getByRole("group", { name: "Zwrotnice na mapie" })).toBeVisible();
+    await right(page).click();
+    await expect(go(page)).toHaveClass(/is-lit/);
+  });
+
   test("places items with the keyboard board cursor", async ({ page }) => {
     await startGame(page);
     await page.getByRole("button", { name: "Wyczyść" }).click();
@@ -152,10 +169,8 @@ test.describe("CP-002 Route and controls", () => {
     const front = ((await poses(page))[0]?.x ?? 0) + 0.23;
     expect(front).toBeCloseTo(6 + 0.46, 2);
 
-    // Reselecting Jedź without visiting Buduj does not unlock.
-    await drive(page).click();
-    await expect(go(page)).toBeDisabled();
-    await expect(right(page)).toBeDisabled();
+    // Jedź cannot be reselected without visiting Buduj (its button is hidden in Jedź).
+    await expect(drive(page)).toBeHidden();
 
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
     await drive(page).click();

@@ -22,7 +22,7 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
-import { PRESETS, choosePreset } from "../game/presets";
+import { PRESETS, RANDOM_MAPS, chooseMap, choosePreset } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
@@ -30,13 +30,13 @@ import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type ViewMode } from "../render/stage";
 import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
 import { closeSlots, createSlot, type Slot } from "./slots";
-import { switchArt } from "./switch-art";
 
 interface AppState {
   layout: Layout;
   consist: Consist;
   mode: ViewMode;
   lastPreset: number | null;
+  lastMap: number | null;
   selected: string | null;
   cursor: { x: number; y: number };
   choice: ScreenDirection;
@@ -59,13 +59,14 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const canvas = element(root, "#stage", HTMLCanvasElement);
   const startButton = element(root, "#start-game", HTMLButtonElement);
   const clearButton = element(root, "#clear-layout", HTMLButtonElement);
+  const randomButton = element(root, "#random-layout", HTMLButtonElement);
+  const boardActions = element(root, "#board-actions", HTMLElement);
   const cursorButton = element(root, "#board-cursor", HTMLButtonElement);
   const paletteBar = element(root, "#palette", HTMLElement);
   const consistBar = element(root, "#consist", HTMLElement);
   const drivingBar = element(root, "#driving", HTMLElement);
   const toggle = element(root, "#toggle", HTMLButtonElement);
   const turnoutLayer = element(root, "#turnout-controls", HTMLElement);
-  const switchSvg = root.querySelector<SVGSVGElement>("#switch-art");
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   const arrows = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
   const portrait = window.matchMedia("(orientation: portrait)");
@@ -77,6 +78,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     consist: DEFAULT_CONSIST,
     mode: "build",
     lastPreset: null,
+    lastMap: null,
     selected: null,
     cursor: { x: 0, y: 0 },
     choice: 1,
@@ -445,6 +447,19 @@ export function createApp(root: Document, random: () => number = Math.random): v
     // Read layout once: style writes below would otherwise force a layout per turnout per frame.
     const rect = game.getBoundingClientRect();
     const canvasRect = stage.canvas.getBoundingClientRect();
+    // Keep turnout controls off the game's own buttons (mode, board actions, home, driving lamps),
+    // so a tap near them never toggles a turnout by mistake.
+    const keepOut = [...game.querySelectorAll<HTMLElement>(".top button, #driving")]
+      .filter((control) => !control.hidden && !control.closest("[hidden]"))
+      .map((control) => control.getBoundingClientRect())
+      .map((box) => ({
+        left: box.left - rect.left - 24,
+        right: box.right - rect.left + 24,
+        top: box.top - rect.top - 24,
+        bottom: box.bottom - rect.top + 24,
+      }));
+    const free = ([px, py]: [number, number]) =>
+      !keepOut.some((box) => px > box.left && px < box.right && py > box.top && py < box.bottom);
     const taken: [number, number][] = [];
     const offsets = [
       [0, -26],
@@ -469,10 +484,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
         anchor.y > rect.bottom;
       button.hidden = outside && document.activeElement !== button;
       if (button.hidden) continue;
-      const candidates = offsets.map(([dx, dy]): [number, number] => [
+      const placed = offsets.map(([dx, dy]): [number, number] => [
         Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
         Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
       ]);
+      const open = placed.filter(free);
+      // With no free spot the control waits until the camera moves the turnout clear (a focused
+      // control stays where it can).
+      if (open.length === 0 && document.activeElement !== button) {
+        button.hidden = true;
+        continue;
+      }
+      const candidates = open.length > 0 ? open : placed;
       const clearance = ([px, py]: [number, number]) =>
         taken.reduce(
           (nearest, [ox, oy]) => Math.min(nearest, Math.hypot(ox - px, oy - py)),
@@ -498,12 +521,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.mode = mode;
     state.drive = null;
     game.dataset.view = mode;
-    for (const button of modeButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
-    }
-    if (switchSvg) switchSvg.innerHTML = switchArt(mode);
+    // Only the button for the other mode is shown.
+    for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
     const building = mode === "build";
-    clearButton.hidden = !building;
+    boardActions.hidden = !building;
     paletteBar.hidden = !building;
     consistBar.hidden = !building;
     drivingBar.hidden = building;
@@ -558,7 +579,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
     refreshLayout();
     setMode("build");
     announce("Gotowa trasa. Zmień ją albo wybierz Jedź.");
-    modeButtons[0]?.focus();
+    focusModeButton();
+  }
+
+  /** The visible mode button (the mode to switch to); keeps focus when the other one hides. */
+  function focusModeButton() {
+    modeButtons.find((button) => !button.hidden)?.focus();
   }
 
   startButton.addEventListener("click", start);
@@ -577,6 +603,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   for (const button of modeButtons) {
     button.addEventListener("click", () => {
       setMode(button.dataset.mode === "drive" ? "drive" : "build");
+      focusModeButton();
     });
   }
   clearButton.addEventListener("click", () => {
@@ -587,6 +614,21 @@ export function createApp(root: Document, random: () => number = Math.random): v
     refreshLayout();
     announce("Wyczyszczono planszę.");
     paletteSlots[0]?.slot.opener.focus();
+  });
+  randomButton.addEventListener("click", () => {
+    closeSlots();
+    state.selected = null;
+    updatePaletteState();
+    const index = chooseMap(state.lastMap, random);
+    const map = RANDOM_MAPS[index];
+    if (!map) return;
+    state.lastMap = index;
+    state.layout = map.make();
+    // The keyboard cursor may now sit on a piece of the new map; start again at the corner.
+    state.cursor = { x: 0, y: 0 };
+    stage?.setHighlight(null);
+    refreshLayout();
+    announce(`Wylosowana mapa: ${map.name}. Zmień ją albo wybierz Jedź.`);
   });
 
   for (const arrow of arrows) {
@@ -640,7 +682,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   updateConsistSlots();
   updatePaletteState();
-  if (switchSvg) switchSvg.innerHTML = switchArt("build");
 
   const updateButton = element(root, "#update-app", HTMLButtonElement);
   setupPwa({
