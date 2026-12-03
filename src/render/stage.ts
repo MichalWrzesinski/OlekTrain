@@ -117,6 +117,12 @@ export class Stage {
     return moving;
   }
 
+  /** Jump the Jedź camera straight back to the overview (reduced motion turned on mid-drive). */
+  resetDriveCamera(): void {
+    this.follow.reset();
+    this.placeDriveCamera();
+  }
+
   /** True when the Jedź camera is away from the overview, so screen positions shift. */
   get cameraEngaged(): boolean {
     return this.follow.engaged;
@@ -217,8 +223,12 @@ export class Stage {
   }
 
   /** Project a board point to client coordinates with the active camera. */
-  toClient(x: number, y: number, height = 0): { x: number; y: number } {
-    const rect = this.canvas.getBoundingClientRect();
+  toClient(
+    x: number,
+    y: number,
+    height = 0,
+    rect: DOMRect = this.canvas.getBoundingClientRect(),
+  ): { x: number; y: number } {
     // A camera that has not been rendered yet has a stale world matrix.
     this.camera.updateMatrixWorld();
     const v = new THREE.Vector3(x, height, y).project(this.camera);

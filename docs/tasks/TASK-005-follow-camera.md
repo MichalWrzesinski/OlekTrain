@@ -1,6 +1,6 @@
 # TASK-005 Jedź follow camera
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-003
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-003
 
 ## Goal and scope
 
@@ -23,3 +23,4 @@ Unit `src/render/follow-camera.test.ts`; E2E in `e2e/critical-paths.spec.ts` (zo
 
 - Met locally on 2026-12-03 (macOS, Chromium): 48 unit tests, 26 E2E.
 - Close-up distance tuned in the browser from 0.42 to 0.3 of the overview distance after a visual check: at 0.42 the consist stayed small on the preset loop.
+- Review round 1 (approved, fixes applied): a focused turnout control is never hidden (keyboard focus kept); reduced motion turned on mid-drive jumps back to the overview; turnout positioning reads layout once per frame; the reduced-motion E2E waits for the train to travel instead of a fixed timeout. Open question for the owner: turnout controls move with the close-up, which makes them harder to tap while the train runs.

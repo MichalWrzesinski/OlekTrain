@@ -182,9 +182,11 @@ test.describe("CP-002 Route and controls", () => {
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
     await drive(page).click();
     const overview = await cellWidth(page);
+    const start = (await poses(page))[0]?.x ?? 0;
     await right(page).click();
-    await page.waitForTimeout(1200);
     await expect(go(page)).toHaveClass(/is-lit/);
+    // Longer than a full zoom (0.9 s) at train speed 1.35 cells/s.
+    await expect.poll(async () => (await poses(page))[0]?.x ?? 0).toBeGreaterThan(start + 1.5);
     expect(await cellWidth(page)).toBeCloseTo(overview, 1);
   });
 

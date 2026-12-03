@@ -377,6 +377,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     updateLamps();
     const running = state.drive.lamps.running;
     const wasEngaged = stage.cameraEngaged;
+    if (wasEngaged && reducedMotion.matches) stage.resetDriveCamera();
     const zooming = stage.updateDriveCamera(
       seconds,
       consistCentre(state.drive.poses()),
@@ -441,7 +442,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   function positionTurnoutControls() {
     if (turnoutLayer.hidden || !stage) return;
+    // Read layout once: style writes below would otherwise force a layout per turnout per frame.
     const rect = game.getBoundingClientRect();
+    const canvasRect = stage.canvas.getBoundingClientRect();
     const taken: [number, number][] = [];
     const offsets = [
       [0, -26],
@@ -456,15 +459,16 @@ export function createApp(root: Document, random: () => number = Math.random): v
     for (const [uid, button] of turnoutButtons) {
       const item = state.layout.items.find((candidate) => candidate.uid === uid);
       if (!item) continue;
-      const anchor = stage.toClient(item.x + 1, item.y + 1);
-      // A turnout outside the close-up has no control until the camera brings it into view.
+      const anchor = stage.toClient(item.x + 1, item.y + 1, 0, canvasRect);
+      // A turnout outside the close-up has no control until the camera brings it into view; a
+      // focused control stays (clamped to the edge) so keyboard focus is never lost.
       const outside =
         anchor.x < rect.left ||
         anchor.x > rect.right ||
         anchor.y < rect.top ||
         anchor.y > rect.bottom;
-      button.hidden = outside;
-      if (outside) continue;
+      button.hidden = outside && document.activeElement !== button;
+      if (button.hidden) continue;
       const candidates = offsets.map(([dx, dy]): [number, number] => [
         Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
         Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
