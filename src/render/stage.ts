@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
+import { FollowCamera, type BoardPoint } from "./follow-camera";
 import { createIsland } from "./island";
 import { createSceneryMeshes } from "./scenery";
 import { createTrackMeshes } from "./tracks";
@@ -50,6 +51,10 @@ export class Stage {
   private frameRequested = false;
   private readonly raycaster = new THREE.Raycaster();
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  /** Unit vector from the Jedź aim point back to the camera, and the overview distance. */
+  private readonly driveBack: THREE.Vector3;
+  private readonly driveDistance: number;
+  private readonly follow: FollowCamera;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -73,7 +78,12 @@ export class Stage {
     this.driveCamera.fov = fov;
     this.driveCamera.position.copy(position);
     this.driveCamera.rotation.set(-THREE.MathUtils.degToRad(pitchDeg), 0, 0);
-    this.driveCamera.near = 0.5;
+    const pitch = THREE.MathUtils.degToRad(pitchDeg);
+    this.driveBack = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
+    this.driveDistance = position.y / Math.sin(pitch);
+    const aim = position.clone().addScaledVector(this.driveBack, -this.driveDistance);
+    this.follow = new FollowCamera({ x: aim.x, y: aim.z });
+    this.driveCamera.near = 0.2;
     this.driveCamera.far = 100;
 
     this.buildCamera.position.set(COMPOSITION.build.centre.x, 30, COMPOSITION.build.centre.z);
@@ -92,7 +102,38 @@ export class Stage {
     this.grid.visible = mode === "build";
     this.highlight.visible = false;
     if (mode === "build") this.train.hide();
+    this.follow.reset();
+    this.placeDriveCamera();
     this.requestRender();
+  }
+
+  /**
+   * Jedź camera: close-up following the consist while it runs, the whole board at rest.
+   * Returns true while the camera still moves on its own (zooming in or out).
+   */
+  updateDriveCamera(seconds: number, train: BoardPoint | null, follow: boolean): boolean {
+    const moving = this.follow.update(seconds, train, follow);
+    this.placeDriveCamera();
+    return moving;
+  }
+
+  /** Jump the Jedź camera straight back to the overview (reduced motion turned on mid-drive). */
+  resetDriveCamera(): void {
+    this.follow.reset();
+    this.placeDriveCamera();
+  }
+
+  /** True when the Jedź camera is away from the overview, so screen positions shift. */
+  get cameraEngaged(): boolean {
+    return this.follow.engaged;
+  }
+
+  private placeDriveCamera(): void {
+    const { target, distance } = this.follow.view;
+    this.driveCamera.position
+      .set(target.x, 0, target.y)
+      .addScaledVector(this.driveBack, this.driveDistance * distance);
+    this.driveCamera.updateMatrixWorld();
   }
 
   setLayout(layout: Layout): void {
@@ -182,8 +223,12 @@ export class Stage {
   }
 
   /** Project a board point to client coordinates with the active camera. */
-  toClient(x: number, y: number, height = 0): { x: number; y: number } {
-    const rect = this.canvas.getBoundingClientRect();
+  toClient(
+    x: number,
+    y: number,
+    height = 0,
+    rect: DOMRect = this.canvas.getBoundingClientRect(),
+  ): { x: number; y: number } {
     // A camera that has not been rendered yet has a stale world matrix.
     this.camera.updateMatrixWorld();
     const v = new THREE.Vector3(x, height, y).project(this.camera);

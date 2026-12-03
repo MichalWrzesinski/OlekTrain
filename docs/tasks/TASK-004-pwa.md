@@ -4,7 +4,7 @@ Status: DONE · Priority: high · Iteration: 2 · Depends on: TASK-003
 
 ## Goal and scope
 
-The web build installs as a standalone landscape app, runs a full session offline after the first successful load, and updates without mixing asset versions. Native shells are out of scope (TASK-005/006).
+The web build installs as a standalone landscape app, runs a full session offline after the first successful load, and updates without mixing asset versions. Native shells are out of scope (planned separately).
 
 ## Acceptance
 
