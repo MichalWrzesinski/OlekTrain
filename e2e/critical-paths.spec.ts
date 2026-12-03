@@ -142,7 +142,9 @@ test.describe("CP-002 Route and controls", () => {
     await buildLine(page, [2, 4]);
     await drive(page).click();
     await right(page).click();
-    await expect(go(page)).toBeDisabled({ timeout: 10_000 });
+    // CI renders WebGL in software: in the close-up the frame rate drops below 10 fps and the
+    // capped frame time slows the train, so allow well over the 3.5 s of real-time travel.
+    await expect(go(page)).toBeDisabled({ timeout: 30_000 });
     await expect(right(page)).toBeDisabled();
     await expect(left(page)).toBeDisabled();
     await expect(go(page)).not.toHaveClass(/is-lit/);
@@ -170,10 +172,11 @@ test.describe("CP-002 Route and controls", () => {
     const overview = await cellWidth(page);
 
     await right(page).click();
-    await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 2);
+    // Generous timeouts: on software WebGL (CI) the 0.9 s zoom runs on capped frame time.
+    await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeGreaterThan(overview * 2);
 
     await go(page).click();
-    await expect.poll(() => cellWidth(page)).toBeCloseTo(overview, 1);
+    await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
