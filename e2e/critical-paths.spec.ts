@@ -17,6 +17,15 @@ async function buildLine(page: Page, columns: number[]) {
   for (const x of columns) await clickCell(page, x, 4);
 }
 
+/** On-screen width of one board cell on row 4 (grows when the camera zooms in). */
+async function cellWidth(page: Page) {
+  return page.evaluate(() => {
+    const a = window.__olektrain.cellCenter(8, 4);
+    const b = window.__olektrain.cellCenter(9, 4);
+    return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+  });
+}
+
 const drive = (page: Page) => page.getByRole("button", { name: "Jedź", exact: true });
 const go = (page: Page) => page.getByRole("button", { name: /^Jedź —/ });
 const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo" });
@@ -150,6 +159,33 @@ test.describe("CP-002 Route and controls", () => {
     await drive(page).click();
     await expect(go(page)).toBeEnabled();
     await expect(right(page)).toBeEnabled();
+  });
+
+  test("camera follows the running train and returns to the whole board at rest", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await drive(page).click();
+    const overview = await cellWidth(page);
+
+    await right(page).click();
+    await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 2);
+
+    await go(page).click();
+    await expect.poll(() => cellWidth(page)).toBeCloseTo(overview, 1);
+  });
+
+  test("with reduced motion the camera keeps the whole board", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await drive(page).click();
+    const overview = await cellWidth(page);
+    await right(page).click();
+    await page.waitForTimeout(1200);
+    await expect(go(page)).toHaveClass(/is-lit/);
+    expect(await cellWidth(page)).toBeCloseTo(overview, 1);
   });
 
   test("empty board disables driving", async ({ page }) => {

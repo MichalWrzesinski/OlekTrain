@@ -26,6 +26,7 @@ import { PRESETS, choosePreset } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
+import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type ViewMode } from "../render/stage";
 import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
 import { closeSlots, createSlot, type Slot } from "./slots";
@@ -68,6 +69,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   const arrows = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
   const portrait = window.matchMedia("(orientation: portrait)");
+  // With reduced motion the Jedź camera keeps the whole board instead of following the train.
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const state: AppState = {
     layout: EMPTY_LAYOUT,
@@ -372,9 +375,17 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.train.animateSmoke(seconds, state.drive.lamps.running);
     handleEvents();
     updateLamps();
+    const running = state.drive.lamps.running;
+    const wasEngaged = stage.cameraEngaged;
+    const zooming = stage.updateDriveCamera(
+      seconds,
+      consistCentre(state.drive.poses()),
+      running && !reducedMotion.matches,
+    );
+    if (wasEngaged || stage.cameraEngaged) positionTurnoutControls();
     stage.renderNow();
-    // Keep animating while moving, or at rest while the locomotive smokes.
-    if (state.drive.lamps.running || stage.train.smokes) frame = requestAnimationFrame(tick);
+    // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
+    if (running || zooming || stage.train.smokes) frame = requestAnimationFrame(tick);
     else lastTime = 0;
   }
 
@@ -446,6 +457,14 @@ export function createApp(root: Document, random: () => number = Math.random): v
       const item = state.layout.items.find((candidate) => candidate.uid === uid);
       if (!item) continue;
       const anchor = stage.toClient(item.x + 1, item.y + 1);
+      // A turnout outside the close-up has no control until the camera brings it into view.
+      const outside =
+        anchor.x < rect.left ||
+        anchor.x > rect.right ||
+        anchor.y < rect.top ||
+        anchor.y > rect.bottom;
+      button.hidden = outside;
+      if (outside) continue;
       const candidates = offsets.map(([dx, dy]): [number, number] => [
         Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
         Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),

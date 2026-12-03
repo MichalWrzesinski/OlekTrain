@@ -26,6 +26,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - Board units: 1 unit = 1 cell; world X = board x, world Z = board y, ground at Y = 0.
 - **Buduj:** orthographic top-down camera showing 1000/35.5 ≈ 28.17 units across the 16:9 reference frame, centred on (10, 5) — the prototype's 35.5 px cells at left 145, top 103.9 in a 1000 × 562.8 frame.
 - **Jedź:** perspective camera fitted numerically to the prototype trapezoid (far edge 510 px at y 130, near edge 876 px at y 282): vertical FOV 59.7°, pitch 36.54° down, position (10, 6.673, 18.989). Narrower viewports widen the FOV to keep the board width ("contain").
+- **Jedź follow camera** (`src/render/follow-camera.ts`): while the train runs the aim point moves from the overview aim (10, 9.98) to the consist centre and the distance shrinks to 0.3 of the overview (11.21 → 3.36 units). Pitch, yaw and FOV stay unchanged, so screen-relative arrows keep their meaning. Zoom in/out takes 0.9 s (smoothstep); the aim lags the train with a 0.3 s time constant. `prefers-reduced-motion: reduce` keeps the overview. Turnout controls follow the camera every frame and hide while their turnout is off-screen.
 - The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
 
 ## Frame time
