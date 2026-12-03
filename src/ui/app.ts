@@ -624,10 +624,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
     onUpdateReady(apply) {
       updateButton.hidden = false;
       updateButton.onclick = apply;
-      announce("Dostępna jest nowa wersja gry.");
+      // PWA notices belong to the title screen; during play they would replace the game's own
+      // screen-reader status.
+      if (!home.hidden) announce("Dostępna jest nowa wersja gry.");
     },
     onOfflineReady() {
-      announce("Gra jest gotowa do pracy bez internetu.");
+      if (!home.hidden) announce("Gra jest gotowa do pracy bez internetu.");
     },
   });
 
