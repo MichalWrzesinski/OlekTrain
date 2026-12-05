@@ -357,11 +357,14 @@ button {
  * the two turnout buttons the size of the arrows. The turnout buttons sit on an arc round GO,
  * 60° up to the left and right, so every button is the same gap away from GO's edge.
  */
-#driving {
+/* Lamp sizes, shared by the driving controls and the horn. */
+#game {
   --lamp-size: clamp(52px, 11vh, 78px);
+  --arrow-size: calc(var(--lamp-size) * 0.8);
+}
+#driving {
   --lamp-gap: clamp(7px, 1.4vmin, 14px);
   --go-size: calc(var(--lamp-size) * 1.15);
-  --arrow-size: calc(var(--lamp-size) * 0.8);
   /* Centre-to-centre distance from GO to any other button. */
   --reach: calc(var(--go-size) / 2 + var(--lamp-gap) + var(--arrow-size) / 2);
   --go-x: calc(var(--arrow-size) + var(--lamp-gap) + var(--go-size) / 2);
@@ -401,8 +404,15 @@ button {
 /* An arrow not chosen shows orange on the dark lens; the chosen one lights up (owner change
    2026-12-05, was white). */
 .lamp.square,
-.lamp.switch {
+.lamp.switch,
+.lamp.horn {
   --symbol: #f5a53a;
+}
+/* The horn at the top right in Jedź, the size of the direction arrows (owner request
+   2026-12-05). It lights up briefly when pressed. */
+#horn {
+  width: var(--arrow-size);
+  height: var(--arrow-size);
 }
 .lamp {
   --lens-top: #564226;

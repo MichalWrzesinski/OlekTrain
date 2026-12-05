@@ -1,6 +1,6 @@
 # TASK-034 An open slot's button looks like hover
 
-Status: IN REVIEW · Priority: low · Iteration: 3 · Depends on: TASK-033
+Status: DONE · Priority: low · Iteration: 3 · Depends on: TASK-033
 
 ## Goal and scope
 
