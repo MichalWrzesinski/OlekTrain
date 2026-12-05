@@ -29,6 +29,7 @@ describe("catalogue", () => {
     expect(SCENERY.map((d) => [d.kind, d.w, d.h])).toEqual([
       ["pine", 1, 1],
       ["leaf", 1, 1],
+      ["house", 1, 1],
       ["station", 3, 1],
       ["station", 1, 3],
     ]);

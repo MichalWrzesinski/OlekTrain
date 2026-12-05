@@ -1,6 +1,6 @@
 # TASK-020 Turnout buttons above the driving lamps
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-019
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-019
 
 ## Goal and scope
 
