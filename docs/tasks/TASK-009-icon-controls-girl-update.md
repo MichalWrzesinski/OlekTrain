@@ -25,3 +25,8 @@ E2E: `e2e/smoke.spec.ts` (icon row order on one line, camera slot visible in Jed
 
 - Met locally on 2026-12-05 (macOS, Chromium): 64 unit tests, 34 E2E. The first-person E2E gets a 60 s budget: with parallel workers on software WebGL it passed 30 s.
 - Gaps filled by the agent: Jedź icon is a green start button and Buduj a hammer; the girl's shoes are pink Mary Janes (not in the photo); the camera slot sits at the lower left, which is free in Jedź.
+- Review round 1 (changes requested, fixes applied):
+  - turnout controls could cover the open camera options; the lower bar now stacks above them, and opening the slot moves controls off the options;
+  - driving lamps, arrows and turnout controls close an open camera slot;
+  - bodice flowers now sit on the tapered bodice surface;
+  - the facing check is listed under CP-001, where its test lives.
