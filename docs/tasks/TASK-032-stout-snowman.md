@@ -1,6 +1,6 @@
 # TASK-032 A shorter, stouter snowman
 
-Status: IN REVIEW · Priority: low · Iteration: 3 · Depends on: TASK-031
+Status: DONE · Priority: low · Iteration: 3 · Depends on: TASK-031
 
 ## Goal and scope
 
