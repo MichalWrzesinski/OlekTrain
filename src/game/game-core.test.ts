@@ -290,6 +290,8 @@ describe("Losuj maps", () => {
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
       expect(count("station")).toBeGreaterThanOrEqual(2);
+      // Serpentyny follows the owner's picture, a single line; every other map has turnouts.
+      if (map.name !== "Serpentyny") expect(count("turnout")).toBeGreaterThanOrEqual(2);
       expect(count("pine") + count("leaf")).toBeGreaterThanOrEqual(10);
     });
   }
@@ -313,6 +315,7 @@ describe("Losuj maps", () => {
     const tracks = layout.items.filter((item) => definition(item.defId).category === "track");
     expect(tracks.filter((item) => item.defId.startsWith("turnout-"))).toEqual([]);
     expect(tracks).toHaveLength(35);
+    expect(route?.steps).toHaveLength(35);
     expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(42);
   });
