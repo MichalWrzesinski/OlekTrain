@@ -18,5 +18,7 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4i. Dwie pętle map, last board saved locally, even icon spacing                    | TASK-010 | Done                                                                      |
 | 4j. Smoke as solid, round, uneven puffs                                            | TASK-011 | Done                                                                      |
 | 4k. Random events in Jedź, summer and winter                                       | TASK-012 | Done                                                                      |
-| 4l. Serpentyny map replaces Boczne objazdy                                         | TASK-013 | In review                                                                 |
+| 4l. Serpentyny map replaces Boczne objazdy                                         | TASK-013 | Done                                                                      |
+| 4k. Random events in Jedź, summer and winter                                       | TASK-012 | In review                                                                 |
+| 4m. Season chosen in Buduj                                                         | TASK-014 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
