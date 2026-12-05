@@ -1,6 +1,6 @@
 # TASK-022 Scenery drawn with instancing
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-021
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-021
 
 ## Goal and scope
 

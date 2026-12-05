@@ -27,5 +27,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4r. Random effects follow the owner's seasonal list                                | TASK-019 | Done                                                                      |
 | 4s. Turnout buttons above the driving lamps                                        | TASK-020 | Done                                                                      |
 | 4t. House scenery item                                                             | TASK-021 | Done                                                                      |
-| 4u. Scenery drawn with instancing (fewer draw calls)                               | TASK-022 | In review                                                                 |
+| 4u. Scenery drawn with instancing (fewer draw calls)                               | TASK-022 | Done                                                                      |
+| 4v. Dedication page behind a ? button on the title screen                          | TASK-023 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |

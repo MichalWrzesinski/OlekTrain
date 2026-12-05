@@ -62,6 +62,9 @@ const sizeLabel = (def: ItemDefinition) => `${def.label} · ${def.w} × ${def.h}
 
 export function createApp(root: Document, random: () => number = Math.random): void {
   const home = element(root, "#home", HTMLElement);
+  const about = element(root, "#about", HTMLElement);
+  const showAbout = element(root, "#show-about", HTMLButtonElement);
+  const hideAbout = element(root, "#hide-about", HTMLButtonElement);
   const game = element(root, "#game", HTMLElement);
   const noWebgl = element(root, "#no-webgl", HTMLElement);
   const status = element(root, "#status", HTMLElement);
@@ -653,6 +656,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
     home.hidden = false;
     startButton.focus();
   });
+  // The dedication page, opened from the title screen's corner button.
+  showAbout.addEventListener("click", () => {
+    home.hidden = true;
+    about.hidden = false;
+    hideAbout.focus();
+  });
+  const closeAbout = () => {
+    about.hidden = true;
+    home.hidden = false;
+    showAbout.focus();
+  };
+  hideAbout.addEventListener("click", closeAbout);
   element(root, "#retry-webgl", HTMLElement).addEventListener("click", () => {
     noWebgl.hidden = true;
     home.hidden = false;
@@ -756,6 +771,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
   });
 
   root.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !about.hidden) {
+      closeAbout();
+      return;
+    }
     if (event.key !== "Escape" || game.hidden) return;
     if (closeSlots(true)) return;
     if (state.mode === "build" && state.selected) {

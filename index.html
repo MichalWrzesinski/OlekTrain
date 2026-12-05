@@ -226,6 +226,61 @@
             Nowa wersja — uruchom ponownie
           </button>
         </div>
+        <button
+          class="wood square corner-right"
+          id="show-about"
+          type="button"
+          aria-label="O grze"
+          title="O grze"
+        >
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path
+              d="M14 15.5a6 6 0 1 1 8.6 5.4c-1.7.8-2.6 2-2.6 3.8v1.3"
+              fill="none"
+              stroke="#612d11"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="20" cy="32" r="2.6" fill="#612d11" />
+          </svg>
+        </button>
+      </section>
+
+      <section id="about" class="screen" aria-labelledby="about-title" hidden>
+        <div class="sky" aria-hidden="true">
+          <i class="cloud cloud-nw"></i><i class="cloud cloud-ne"></i> <i class="cloud cloud-sw"></i
+          ><i class="cloud cloud-se"></i>
+        </div>
+        <button
+          class="wood square corner-left"
+          id="hide-about"
+          type="button"
+          aria-label="Menu główne"
+          title="Menu główne"
+        >
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path
+              d="M5 19 20 7l15 12m-26-2v16h8v-9h6v9h8V17"
+              fill="none"
+              stroke="#612d11"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <article class="dedication">
+          <h2 id="about-title" class="visually-hidden">O grze</h2>
+          <img src="./assets/logo.webp" alt="OlekTrain" />
+          <p class="dedication-text">
+            Dla kochanego Olka, prawdziwego małego wojownika. Niech ta gra będzie chwilą oddechu na
+            osłodę szpitalnych dni w walce o nowe serce. Kochamy Cię i jesteśmy z Ciebie bardzo
+            dumni!
+          </p>
+          <p class="dedication-signature">Agata i Michał Wrzesińscy</p>
+          <p class="dedication-copyright">© 2026 webhome</p>
+        </article>
       </section>
 
       <section id="game" class="screen" aria-label="Gra" data-view="build" hidden>
