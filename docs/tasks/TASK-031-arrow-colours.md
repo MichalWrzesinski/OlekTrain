@@ -1,6 +1,6 @@
 # TASK-031 Orange idle arrows and darker disabled turnout arrows
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-030
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-030
 
 ## Goal and scope
 

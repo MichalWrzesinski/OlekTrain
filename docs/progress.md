@@ -36,6 +36,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4aa. Place by clicking anywhere in the preview; see-through item preview           | TASK-028 | Done                                                                      |
 | 4ab. Nicer stations; platform safety lines removed                                 | TASK-029 | Done                                                                      |
 | 4ac. Follow camera keeps the locomotive in the middle                              | TASK-030 | Done                                                                      |
-| 4ad. Orange idle arrows and darker disabled turnout arrows                         | TASK-031 | In review                                                                 |
+| 4ad. Orange idle arrows and darker disabled turnout arrows                         | TASK-031 | Done                                                                      |
 | 4ae. A shorter, stouter snowman                                                    | TASK-032 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
