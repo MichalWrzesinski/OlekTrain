@@ -3,7 +3,8 @@ import * as THREE from "three";
 /**
  * A snowman for winter in Jedź (owner request 2026-12-05): three snowballs, coal eyes, buttons
  * and smile, a carrot nose, twig arms, a red scarf and a black top hat. Built from primitives,
- * about 0.51 board units tall (about the girl's height), facing +Z.
+ * facing +Z. Short and stout (owner change 2026-12-05, was tall and thin): about 0.46 board units
+ * tall and 0.27 wide, squat snowballs pressed into each other.
  */
 
 const toy = (color: number, roughness = 0.72) =>
@@ -36,15 +37,16 @@ function coal(centre: THREE.Vector3, radius: number, x: number, y: number, size:
 export function createSnowman(): THREE.Group {
   const group = new THREE.Group();
   group.name = "snowman";
+  // `squash` flattens each ball vertically; the bottom one sits on the ground.
   const balls = [
-    { y: 0.1, r: 0.11 },
-    { y: 0.26, r: 0.08 },
-    { y: 0.385, r: 0.06 },
+    { y: 0.11, r: 0.135, squash: 0.82 },
+    { y: 0.235, r: 0.1, squash: 0.9 },
+    { y: 0.34, r: 0.07, squash: 0.94 },
   ];
-  for (const { y, r } of balls) {
+  for (const { y, r, squash } of balls) {
     const ball = mesh(new THREE.SphereGeometry(r, 24, 16), MATERIALS.snow);
     ball.position.y = y;
-    ball.scale.y = 0.94;
+    ball.scale.y = squash;
     group.add(ball);
   }
   const [, middle, top] = balls;
@@ -76,23 +78,24 @@ export function createSnowman(): THREE.Group {
     group.add(arm);
   }
   // A red scarf round the neck with one end hanging down the front.
-  const neck = (middle.y + middle.r + top.y - top.r) / 2;
-  const scarf = mesh(new THREE.TorusGeometry(0.052, 0.016, 8, 20), MATERIALS.scarf);
+  const neck = (middle.y + middle.r * middle.squash + top.y - top.r * top.squash) / 2;
+  const scarf = mesh(new THREE.TorusGeometry(0.066, 0.018, 8, 20), MATERIALS.scarf);
   scarf.rotation.x = Math.PI / 2;
   scarf.position.y = neck;
   const tail = mesh(new THREE.BoxGeometry(0.03, 0.08, 0.012), MATERIALS.scarf);
-  tail.position.set(0.03, neck - 0.045, middle.r * 0.62);
+  // On the chest surface, its lower end tipped out over the bulge of the ball.
+  tail.position.set(0.03, neck - 0.045, middle.r);
   tail.rotation.set(-0.35, 0, 0.12);
   group.add(scarf, tail);
   // A black top hat with a red band, tipped slightly.
   const hat = new THREE.Group();
-  const brim = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.008, 24), MATERIALS.hat);
-  const crown = mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.075, 24), MATERIALS.hat);
-  crown.position.y = 0.04;
-  const band = mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.014, 24), MATERIALS.band);
+  const brim = mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.008, 24), MATERIALS.hat);
+  const crown = mesh(new THREE.CylinderGeometry(0.05, 0.053, 0.062, 24), MATERIALS.hat);
+  crown.position.y = 0.034;
+  const band = mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.014, 24), MATERIALS.band);
   band.position.y = 0.012;
   hat.add(brim, crown, band);
-  hat.position.y = top.y + top.r * 0.82;
+  hat.position.y = top.y + top.r * top.squash * 0.85;
   hat.rotation.z = -0.12;
   group.add(hat);
   return group;
