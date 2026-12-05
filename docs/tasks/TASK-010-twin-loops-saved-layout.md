@@ -39,8 +39,9 @@ Owner request (2026-12-05) with a sketch of the board:
 
 ## Report
 
-- Met locally on 2026-12-05 (macOS, Chromium): 67 unit tests, 36 E2E.
+- Met locally on 2026-12-05 (macOS, Chromium): 68 unit tests, 36 E2E.
 - The owner asked for a "fourth" random map. Losuj already had four, so „Dwie pętle” is the fifth.
 - Start no longer uses the prototype's three ready loops (OT-01 updated). `loopEntries`/`loopLayout` stay as building blocks.
 - The link between the loops is a transfer, as in the sketch: with both turnouts thrown, a train crosses to the other loop and keeps circling there. Coming back needs the reverse direction.
 - Gap filled by the agent: an empty board is not stored, so the next Start offers a ready map instead of an empty island.
+- Review round 1 (approved): a restored ready map now counts as the last map drawn, so the first Losuj after Start never redraws it. Start's map in E2E stays unseeded; the reviewer simulated all five maps in both directions for 120 s with no open end.
