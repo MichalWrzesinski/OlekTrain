@@ -25,7 +25,8 @@ Owner request (2026-12-05): change how turnouts are set while driving.
   - a facing turnout ahead is offered, with the branch on the correct side going east and going west;
   - setting the right way sends the train down the branch;
   - a turnout under the train is not offered;
-  - a trailing turnout is never offered.
+  - a trailing turnout is never offered;
+  - for each of the eight turnouts, each button sends the train to the side it names.
 - E2E `e2e/critical-paths.spec.ts`:
   - size and position against the lamps;
   - lit ahead of a turnout, with the set way pressed;
