@@ -61,7 +61,7 @@ The first release has one local player with full access to the board. The agreed
 
 - a striped hot-air balloon drifting across the far sky;
 - a flock of birds flying over in a V;
-- a small plane towing a „Brawo maszynisto!” banner;
+- a small red plane flying across, with no banner (owner change 2026-12-05);
 - butterflies fluttering round a broadleaf tree (summer only).
 
 Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
