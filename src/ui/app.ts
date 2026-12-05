@@ -4,8 +4,9 @@ import {
   EMPTY_LAYOUT,
   canPlace,
   clearLayout,
-  clickCell,
+  editAt,
   footprint,
+  placementAnchor,
   occupantAt,
   type Layout,
 } from "../game/board";
@@ -275,25 +276,44 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage?.setLayout(state.layout);
   }
 
-  function preview(x: number, y: number) {
+  /**
+   * Hover or cursor feedback at board point (`px`, `py`): an item under it is marked for removal;
+   * otherwise the selected item shows see-through where a click would put it (its footprint
+   * centred on the point), over a red area if it does not fit.
+   */
+  function preview(px: number, py: number) {
     if (state.mode !== "build" || !stage) return;
+    const x = Math.floor(px);
+    const y = Math.floor(py);
     const occupant = occupantAt(state.layout, x, y);
     if (occupant) {
+      stage.setGhost(null);
       stage.setHighlight({ ...footprint(occupant), valid: false });
       return;
     }
     if (!state.selected) {
+      stage.setGhost(null);
       stage.setHighlight({ x, y, w: 1, h: 1, valid: true });
       return;
     }
     const def = definition(state.selected);
-    stage.setHighlight({
-      x,
-      y,
-      w: Math.min(def.w, BOARD_COLUMNS - x),
-      h: Math.min(def.h, BOARD_ROWS - y),
-      valid: canPlace(state.layout, def, x, y),
-    });
+    const anchor = placementAnchor(def, px, py);
+    stage.setGhost({ defId: def.id, ...anchor });
+    if (canPlace(state.layout, def, anchor.x, anchor.y)) stage.setHighlight(null);
+    else stage.setHighlight({ ...anchor, w: def.w, h: def.h, valid: false });
+  }
+
+  function clearPreview() {
+    stage?.setGhost(null);
+    stage?.setHighlight(null);
+  }
+
+  /** Board point under the pointer, or null off the board. */
+  function pickPoint(clientX: number, clientY: number): { px: number; py: number } | null {
+    const point = stage?.pickGround(clientX, clientY);
+    if (!point || point.x < 0 || point.z < 0) return null;
+    if (point.x >= BOARD_COLUMNS || point.z >= BOARD_ROWS) return null;
+    return { px: point.x, py: point.z };
   }
 
   function cellLabel(x: number, y: number) {
@@ -301,13 +321,17 @@ export function createApp(root: Document, random: () => number = Math.random): v
     return `Pole ${x + 1}, ${y + 1}${occupant ? ` · ${definition(occupant.defId).label}` : " · wolne"}`;
   }
 
-  function activateCell(x: number, y: number) {
+  /** One click at board point (`px`, `py`); the keyboard cursor uses its cell's centre. */
+  function activateCell(px: number, py: number) {
     closeSlots();
-    const { layout, outcome } = clickCell(state.layout, x, y, state.selected);
+    const x = Math.floor(px);
+    const y = Math.floor(py);
+    const { layout, outcome } = editAt(state.layout, px, py, state.selected);
     switch (outcome.kind) {
       case "placed":
         state.layout = layout;
         refreshLayout();
+        stage?.setGhost(null);
         stage?.flash(footprint(outcome.item), "placed");
         announce(`Dodano element. ${definition(outcome.item.defId).label}.`);
         break;
@@ -319,7 +343,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         break;
       case "rejected":
         announce("Element się tutaj nie mieści. Wybierz wolne pola.");
-        preview(x, y);
+        preview(px, py);
         break;
       case "none":
         announce("Wybierz element z palety albo kliknij ułożony element, aby go usunąć.");
@@ -334,23 +358,23 @@ export function createApp(root: Document, random: () => number = Math.random): v
   });
   canvas.addEventListener("pointermove", (event) => {
     if (state.mode !== "build" || event.pointerType === "touch") return;
-    const cell = stage?.pickCell(event.clientX, event.clientY);
-    if (cell) preview(cell.x, cell.y);
-    else stage?.setHighlight(null);
+    const point = pickPoint(event.clientX, event.clientY);
+    if (point) preview(point.px, point.py);
+    else clearPreview();
   });
   canvas.addEventListener("pointerleave", (event) => {
     // Touch has no hover; its pointerleave right after pointerup would cancel the feedback flash.
-    if (event.pointerType !== "touch") stage?.setHighlight(null);
+    if (event.pointerType !== "touch") clearPreview();
   });
   canvas.addEventListener("pointerup", (event) => {
     const start = pointerDown;
     pointerDown = null;
     if (!start || start.id !== event.pointerId || state.mode !== "build") return;
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
-    const cell = stage?.pickCell(event.clientX, event.clientY);
-    if (!cell) return;
-    state.cursor = cell;
-    activateCell(cell.x, cell.y);
+    const point = pickPoint(event.clientX, event.clientY);
+    if (!point) return;
+    state.cursor = { x: Math.floor(point.px), y: Math.floor(point.py) };
+    activateCell(point.px, point.py);
   });
 
   function placeCursor() {
@@ -365,11 +389,11 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   cursorButton.addEventListener("focus", () => {
     placeCursor();
-    preview(state.cursor.x, state.cursor.y);
+    preview(state.cursor.x + 0.5, state.cursor.y + 0.5);
   });
-  cursorButton.addEventListener("blur", () => stage?.setHighlight(null));
+  cursorButton.addEventListener("blur", clearPreview);
   cursorButton.addEventListener("click", () => {
-    activateCell(state.cursor.x, state.cursor.y);
+    activateCell(state.cursor.x + 0.5, state.cursor.y + 0.5);
   });
   cursorButton.addEventListener("keydown", (event) => {
     const shifts: Record<string, [number, number]> = {
@@ -385,7 +409,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const y = Math.max(0, Math.min(BOARD_ROWS - 1, state.cursor.y + shift[1]));
     state.cursor = { x, y };
     placeCursor();
-    preview(x, y);
+    preview(x + 0.5, y + 0.5);
   });
 
   // ---- Driving ----
@@ -783,7 +807,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.layout = map.make();
     // The keyboard cursor may now sit on a piece of the new map; start again at the corner.
     state.cursor = { x: 0, y: 0 };
-    stage?.setHighlight(null);
+    clearPreview();
     refreshLayout();
     announce(`Wylosowana mapa: ${map.name}. Zmień ją albo wybierz Jedź.`);
   });
@@ -823,7 +847,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (state.mode === "build" && state.selected) {
       state.selected = null;
       updatePaletteState();
-      stage?.setHighlight(null);
+      clearPreview();
       announce("Anulowano wybór. Kliknij ułożony element, aby go usunąć.");
     } else if (state.drive?.lamps.running) {
       state.drive.stop();
@@ -871,6 +895,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         figureYaw: () => stage?.figureYaw ?? 0,
         season: () => stage?.season ?? "summer",
         snowman: () => stage?.snowmanCell ?? null,
+        ghost: () => stage?.ghostItem ?? null,
         ambient: () => stage?.ambientActive ?? null,
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,

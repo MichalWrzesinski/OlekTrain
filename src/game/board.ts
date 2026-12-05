@@ -85,6 +85,45 @@ export function clickCell(
   };
 }
 
+/**
+ * Top-left cell for placing `def` when the pointer is at board point (`px`, `py`) (owner request
+ * 2026-12-05: click anywhere in the highlighted area). The footprint always covers the cell under
+ * the pointer, centred on it where the size is odd (a 3 × 1 station) and extending right and down
+ * where it is even, and slides back onto the board at the edges. It changes only when the pointer
+ * crosses a cell edge, so the preview does not flicker.
+ */
+export function placementAnchor(
+  def: ItemDefinition,
+  px: number,
+  py: number,
+): { x: number; y: number } {
+  const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
+  return {
+    x: clamp(Math.floor(px) - Math.floor((def.w - 1) / 2), BOARD_COLUMNS - def.w),
+    y: clamp(Math.floor(py) - Math.floor((def.h - 1) / 2), BOARD_ROWS - def.h),
+  };
+}
+
+/**
+ * One click in Buduj at board point (`px`, `py`): an item under the point is removed; otherwise
+ * the selected item is placed with its footprint round the point (`placementAnchor`).
+ */
+export function editAt(
+  layout: Layout,
+  px: number,
+  py: number,
+  selectedId: string | null,
+): { layout: Layout; outcome: EditOutcome } {
+  const x = Math.floor(px);
+  const y = Math.floor(py);
+  if (!insideBoard(x, y)) return { layout, outcome: { kind: "none" } };
+  if (occupantAt(layout, x, y) || selectedId === null) return clickCell(layout, x, y, selectedId);
+  const def = definition(selectedId);
+  const anchor = placementAnchor(def, px, py);
+  if (!canPlace(layout, def, anchor.x, anchor.y)) return { layout, outcome: { kind: "rejected" } };
+  return clickCell(layout, anchor.x, anchor.y, selectedId);
+}
+
 export function clearLayout(layout: Layout): Layout {
   return { items: [], nextUid: layout.nextUid };
 }

@@ -73,25 +73,38 @@ test.describe("CP-001 Start, edit and drive", () => {
     expect(await items(page)).toEqual([]);
     await expect(page.getByRole("button", { name: "Wyczyść" })).toBeDisabled();
 
-    // Out of bounds leaves the layout unchanged.
+    // The item shows see-through where a click would put it; at the edge it slides back onto
+    // the board, so a click on the last column still places a two-cell straight.
     await choose(page, "Tory proste", "Tor poziomy");
+    const edge = await page.evaluate(() => window.__olektrain.cellCenter(19, 0));
+    if (!edge) throw new Error("stage not ready");
+    await page.mouse.move(edge.x, edge.y);
+    await expect
+      .poll(() => page.evaluate(() => window.__olektrain.ghost()))
+      .toEqual({ defId: "straight-h", x: 18, y: 0 });
     await clickCell(page, 19, 0);
+    expect(await items(page)).toMatchObject([{ defId: "straight-h", x: 18, y: 0 }]);
+    // Clicking it again removes it.
+    await clickCell(page, 18, 0);
     expect(await items(page)).toEqual([]);
-    await expect(page.getByRole("status")).toContainText("nie mieści");
 
     await clickCell(page, 4, 4);
     await choose(page, "Drzewa i dworce", "Choinka");
     await clickCell(page, 8, 2);
-    // Overlap is rejected even when clicking a free cell whose footprint is taken.
+    // A three-cell station is centred on the clicked cell; overlap is rejected.
     await choose(page, "Drzewa i dworce", "Dworzec z peronem poziomo");
-    await clickCell(page, 6, 2);
+    await clickCell(page, 7, 2);
     expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "pine"]);
+    await expect(page.getByRole("status")).toContainText("nie mieści");
 
     // Clicking any cell of an item removes the whole item even with a tool selected.
     await clickCell(page, 5, 4);
     expect((await items(page)).map((item) => item.defId)).toEqual(["pine"]);
-    await clickCell(page, 4, 4);
-    expect((await items(page)).map((item) => item.defId)).toEqual(["pine", "station-h"]);
+    await clickCell(page, 5, 4);
+    expect(await items(page)).toMatchObject([
+      { defId: "pine" },
+      { defId: "station-h", x: 4, y: 4 },
+    ]);
 
     // Consist survives clearing; Escape cancels the tool.
     await page.getByRole("button", { name: /^Lokomotywa/ }).click();
