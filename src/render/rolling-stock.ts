@@ -11,13 +11,17 @@ type V3 = readonly [number, number, number];
 export interface SmokeStyle {
   /** Emitter in model space (x along, y across, z up). */
   readonly source: V3;
+  /** Tint over the cloud texture (white keeps the background clouds' colours). */
   readonly color: number;
-  /** Puffs per second while moving and at rest. */
+  /** Cloud puffs per second while moving and at rest. */
   readonly active: number;
   readonly idle: number;
+  /** Seconds a puff lives. */
   readonly life: number;
-  readonly radius: number;
-  readonly opacity: number;
+  /** Cloud height at emission (board units; the width is about twice that). */
+  readonly size: number;
+  /** Height added per second as the puff billows out. */
+  readonly growth: number;
 }
 
 class ModelBuilder {
@@ -359,26 +363,30 @@ const BUILDERS: Record<VehicleId, { build: (m: ModelBuilder) => void; mirror?: b
   coal: { build: coal },
 };
 
-/** Smoke: abundant white for steam, a little black for diesel, none for electric (OT-11). */
+/**
+ * Smoke (owner change 2026-12-05): a few solid cloud puffs drawn like the background clouds,
+ * fully opaque when they leave the chimney and gone within about a second. Steam keeps three to
+ * four puffs in view while running; the diesel a single small dark one; the electric none (OT-11).
+ */
 export const SMOKE: Partial<Record<VehicleId, SmokeStyle>> = {
   steam: {
     source: [0.127, 0, 0.371],
-    color: 0xfaf9f5,
-    active: 29,
-    idle: 12,
-    life: 1.65,
-    radius: 0.102,
-    opacity: 0.76,
+    color: 0xffffff,
+    active: 3.2,
+    idle: 1.6,
+    life: 1.15,
+    size: 0.13,
+    growth: 0.13,
   },
   diesel: {
     // Prototype source (-0.067, 0, 0.286) mirrored with the model.
     source: [0.067, 0, 0.286],
-    color: 0x201e1d,
-    active: 4.5,
-    idle: 1.35,
-    life: 1.08,
-    radius: 0.069,
-    opacity: 0.78,
+    color: 0x45413e,
+    active: 1.6,
+    idle: 0.7,
+    life: 0.9,
+    size: 0.08,
+    growth: 0.08,
   },
 };
 

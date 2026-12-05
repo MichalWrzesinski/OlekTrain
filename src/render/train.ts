@@ -1,10 +1,34 @@
 import * as THREE from "three";
 import type { CarPose } from "../game/simulation";
-import { SMOKE, vehicleGeometry, vehicleMaterial, type VehicleId } from "./rolling-stock";
+import {
+  SMOKE,
+  vehicleGeometry,
+  vehicleMaterial,
+  type SmokeStyle,
+  type VehicleId,
+} from "./rolling-stock";
 
 /** Rail top height (sleeper + rail), where the wheels rest. */
 const RAIL_TOP = 0.075;
-const MAX_PUFFS = 96;
+const MAX_PUFFS = 16;
+/** Cloud outline from src/assets/chmura.svg (viewBox 360 × 172), so smoke matches the sky. */
+const CLOUD_PATH =
+  "M56 151C29 151 11 136 11 115c0-22 18-39 42-39 5 0 10 1 14 2 7-24 29-39 54-39 11 0 20 2 28 7 " +
+  "12-24 36-36 61-36 34 0 59 20 66 46 6-2 14-3 20-2 28 2 46 18 51 39 5 20-3 36-16 46-14 11-27 " +
+  "12-55 12Z";
+const CLOUD_HIGHLIGHT =
+  "M29 111c3-10 12-16 24-17M83 70c9-13 22-18 37-18m47-13c11-12 30-18 46-17m72 44c21-3 39 7 47 20";
+/** Width-to-height ratio of the cloud picture. */
+const CLOUD_ASPECT = 360 / 172;
+/** Fraction of a puff's life spent fully opaque before it fades away. */
+const HOLD = 0.3;
+
+/** Puff opacity over its life (0–1): fully opaque at first, then a smooth fade to nothing. */
+export function cloudOpacity(progress: number): number {
+  if (progress <= HOLD) return 1;
+  const t = Math.min(1, (progress - HOLD) / (1 - HOLD));
+  return 1 - t * t * (3 - 2 * t);
+}
 
 interface Puff {
   sprite: THREE.Sprite;
@@ -12,28 +36,35 @@ interface Puff {
   velocity: THREE.Vector3;
   age: number;
   life: number;
-  radius: number;
+  size: number;
+  growth: number;
 }
 
-function puffTexture(): THREE.Texture {
-  const size = 64;
+/** The background cloud drawn into a canvas: cream top, pale blue underside, white highlights. */
+function cloudTexture(): THREE.Texture {
+  const width = 256;
+  const height = Math.round(width / CLOUD_ASPECT);
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d");
-  if (context) {
-    const gradient = context.createRadialGradient(
-      size / 2,
-      size / 2,
-      size * 0.06,
-      size / 2,
-      size / 2,
-      size / 2,
-    );
-    gradient.addColorStop(0, "rgba(255,255,255,1)");
-    gradient.addColorStop(0.59, "rgba(255,255,255,0.69)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, size, size);
+  if (context && typeof Path2D !== "undefined") {
+    context.scale(width / 360, height / 172);
+    const body = context.createLinearGradient(0, 3, 0, 151);
+    body.addColorStop(0, "#fffef2");
+    body.addColorStop(0.46, "#fff9ed");
+    body.addColorStop(0.76, "#e0eefc");
+    body.addColorStop(1, "#a7c7ed");
+    const outline = new Path2D(CLOUD_PATH);
+    context.fillStyle = body;
+    context.fill(outline);
+    context.lineWidth = 2.5;
+    context.strokeStyle = "rgba(107,154,209,0.6)";
+    context.stroke(outline);
+    context.lineCap = "round";
+    context.lineWidth = 5;
+    context.strokeStyle = "rgba(255,254,250,0.92)";
+    context.stroke(new Path2D(CLOUD_HIGHLIGHT));
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -50,7 +81,7 @@ export class TrainView {
   private readonly cars = new THREE.Group();
   private readonly smoke = new THREE.Group();
   private readonly puffs: Puff[] = [];
-  private readonly texture = puffTexture();
+  private readonly texture = cloudTexture();
   private key = "";
   private types: readonly VehicleId[] = [];
   private emission = 0;
@@ -98,7 +129,7 @@ export class TrainView {
     while (this.emission >= 1) {
       this.emission -= 1;
       const origin = new THREE.Vector3(sx, sz, sy).applyMatrix4(car.matrixWorld);
-      this.emit(origin, style.life, style.radius, style.color, style.opacity);
+      this.emit(origin, style);
     }
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const puff = this.puffs[i];
@@ -112,20 +143,13 @@ export class TrainView {
       }
       const t = puff.age;
       puff.sprite.position.copy(puff.origin).addScaledVector(puff.velocity, t);
-      const size = 2 * (puff.radius + t * 0.14);
-      puff.sprite.scale.set(size, size, 1);
-      const fade = (1 - t / puff.life) ** 1.35;
-      puff.sprite.material.opacity = (puff.sprite.userData.opacity as number) * fade;
+      const size = puff.size + t * puff.growth;
+      puff.sprite.scale.set(size * CLOUD_ASPECT, size, 1);
+      puff.sprite.material.opacity = cloudOpacity(t / puff.life);
     }
   }
 
-  private emit(
-    origin: THREE.Vector3,
-    life: number,
-    radius: number,
-    color: number,
-    opacity: number,
-  ) {
+  private emit(origin: THREE.Vector3, style: SmokeStyle) {
     if (this.puffs.length >= MAX_PUFFS) {
       const oldest = this.puffs.shift();
       if (oldest) {
@@ -133,27 +157,29 @@ export class TrainView {
         oldest.sprite.material.dispose();
       }
     }
+    const r = this.random;
     const material = new THREE.SpriteMaterial({
       map: this.texture,
-      color,
+      color: style.color,
       transparent: true,
       depthWrite: false,
-      opacity,
+      opacity: 1,
+      // A slight tilt so consecutive puffs do not look stamped.
+      rotation: (r() - 0.5) * 0.4,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.userData.opacity = opacity;
     sprite.position.copy(origin);
-    sprite.scale.setScalar(radius * 2);
+    sprite.scale.set(style.size * CLOUD_ASPECT, style.size, 1);
     this.smoke.add(sprite);
-    const r = this.random;
-    // Prototype drift: board (vx, vy) and upward vz, mapped to world (x, z) and y.
+    // Rise and drift a little back over the train, in world space.
     this.puffs.push({
       sprite,
       origin,
-      velocity: new THREE.Vector3((r() - 0.28) * 0.32, 0.39 + r() * 0.5, (r() - 0.5) * 0.21),
+      velocity: new THREE.Vector3((r() - 0.5) * 0.16, 0.5 + r() * 0.16, (r() - 0.5) * 0.12),
       age: 0,
-      life: life * (0.8 + r() * 0.4),
-      radius: radius * (0.85 + r() * 0.45),
+      life: style.life * (0.9 + r() * 0.2),
+      size: style.size * (0.9 + r() * 0.25),
+      growth: style.growth,
     });
   }
 
