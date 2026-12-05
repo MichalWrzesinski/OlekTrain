@@ -46,8 +46,15 @@ test.describe("CP-001 Start, edit and drive", () => {
     const arrow = await page.getByRole("button", { name: "Kierunek w lewo" }).boundingBox();
     expect(Math.abs((box?.width ?? 0) - (arrow?.width ?? 0))).toBeLessThan(1);
     await expect(horn).toHaveCSS("color", "rgb(245, 165, 58)");
+    // The lamp is lit for under half a second, which a busy software-WebGL page can outlast
+    // between checks, so record the class change as it happens.
+    await horn.evaluate((button) => {
+      new MutationObserver(() => {
+        if (button.classList.contains("is-lit")) button.dataset.wasLit = "yes";
+      }).observe(button, { attributes: true, attributeFilter: ["class"] });
+    });
     await horn.click();
-    await expect(horn).toHaveClass(/is-lit/);
+    await expect(horn).toHaveAttribute("data-was-lit", "yes");
     await expect(horn).not.toHaveClass(/is-lit/);
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
     await expect(horn).toBeHidden();

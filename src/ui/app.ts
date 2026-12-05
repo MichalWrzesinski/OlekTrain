@@ -617,6 +617,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     consistBar.hidden = !building;
     drivingBar.hidden = building;
     hornButton.hidden = building;
+    window.clearTimeout(hornTimer);
+    hornButton.classList.remove("is-lit");
     stage?.setMode(mode);
     if (building) {
       updateSwitches();
