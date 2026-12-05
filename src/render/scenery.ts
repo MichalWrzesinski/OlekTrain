@@ -4,12 +4,27 @@ import { definition } from "../game/catalogue";
 import { stationEdges, type PlatformEdge } from "../game/platforms";
 
 const bark = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
-const needleShades = [0x2f5a2a, 0x4f8a2e, 0x86ad3c].map(
+const SUMMER_NEEDLES = [0x2f5a2a, 0x4f8a2e, 0x86ad3c] as const;
+const SUMMER_LEAVES = [0x547d28, 0x8eb438, 0xc2d24e] as const;
+// Winter: snow-covered foliage, darkest at the bottom layer so the trees keep their shape.
+const WINTER_NEEDLES = [0xc9d6de, 0xe6eef3, 0xffffff] as const;
+const WINTER_LEAVES = [0xd3dee6, 0xebf1f5, 0xffffff] as const;
+const needleShades = SUMMER_NEEDLES.map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }),
 );
-const leafShades = [0x547d28, 0x8eb438, 0xc2d24e].map(
+const leafShades = SUMMER_LEAVES.map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }),
 );
+
+/** Green foliage in summer, white in winter (shared materials, so every tree follows). */
+export function setSceneryWinter(winter: boolean): void {
+  needleShades.forEach((material, i) => {
+    material.color.set((winter ? WINTER_NEEDLES : SUMMER_NEEDLES)[i] ?? 0xffffff);
+  });
+  leafShades.forEach((material, i) => {
+    material.color.set((winter ? WINTER_LEAVES : SUMMER_LEAVES)[i] ?? 0xffffff);
+  });
+}
 const sandstone = new THREE.MeshStandardMaterial({ color: 0xe2bd85, roughness: 0.9 });
 const sandstoneSide = new THREE.MeshStandardMaterial({ color: 0x9a6d4b, roughness: 0.9 });
 const walls = new THREE.MeshStandardMaterial({ color: 0xe1b284, roughness: 0.85 });

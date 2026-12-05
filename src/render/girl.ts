@@ -38,6 +38,12 @@ const MATERIALS = {
   teeth: toy(0xfffdf6, 0.4),
   flowers: [0xec7fa6, 0xf09a45, 0x5fae74].map((color) => toy(color, 0.6)),
   flowerHeart: toy(0xf4d35e, 0.6),
+  // Winter outfit (owner request 2026-12-05): a blue coat and a red bobble hat.
+  coat: toy(0x2f6fc4, 0.75),
+  coatButton: toy(0xf4d35e, 0.4),
+  hat: toy(0xd93623, 0.8),
+  hatCuff: toy(0xb52a1c, 0.85),
+  pompom: toy(0xfffaf0, 0.95),
 } as const;
 
 /** Display scale of the model (TASK-009: 40% smaller than the first 1.4). */
@@ -159,7 +165,7 @@ function dress(): THREE.Group {
 }
 
 /** An arm hanging from the shoulder; `raise` swings it outwards (radians). */
-function arm(side: -1 | 1, raise: number): THREE.Group {
+function arm(side: -1 | 1, raise: number, winter: THREE.Object3D[]): THREE.Group {
   const shoulder = new THREE.Group();
   shoulder.position.set(side * 0.085, 0.35, 0);
   // Puffed short sleeve.
@@ -171,6 +177,15 @@ function arm(side: -1 | 1, raise: number): THREE.Group {
   const hand = mesh(new THREE.SphereGeometry(0.028, 14, 10), MATERIALS.skin);
   hand.position.y = -0.16;
   shoulder.add(sleeve, upper, hand);
+  // Winter: a long coat sleeve over the puff sleeve and the arm, down to the wrist.
+  const coatSleeve = new THREE.Group();
+  const coatShoulder = mesh(new THREE.SphereGeometry(0.044, 16, 12), MATERIALS.coat);
+  coatShoulder.position.y = -0.015;
+  const coatArm = mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.13, 12), MATERIALS.coat);
+  coatArm.position.y = -0.075;
+  coatSleeve.add(coatShoulder, coatArm);
+  shoulder.add(coatSleeve);
+  winter.push(coatSleeve);
   shoulder.rotation.z = side * raise;
   // A raised arm also comes forward a little, so the wave shows in front of the head.
   if (raise > 1) shoulder.rotation.x = 0.45;
@@ -329,22 +344,72 @@ function head(): THREE.Group {
   return group;
 }
 
+/** A blue knee-length coat over the dress, with gold buttons down the front. */
+function coat(): THREE.Group {
+  const group = new THREE.Group();
+  const body = mesh(new THREE.CylinderGeometry(0.084, 0.162, 0.25, 24), MATERIALS.coat);
+  body.position.y = 0.255;
+  const shoulders = mesh(new THREE.SphereGeometry(0.082, 20, 12), MATERIALS.coat);
+  shoulders.scale.set(1.1, 0.45, 0.92);
+  shoulders.position.y = 0.37;
+  const collar = mesh(new THREE.TorusGeometry(0.036, 0.012, 8, 20), MATERIALS.coat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.395;
+  group.add(body, shoulders, collar);
+  for (let i = 0; i < 3; i++) {
+    const y = 0.35 - i * 0.055;
+    const radius = 0.084 + ((0.38 - y) / 0.25) * (0.162 - 0.084);
+    const button = mesh(new THREE.SphereGeometry(0.011, 8, 6), MATERIALS.coatButton);
+    button.position.set(0, y, radius + 0.002);
+    group.add(button);
+  }
+  return group;
+}
+
+/** A red knitted hat with a turned-up cuff and a white pompom, sitting over the hair. */
+function hat(): THREE.Group {
+  const group = new THREE.Group();
+  group.position.y = HEAD.y;
+  group.rotation.x = -0.22;
+  const crown = mesh(
+    new THREE.SphereGeometry(HEAD.radius + 0.038, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.42),
+    MATERIALS.hat,
+  );
+  crown.scale.set(1, 1.08, 1);
+  crown.position.y = 0.012;
+  const cuff = mesh(
+    new THREE.CylinderGeometry(HEAD.radius + 0.042, HEAD.radius + 0.044, 0.045, 28, 1, true),
+    MATERIALS.hatCuff,
+  );
+  cuff.position.y = 0.045;
+  const pompom = mesh(new THREE.IcosahedronGeometry(0.045, 1), MATERIALS.pompom);
+  pompom.position.y = HEAD.radius + 0.075;
+  group.add(crown, cuff, pompom);
+  return group;
+}
+
 export interface GirlFigure {
   readonly group: THREE.Group;
   /** Advance the wave by `seconds`. */
   animate(seconds: number): void;
   /** Hold the greeting pose (hand raised) while nothing animates. */
   rest(): void;
+  /** Dress for winter (coat and hat) or summer (the floral dress). */
+  setWinter(winter: boolean): void;
 }
 
 export function createGirl(): GirlFigure {
   const group = new THREE.Group();
   group.name = "girl";
-  const waving = arm(1, 2.2);
+  const winter: THREE.Object3D[] = [];
+  const waving = arm(1, 2.2, winter);
   // Modelled at child scale next to the trains (0.62 tall) and shown a little smaller, about
   // half the height of a spruce.
   const body = new THREE.Group();
-  body.add(legs(), dress(), arm(-1, 0.18), waving, head());
+  const outerwear = [coat(), hat()];
+  winter.push(...outerwear);
+  body.add(legs(), dress(), arm(-1, 0.18, winter), waving, head(), ...outerwear);
+  for (const part of winter) part.visible = false;
   body.scale.setScalar(GIRL_SCALE);
   group.add(body);
   let time = 0;
@@ -357,6 +422,9 @@ export function createGirl(): GirlFigure {
     rest() {
       time = 0;
       waving.rotation.z = 2.2;
+    },
+    setWinter(on) {
+      for (const part of winter) part.visible = on;
     },
   };
 }

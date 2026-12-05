@@ -19,6 +19,8 @@ export const PALETTE = {
   sandstone: 0xe0aa5e,
   sandstoneDark: 0xa8733c,
   rock: 0x8f7a5c,
+  snow: 0xf3f7fa,
+  snowEdge: 0xd2dfe8,
 } as const;
 
 function contour(path: string, segments = 160): THREE.Vector2[] {
@@ -128,6 +130,19 @@ export function createIsland(): THREE.Group {
     }),
   );
   rim.position.y = -0.015;
+  rim.name = "meadow-rim";
   group.add(rim);
   return group;
+}
+
+/** Green meadow in summer, snow in winter. */
+export function setIslandWinter(island: THREE.Object3D, winter: boolean): void {
+  const paint = (name: string, summer: number, snow: number) => {
+    const target = island.getObjectByName(name);
+    if (target instanceof THREE.Mesh && target.material instanceof THREE.MeshStandardMaterial) {
+      target.material.color.set(winter ? snow : summer);
+    }
+  };
+  paint("meadow", PALETTE.meadow, PALETTE.snow);
+  paint("meadow-rim", PALETTE.meadowEdge, PALETTE.snowEdge);
 }
