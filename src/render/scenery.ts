@@ -16,8 +16,25 @@ const leafShades = SUMMER_LEAVES.map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }),
 );
 
+// House (owner request 2026-12-05): white walls, a red tiled roof that turns snowy in winter.
+const houseWalls = new THREE.MeshStandardMaterial({ color: 0xfbf3e4, roughness: 0.85 });
+const houseRoof = new THREE.MeshStandardMaterial({
+  color: 0xc8452c,
+  roughness: 0.7,
+  flatShading: true,
+});
+const HOUSE_ROOF = { summer: 0xc8452c, winter: 0xf4f8fb } as const;
+const houseTrim = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.8 });
+const houseWindow = new THREE.MeshStandardMaterial({
+  color: 0xffd77a,
+  emissive: 0x6b4a10,
+  roughness: 0.35,
+});
+const chimneyBrick = new THREE.MeshStandardMaterial({ color: 0x9c4a32, roughness: 0.9 });
+
 /** Green foliage in summer, white in winter (shared materials, so every tree follows). */
 export function setSceneryWinter(winter: boolean): void {
+  houseRoof.color.set(winter ? HOUSE_ROOF.winter : HOUSE_ROOF.summer);
   needleShades.forEach((material, i) => {
     material.color.set((winter ? WINTER_NEEDLES : SUMMER_NEEDLES)[i] ?? 0xffffff);
   });
@@ -78,6 +95,65 @@ function leaf(): THREE.Group {
     tree.add(clump);
   });
   return tree;
+}
+
+/**
+ * A small cottage on one cell, door and windows facing the viewer (+Z): white walls on a brown
+ * plinth, a steep gable roof with eaves, glowing windows with frames, and a brick chimney.
+ */
+function house(): THREE.Group {
+  const group = new THREE.Group();
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.52), houseTrim);
+  plinth.position.y = 0.02;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.46), houseWalls);
+  body.position.y = 0.04 + 0.17;
+  group.add(plinth, body);
+  // Gable roof: a triangular prism along X with eaves overhanging the walls.
+  const gable = new THREE.Shape([
+    new THREE.Vector2(-0.31, 0),
+    new THREE.Vector2(0.31, 0),
+    new THREE.Vector2(0, 0.26),
+  ]);
+  const roofMesh = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(gable, { depth: 0.66, bevelEnabled: false }),
+    houseRoof,
+  );
+  roofMesh.rotation.y = Math.PI / 2;
+  roofMesh.position.set(-0.33, 0.38, 0);
+  group.add(roofMesh);
+  // The wall under each gable end.
+  const end = new THREE.Shape([
+    new THREE.Vector2(-0.23, 0),
+    new THREE.Vector2(0.23, 0),
+    new THREE.Vector2(0, 0.19),
+  ]);
+  for (const x of [-0.28, 0.28]) {
+    const wall = new THREE.Mesh(new THREE.ShapeGeometry(end), houseWalls);
+    wall.rotation.y = Math.PI / 2;
+    wall.position.set(x, 0.38, 0);
+    group.add(wall);
+  }
+  // Door and two windows on the front, one window on each side wall.
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.012), houseTrim);
+  door.position.set(0, 0.04 + 0.1, 0.235);
+  group.add(door);
+  const pane = (x: number, z: number, turn: number) => {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.01), houseTrim);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.012), houseWindow);
+    for (const part of [frame, glass]) {
+      part.position.set(x, 0.25, z);
+      part.rotation.y = turn;
+      group.add(part);
+    }
+  };
+  pane(-0.17, 0.233, 0);
+  pane(0.17, 0.233, 0);
+  pane(-0.283, 0, Math.PI / 2);
+  pane(0.283, 0, Math.PI / 2);
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), chimneyBrick);
+  chimney.position.set(0.15, 0.56, -0.08);
+  group.add(chimney);
+  return group;
 }
 
 /**
@@ -157,7 +233,9 @@ export function createSceneryMeshes(layout: Layout): THREE.Group {
         ? pine()
         : def.kind === "leaf"
           ? leaf()
-          : station(edges.get(item.uid) ?? new Set(), vertical);
+          : def.kind === "house"
+            ? house()
+            : station(edges.get(item.uid) ?? new Set(), vertical);
     mesh.position.set(item.x + def.w / 2, 0, item.y + def.h / 2);
     if (vertical) mesh.rotation.y = Math.PI / 2;
     mesh.userData.uid = item.uid;

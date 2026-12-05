@@ -24,7 +24,7 @@ export interface TrackDefinition {
   readonly links: readonly TrackLink[];
 }
 
-export type SceneryKind = "pine" | "leaf" | "station";
+export type SceneryKind = "pine" | "leaf" | "station" | "house";
 
 export interface SceneryDefinition {
   readonly id: string;
@@ -110,6 +110,7 @@ export const TURNOUTS: readonly TrackDefinition[] = [false, true].flatMap((verti
 export const SCENERY: readonly SceneryDefinition[] = [
   { id: "pine", category: "scenery", kind: "pine", label: "Choinka", w: 1, h: 1 },
   { id: "leaf", category: "scenery", kind: "leaf", label: "Drzewo liściaste", w: 1, h: 1 },
+  { id: "house", category: "scenery", kind: "house", label: "Dom", w: 1, h: 1 },
   {
     id: "station-h",
     category: "scenery",
