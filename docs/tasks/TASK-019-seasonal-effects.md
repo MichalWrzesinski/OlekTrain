@@ -18,7 +18,7 @@ Owner's list of random effects (2026-12-05):
 - The girl wears her dress in summer and her coat in winter, on a random free cell (TASK-012, TASK-015).
 - The snowman stands on a random free cell in winter (TASK-016).
 - The balloon comes only in summer; the sleigh only in winter (TASK-018); the birds in both.
-- All seasons are kept in one table, `AMBIENT_SEASONS` in `src/game/ambient.ts`.
+- The seasons of all timed events are kept in one table, `AMBIENT_SEASONS` in `src/game/ambient.ts`; the girl's outfit and the snowman follow `state.season` directly.
 
 ## Verification
 

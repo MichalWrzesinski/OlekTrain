@@ -61,11 +61,11 @@ The first release has one local player with full access to the board. The agreed
 
 - a striped hot-air balloon drifting across the far sky (summer only);
 - a flock of birds flying over in a V (both seasons);
-- a small red plane flying across, with no banner (owner change 2026-12-05);
+- a small red plane flying across, with no banner (both seasons; owner change 2026-12-05);
 - butterflies fluttering round a broadleaf tree (summer only);
 - Santa in his red sleigh pulled by four galloping reindeer, the lead pair with red noses, flying across like the plane (winter only; owner request 2026-12-05).
 
-By season (owner's list, 2026-12-05): in summer the girl in her dress, the balloon, the birds, the plane and the butterflies; in winter the girl in her coat, the snowman, Santa's sleigh, the birds and the plane. The plane and the butterflies are not on the owner's list and keep their earlier seasons. Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
+By season (owner's list, 2026-12-05; the girl and the snowman are not timed events but appear on every visit, OT-12 and OT-14): in summer the girl in her dress, the balloon, the birds, the plane and the butterflies; in winter the girl in her coat, the snowman, Santa's sleigh, the birds and the plane. The plane and the butterflies are not on the owner's list and keep their earlier seasons. Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
 
 **OT-14 — Summer and winter.** In **Buduj** the player chooses the season with the **Pora roku** slot, the first slot in the lower-left bar before the locomotive. It opens like the locomotive slot and offers **Lato** (a sun) and **Zima** (a snowflake); owner change 2026-12-05, replacing the random season. The choice shows at once in **Buduj** and holds in **Jedź**. In winter the meadow, the foliage of every tree and the build grid are white, and in **Jedź** a snowman (coal eyes and buttons, a carrot nose, twig arms, a red scarf and a black top hat) stands on a random free cell other than the girl's, chosen anew on every entry (owner request 2026-12-05, replacing the hare among the events). Every **Start** begins in summer, like the consist starts at its default, and the season is not stored. The lower-left bar is announced as „Pora roku i skład pociągu”.
 
