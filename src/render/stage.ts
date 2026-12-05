@@ -332,17 +332,17 @@ export class Stage {
     this.showArea(area);
   }
 
-  /**
-   * Placement preview in Buduj (owner request 2026-12-05): the item itself, see-through, where a
-   * click would put it. Built from a one-item layout with the normal renderers, then given
-   * transparent copies of its materials. Null removes it.
-   */
   /** The placement preview now shown, or null. */
   get ghostItem(): { defId: string; x: number; y: number } | null {
     const [defId, x, y] = this.ghostKey.split(":");
     return defId ? { defId, x: Number(x), y: Number(y) } : null;
   }
 
+  /**
+   * Placement preview in Buduj (owner request 2026-12-05): the item itself, see-through, where a
+   * click would put it. Built from a one-item layout with the normal renderers, then given
+   * transparent copies of its materials. Null removes it.
+   */
   setGhost(ghost: { defId: string; x: number; y: number } | null): void {
     const key = ghost && this.mode === "build" ? `${ghost.defId}:${ghost.x}:${ghost.y}` : "";
     if (key === this.ghostKey) return;
@@ -427,7 +427,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Board cell under a client point, picked on the ground plane with the active camera. */
+  /** Ground-plane point under a client point, picked with the active camera. */
   pickGround(clientX: number, clientY: number): THREE.Vector3 | null {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(

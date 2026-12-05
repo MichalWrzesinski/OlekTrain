@@ -105,8 +105,38 @@ export function placementAnchor(
 }
 
 /**
+ * Where `def` goes for the pointer at (`px`, `py`): the `placementAnchor` footprint when it fits,
+ * else the fitting footprint that still covers the cell under the pointer and lies nearest to it,
+ * so a 2 × 2 item drops into a 2 × 2 gap whichever of its cells is clicked. With no fit the
+ * preferred footprint is returned and placement is rejected.
+ */
+export function placementFor(
+  layout: Layout,
+  def: ItemDefinition,
+  px: number,
+  py: number,
+): { x: number; y: number; fits: boolean } {
+  const preferred = placementAnchor(def, px, py);
+  if (canPlace(layout, def, preferred.x, preferred.y)) return { ...preferred, fits: true };
+  const cx = Math.floor(px);
+  const cy = Math.floor(py);
+  let best: { x: number; y: number; fits: boolean } | null = null;
+  let bestDistance = Infinity;
+  for (let y = Math.max(cy - def.h + 1, 0); y <= Math.min(cy, BOARD_ROWS - def.h); y += 1) {
+    for (let x = Math.max(cx - def.w + 1, 0); x <= Math.min(cx, BOARD_COLUMNS - def.w); x += 1) {
+      const distance = Math.abs(x - preferred.x) + Math.abs(y - preferred.y);
+      if (distance < bestDistance && canPlace(layout, def, x, y)) {
+        best = { x, y, fits: true };
+        bestDistance = distance;
+      }
+    }
+  }
+  return best ?? { ...preferred, fits: false };
+}
+
+/**
  * One click in Buduj at board point (`px`, `py`): an item under the point is removed; otherwise
- * the selected item is placed with its footprint round the point (`placementAnchor`).
+ * the selected item is placed with its footprint round the point (`placementFor`).
  */
 export function editAt(
   layout: Layout,
@@ -119,8 +149,8 @@ export function editAt(
   if (!insideBoard(x, y)) return { layout, outcome: { kind: "none" } };
   if (occupantAt(layout, x, y) || selectedId === null) return clickCell(layout, x, y, selectedId);
   const def = definition(selectedId);
-  const anchor = placementAnchor(def, px, py);
-  if (!canPlace(layout, def, anchor.x, anchor.y)) return { layout, outcome: { kind: "rejected" } };
+  const anchor = placementFor(layout, def, px, py);
+  if (!anchor.fits) return { layout, outcome: { kind: "rejected" } };
   return clickCell(layout, anchor.x, anchor.y, selectedId);
 }
 

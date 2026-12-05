@@ -2,11 +2,10 @@ import {
   BOARD_COLUMNS,
   BOARD_ROWS,
   EMPTY_LAYOUT,
-  canPlace,
   clearLayout,
   editAt,
   footprint,
-  placementAnchor,
+  placementFor,
   occupantAt,
   type Layout,
 } from "../game/board";
@@ -297,10 +296,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
       return;
     }
     const def = definition(state.selected);
-    const anchor = placementAnchor(def, px, py);
-    stage.setGhost({ defId: def.id, ...anchor });
-    if (canPlace(state.layout, def, anchor.x, anchor.y)) stage.setHighlight(null);
-    else stage.setHighlight({ ...anchor, w: def.w, h: def.h, valid: false });
+    const { x: ax, y: ay, fits } = placementFor(state.layout, def, px, py);
+    stage.setGhost({ defId: def.id, x: ax, y: ay });
+    if (fits) stage.setHighlight(null);
+    else stage.setHighlight({ x: ax, y: ay, w: def.w, h: def.h, valid: false });
   }
 
   function clearPreview() {
@@ -728,6 +727,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.selected = null;
     updatePaletteState();
     state.layout = clearLayout(state.layout);
+    clearPreview();
     refreshLayout();
     announce("Wyczyszczono planszę.");
     paletteSlots[0]?.slot.opener.focus();

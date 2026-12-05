@@ -10,6 +10,7 @@ import {
   layoutFrom,
   occupantAt,
   placementAnchor,
+  placementFor,
 } from "./board";
 import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, definition, trackDefinition } from "./catalogue";
 import { buildNetwork, traversal, type PlacedTrack } from "./network";
@@ -94,6 +95,18 @@ describe("board editing", () => {
     const removed = editAt(curve.layout, 18.2, 0.7, "pine");
     expect(removed.outcome).toMatchObject({ kind: "removed", item: { defId: "straight-h" } });
     expect(editAt(EMPTY_LAYOUT, 2.5, 2.5, null).outcome.kind).toBe("none");
+    // A 2 × 2 item drops into a 2 × 2 gap from whichever of its cells is clicked.
+    const walls = layoutFrom([
+      ["pine", 4, 2],
+      ["pine", 4, 3],
+      ["pine", 1, 1],
+      ["pine", 2, 1],
+      ["pine", 3, 1],
+    ]);
+    const station = SCENERY.find((def) => def.w === 2 && def.h === 2);
+    if (station) {
+      expect(placementFor(walls, station, 3.5, 3.5)).toEqual({ x: 2, y: 3, fits: true });
+    }
   });
 
   it("places with the clicked cell as the top-left anchor", () => {
