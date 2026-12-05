@@ -6,8 +6,8 @@ export interface BoardPoint {
 
 /** Follow-camera tuning: how close the close-up is and how fast the camera moves. */
 export const FOLLOW = {
-  /** Close-up distance as a share of the overview distance (same angle, 5.5× closer). */
-  closeUp: 0.18,
+  /** Close-up distance as a share of the overview distance (same angle, ~5.3× closer). */
+  closeUp: 0.189,
   /** Seconds for a full zoom in or out. */
   zoomSeconds: 0.9,
   /** Time constant of the lag behind the train, so speed changes and turns stay smooth. */

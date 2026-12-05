@@ -12,4 +12,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4c. Staging on the owner's VPS (olektrain.gitpush.app)                             | ADR 0001 | Done: live at https://olektrain.gitpush.app, auto-deploy after CI on main |
 | 4d. Jedź follow camera (owner request)                                             | TASK-005 | Done                                                                      |
 | 4e. Single mode button, Losuj maps, 1 × 1 straights, closer camera                 | TASK-006 | Done                                                                      |
+| 4f. Jedź camera modes: follow and first person                                     | TASK-007 | Done                                                                      |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |

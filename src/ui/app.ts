@@ -27,7 +27,7 @@ import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
-import { Stage, webglAvailable, type ViewMode } from "../render/stage";
+import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
 import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
@@ -37,6 +37,7 @@ interface AppState {
   mode: ViewMode;
   lastPreset: number | null;
   lastMap: number | null;
+  cameraMode: CameraMode;
   selected: string | null;
   cursor: { x: number; y: number };
   choice: ScreenDirection;
@@ -61,6 +62,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const clearButton = element(root, "#clear-layout", HTMLButtonElement);
   const randomButton = element(root, "#random-layout", HTMLButtonElement);
   const boardActions = element(root, "#board-actions", HTMLElement);
+  const cameraModes = element(root, "#camera-modes", HTMLElement);
+  const cameraButtons = [...cameraModes.querySelectorAll<HTMLButtonElement>("[data-camera]")];
   const cursorButton = element(root, "#board-cursor", HTMLButtonElement);
   const paletteBar = element(root, "#palette", HTMLElement);
   const consistBar = element(root, "#consist", HTMLElement);
@@ -79,6 +82,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     mode: "build",
     lastPreset: null,
     lastMap: null,
+    cameraMode: "follow",
     selected: null,
     cursor: { x: 0, y: 0 },
     choice: 1,
@@ -379,10 +383,15 @@ export function createApp(root: Document, random: () => number = Math.random): v
     updateLamps();
     const running = state.drive.lamps.running;
     const wasEngaged = stage.cameraEngaged;
-    if (wasEngaged && reducedMotion.matches) stage.resetDriveCamera();
+    // Reduced motion keeps the overview in Śledzenie; Z lokomotywy is the player's explicit choice.
+    if (wasEngaged && reducedMotion.matches && state.cameraMode === "follow") {
+      stage.resetDriveCamera();
+    }
+    const poses = state.drive.poses();
     const zooming = stage.updateDriveCamera(
       seconds,
-      consistCentre(state.drive.poses()),
+      consistCentre(poses),
+      poses[0] ?? null,
       running && !reducedMotion.matches,
     );
     if (wasEngaged || stage.cameraEngaged) positionTurnoutControls();
@@ -474,10 +483,15 @@ export function createApp(root: Document, random: () => number = Math.random): v
     for (const [uid, button] of turnoutButtons) {
       const item = state.layout.items.find((candidate) => candidate.uid === uid);
       if (!item) continue;
-      const anchor = stage.toClient(item.x + 1, item.y + 1, 0, canvasRect);
+      const projected = stage.toClient(item.x + 1, item.y + 1, 0, canvasRect);
+      // Behind the camera the projection is mirrored: a focused control waits at the bottom edge.
+      const anchor = projected.visible
+        ? projected
+        : { ...projected, x: rect.left + rect.width / 2, y: rect.bottom };
       // A turnout outside the close-up has no control until the camera brings it into view; a
       // focused control stays (clamped to the edge) so keyboard focus is never lost.
       const outside =
+        !projected.visible ||
         anchor.x < rect.left ||
         anchor.x > rect.right ||
         anchor.y < rect.top ||
@@ -489,9 +503,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
         Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
       ]);
       const open = placed.filter(free);
-      // With no free spot the control waits until the camera moves the turnout clear (a focused
-      // control stays where it can).
-      if (open.length === 0 && document.activeElement !== button) {
+      // With no free spot the control waits until the camera moves the turnout clear. In the
+      // still overview nothing would move it, so there it shows anyway (as does a focused one).
+      if (open.length === 0 && stage.cameraEngaged && document.activeElement !== button) {
         button.hidden = true;
         continue;
       }
@@ -525,6 +539,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
     const building = mode === "build";
     boardActions.hidden = !building;
+    cameraModes.hidden = building;
     paletteBar.hidden = !building;
     consistBar.hidden = !building;
     drivingBar.hidden = building;
@@ -541,7 +556,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       state.drive = DriveSession.create(state.layout, {
         cars: 4,
         project: (x, y) => {
-          const point = view.toClient(x, y);
+          const point = view.toReferenceClient(x, y);
           return [point.x, point.y];
         },
         choice: state.choice,
@@ -615,6 +630,28 @@ export function createApp(root: Document, random: () => number = Math.random): v
     announce("Wyczyszczono planszę.");
     paletteSlots[0]?.slot.opener.focus();
   });
+  function setCameraMode(mode: CameraMode) {
+    if (mode === state.cameraMode) return;
+    state.cameraMode = mode;
+    for (const button of cameraButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.camera === mode));
+    }
+    if (!stage) return;
+    stage.setCameraMode(mode);
+    const poses = state.drive?.poses() ?? [];
+    stage.updateDriveCamera(0, consistCentre(poses), poses[0] ?? null, false);
+    positionTurnoutControls();
+    stage.requestRender();
+    startLoop();
+  }
+  for (const button of cameraButtons) {
+    button.addEventListener("click", () => {
+      const mode = button.dataset.camera === "cab" ? "cab" : "follow";
+      setCameraMode(mode);
+      announce(mode === "cab" ? "Widok z lokomotywy." : "Kamera śledzi pociąg.");
+    });
+  }
+
   randomButton.addEventListener("click", () => {
     closeSlots();
     state.selected = null;
@@ -704,6 +741,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         poses: () => state.drive?.poses() ?? [],
         items: () => state.layout.items.map((item) => ({ ...item })),
         cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
+        toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
       }),
     });
   }

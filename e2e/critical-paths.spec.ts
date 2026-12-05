@@ -194,6 +194,58 @@ test.describe("CP-002 Route and controls", () => {
     await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
   });
 
+  test("first-person view from the locomotive looks along the line", async ({ page }) => {
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await drive(page).click();
+    const overview = await cellWidth(page);
+    const follow = page.getByRole("button", { name: "Śledzenie" });
+    const cab = page.getByRole("button", { name: "Z lokomotywy" });
+    await expect(follow).toHaveAttribute("aria-pressed", "true");
+    await cab.click();
+    await expect(cab).toHaveAttribute("aria-pressed", "true");
+    await expect(follow).toHaveAttribute("aria-pressed", "false");
+
+    // A point on the line ahead of the locomotive appears near the middle of the screen, and
+    // a point behind it is out of view.
+    const ahead = async (distance: number) =>
+      page.evaluate((d) => {
+        const [loco] = window.__olektrain.poses();
+        if (!loco) return null;
+        return window.__olektrain.toClient(loco.x + loco.tx * d, loco.y + loco.ty * d);
+      }, distance);
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("no viewport");
+    const front = await ahead(2);
+    expect(front?.visible).toBe(true);
+    expect(Math.abs((front?.x ?? 0) - viewport.width / 2)).toBeLessThan(viewport.width * 0.05);
+    expect((await ahead(-2))?.visible).toBe(false);
+
+    // Arrows keep their meaning: right still drives towards larger x.
+    const before = (await poses(page))[0]?.x ?? 0;
+    await right(page).click();
+    await expect.poll(async () => (await poses(page))[0]?.x ?? 0).toBeGreaterThan(before + 0.5);
+
+    // Back to the follow camera: at rest it shows the whole board again.
+    await go(page).click();
+    await follow.click();
+    await expect(follow).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Kamera" })).toBeHidden();
+  });
+
+  test("turnout controls in the top-left corner stay available in the overview", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await choose(page, "Zwrotnice", "Zwrotnica pozioma, od lewej, odnoga w dół");
+    await clickCell(page, 0, 0);
+    await drive(page).click();
+    await expect(page.getByRole("button", { name: /^Zwrotnica, pole 1, 1/ })).toBeVisible();
+  });
+
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await startGame(page);
