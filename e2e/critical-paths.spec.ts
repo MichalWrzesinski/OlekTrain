@@ -364,6 +364,33 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toBeHidden();
   });
 
+  test("the sound button next to the camera slot switches on and off (TASK-026)", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await buildLine(page, [2, 4]);
+    await drive(page).click();
+    const sound = page.getByRole("button", { name: "Dźwięk" });
+    const camera = page.getByRole("button", { name: /^Kamera/ });
+    await expect(sound).toBeVisible();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    const [s, c] = await Promise.all([sound.boundingBox(), camera.boundingBox()]);
+    if (!s || !c) throw new Error("not laid out");
+    // Right of the camera slot, in the same row and of the same size.
+    expect(s.x).toBeGreaterThan(c.x + c.width);
+    expect(s.x - (c.x + c.width)).toBeLessThan(20);
+    expect(Math.abs(s.y - c.y)).toBeLessThan(2);
+    expect(Math.abs(s.width - c.width)).toBeLessThan(1);
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    await expect(sound).toHaveAttribute("title", "Dźwięk wyłączony");
+    // No options open: it is a plain toggle.
+    await expect(sound).not.toHaveAttribute("aria-expanded", /.*/);
+    await sound.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    await expect(sound).toHaveAttribute("title", "Dźwięk włączony");
+  });
+
   test("turnout buttons round GO light up ahead of a turnout and pick the way", async ({
     page,
   }) => {

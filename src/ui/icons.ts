@@ -130,6 +130,17 @@ export const CAMERA_ICONS = {
   ),
 } as const;
 
+/** Sound on (a speaker with waves) and off (the speaker crossed out). */
+const SPEAKER = `<path d="M7 15h6l9-7v24l-9-7H7z" fill="#f4d58d" stroke="#5b381d" stroke-width="2.4" stroke-linejoin="round"/>`;
+export const SOUND_ICONS = {
+  on: icon(
+    `${SPEAKER}<path d="M27 14.5c2 3 2 8 0 11M31 11c3.6 5 3.6 13 0 18" fill="none" stroke="#5b381d" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  off: icon(
+    `${SPEAKER}<path d="M26 15l9 10M35 15l-9 10" stroke="#5b381d" stroke-width="2.6" stroke-linecap="round"/><path d="M5 33 35 6" stroke="#d93623" stroke-width="3.2" stroke-linecap="round"/>`,
+  ),
+} as const;
+
 /** Seasons in Buduj: a sun (Lato) and a snowflake (Zima). */
 export const SEASON_ICONS = {
   summer: icon(
