@@ -34,6 +34,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4y. Sound on/off button next to the camera slot                                    | TASK-026 | Done                                                                      |
 | 4z. A palette button picks the item it shows at once                               | TASK-027 | Done                                                                      |
 | 4aa. Place by clicking anywhere in the preview; see-through item preview           | TASK-028 | Done                                                                      |
-| 4ab. Nicer stations; platform safety lines removed                                 | TASK-029 | In review                                                                 |
+| 4ab. Nicer stations; platform safety lines removed                                 | TASK-029 | Done                                                                      |
 | 4ac. Follow camera keeps the locomotive in the middle                              | TASK-030 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
