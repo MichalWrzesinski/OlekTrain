@@ -31,4 +31,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4v. Dedication page behind a ? button on the title screen                          | TASK-023 | Done                                                                      |
 | 4w. Passenger coach painted like the blue electric locomotive                      | TASK-024 | Done                                                                      |
 | 4x. GO button, smaller arrows, turnout buttons styled like the arrows              | TASK-025 | In review                                                                 |
+| 4y. Sound on/off button next to the camera slot                                    | TASK-026 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
