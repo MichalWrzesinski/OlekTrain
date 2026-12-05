@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AMBIENT_KINDS,
+  ambientKinds,
   AMBIENT_TIMING,
   AmbientDirector,
   butterflyCell,
@@ -39,18 +40,24 @@ describe("ambient events", () => {
     }
   });
 
-  it("never repeats an event twice in a row and shows every kind in summer", () => {
-    const events = run(new AmbientDirector(seededRandom(2), "summer"), 1200);
-    for (let i = 1; i < events.length; i++) {
-      expect(events[i]?.kind).not.toBe(events[i - 1]?.kind);
-    }
-    expect(new Set(events.map((e) => e.kind))).toEqual(new Set(AMBIENT_KINDS));
-  });
+  for (const season of ["summer", "winter"] as const) {
+    it(`never repeats an event twice in a row and shows every ${season} kind, and only those`, () => {
+      const events = run(new AmbientDirector(seededRandom(2), season), 1200);
+      expect(events.length).toBeGreaterThan(20);
+      for (let i = 1; i < events.length; i++) {
+        expect(events[i]?.kind).not.toBe(events[i - 1]?.kind);
+      }
+      expect(new Set(events.map((e) => e.kind))).toEqual(new Set(ambientKinds(season)));
+    });
+  }
 
-  it("keeps butterflies for summer", () => {
-    const events = run(new AmbientDirector(seededRandom(3), "winter"), 1200);
-    expect(events.length).toBeGreaterThan(20);
-    expect(events.some((e) => e.kind === "butterflies")).toBe(false);
+  it("keeps butterflies for summer and Santa's sleigh for winter", () => {
+    expect(ambientKinds("winter")).not.toContain("butterflies");
+    expect(ambientKinds("summer")).not.toContain("sleigh");
+    expect(ambientKinds("winter")).toContain("sleigh");
+    expect(new Set([...ambientKinds("summer"), ...ambientKinds("winter")])).toEqual(
+      new Set(AMBIENT_KINDS),
+    );
   });
 
   it("never schedules the removed hare", () => {

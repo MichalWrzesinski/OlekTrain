@@ -3,13 +3,27 @@ import { freeCells, type Cell } from "./figure";
 
 /**
  * Random ambient events in Jedź (owner request 2026-12-05): purely visual, they never touch the
- * simulation. A balloon or a plane crosses the sky, a flock of birds flies over,
- * butterflies flutter round a tree. (The hare was removed on 2026-12-05.)
+ * simulation. A balloon or a plane crosses the sky, a flock of birds flies over, butterflies
+ * flutter round a tree, and in winter Santa's sleigh flies by. (The hare was removed on
+ * 2026-12-05.)
  */
-export type AmbientKind = "balloon" | "birds" | "plane" | "butterflies";
+export type AmbientKind = "balloon" | "birds" | "plane" | "butterflies" | "sleigh";
 export type Season = "summer" | "winter";
 
-export const AMBIENT_KINDS: readonly AmbientKind[] = ["balloon", "birds", "plane", "butterflies"];
+/** The seasons in which each event can happen. */
+export const AMBIENT_SEASONS: Readonly<Record<AmbientKind, readonly Season[]>> = {
+  balloon: ["summer", "winter"],
+  birds: ["summer", "winter"],
+  plane: ["summer", "winter"],
+  butterflies: ["summer"],
+  sleigh: ["winter"],
+};
+
+export const AMBIENT_KINDS = Object.keys(AMBIENT_SEASONS) as readonly AmbientKind[];
+
+/** The events that can happen in `season`. */
+export const ambientKinds = (season: Season): AmbientKind[] =>
+  AMBIENT_KINDS.filter((kind) => AMBIENT_SEASONS[kind].includes(season));
 
 /** Seconds before the first event after entering Jedź, and between events. */
 export const AMBIENT_TIMING = {
@@ -24,8 +38,8 @@ const pick = <T>(items: readonly T[], random: () => number): T | undefined =>
 
 /**
  * Decides when the next event starts and which one. One event at a time; the next waits for the
- * current one to finish plus a random gap, and never repeats the previous kind. Butterflies only
- * come out in summer.
+ * current one to finish plus a random gap, and never repeats the previous kind. Only events of
+ * the season come (`AMBIENT_SEASONS`).
  */
 export class AmbientDirector {
   private wait: number;
@@ -43,9 +57,7 @@ export class AmbientDirector {
     if (busy) return null;
     this.wait -= Math.max(0, seconds);
     if (this.wait > 0) return null;
-    const allowed = AMBIENT_KINDS.filter(
-      (kind) => kind !== this.previous && !(kind === "butterflies" && this.season === "winter"),
-    );
+    const allowed = ambientKinds(this.season).filter((kind) => kind !== this.previous);
     const kind = pick(allowed, this.random) ?? null;
     this.previous = kind;
     this.wait = this.between(AMBIENT_TIMING.gapMin, AMBIENT_TIMING.gapMax);
