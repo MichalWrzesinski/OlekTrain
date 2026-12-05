@@ -1,6 +1,6 @@
 # TASK-025 GO button, smaller arrows, turnout buttons styled like the arrows
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-024
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-024
 
 ## Goal and scope
 
