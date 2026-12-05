@@ -1,6 +1,6 @@
 # TASK-014 Season chosen in Buduj
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-012
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-012
 
 ## Goal and scope
 
