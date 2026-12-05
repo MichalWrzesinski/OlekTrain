@@ -557,7 +557,9 @@
           <div id="camera" class="bar" role="group" aria-label="Widok" hidden></div>
           <div id="palette" class="bar" role="group" aria-label="Narzędzia budowania"></div>
           <div id="driving" class="bar" role="group" aria-label="Sterowanie jazdą" hidden>
-            <!-- Turnout buttons up to the left and right of GO; enabled when a turnout is ahead. -->
+            <!-- Turnout buttons up to the left and right of GO; enabled when a turnout is ahead.
+                 The direction lamps show the steam locomotive facing their way (owner change
+                 2026-12-05, were arrows). -->
             <button
               class="lamp switch"
               type="button"
@@ -592,8 +594,15 @@
               aria-pressed="false"
             >
               <span class="lamp-lens"
-                ><svg viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="M3 16 15 5v6h14v10H15v6z" /></svg
+                ><svg viewBox="0 0 40 40" aria-hidden="true">
+                  <!-- The steam locomotive of the Buduj palette, facing left (chimney first). -->
+                  <g>
+                    <path fill-rule="evenodd" d="M6 27V18h4v-6h5v6h6V9h12v18zM24 13h6v7h-6z" />
+                    <path d="M18.5 6.5h16v3h-16zM7.5 9.5h10V12h-10zM6 22.5 2.5 27H6z" />
+                    <circle cx="11" cy="31" r="3.6" />
+                    <circle cx="20" cy="31.5" r="3" />
+                    <circle cx="29" cy="31" r="3.6" />
+                  </g></svg
               ></span>
             </button>
             <button id="toggle" class="lamp go" type="button" aria-pressed="false" disabled>
@@ -607,8 +616,17 @@
               aria-pressed="true"
             >
               <span class="lamp-lens"
-                ><svg viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="m29 16-12 11v-6H3V11h14V5z" /></svg
+                ><svg viewBox="0 0 40 40" aria-hidden="true">
+                  <!-- The same locomotive mirrored, facing right. -->
+                  <g transform="matrix(-1 0 0 1 40 0)">
+                    <g>
+                      <path fill-rule="evenodd" d="M6 27V18h4v-6h5v6h6V9h12v18zM24 13h6v7h-6z" />
+                      <path d="M18.5 6.5h16v3h-16zM7.5 9.5h10V12h-10zM6 22.5 2.5 27H6z" />
+                      <circle cx="11" cy="31" r="3.6" />
+                      <circle cx="20" cy="31.5" r="3" />
+                      <circle cx="29" cy="31" r="3.6" />
+                    </g>
+                  </g></svg
               ></span>
             </button>
           </div>
