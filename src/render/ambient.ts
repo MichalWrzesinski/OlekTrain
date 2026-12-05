@@ -13,7 +13,6 @@ interface Running {
   readonly object: THREE.Object3D;
   /** Advance by `seconds`; false once finished. */
   update(seconds: number): boolean;
-  dispose?(): void;
 }
 
 const toy = (color: number, roughness = 0.7) =>
@@ -154,32 +153,7 @@ function birds(random: () => number): Running {
   };
 }
 
-// ---- 4. Plane towing a banner ------------------------------------------------------------
-
-function bannerTexture(text: string): THREE.Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 96;
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.fillStyle = "#fffaf0";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.strokeStyle = "#d93623";
-    context.lineWidth = 8;
-    context.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-    context.fillStyle = "#c22d1c";
-    context.font = "bold 54px 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(text, canvas.width / 2, canvas.height / 2 + 3);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-/** Banner text, Polish UI copy. */
-export const BANNER_TEXT = "Brawo maszynisto!";
+// ---- 4. Plane -------------------------------------------------------------------------
 
 function plane(random: () => number): Running {
   const group = new THREE.Group();
@@ -201,39 +175,23 @@ function plane(random: () => number): Running {
   const propeller = mesh(new THREE.BoxGeometry(0.012, 0.22, 0.03), grey);
   propeller.position.set(0.26, 0, 0);
   aircraft.add(fuselage, wing, tailWing, fin, cockpit, propeller);
-  const texture = bannerTexture(BANNER_TEXT);
-  const banner = mesh(
-    new THREE.PlaneGeometry(2.4, 0.45),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, side: THREE.DoubleSide }),
-  );
-  // Trails behind the plane, facing the viewer (+Z) so it reads left to right.
-  banner.position.set(-1.75, -0.05, 0);
-  const towline = mesh(
-    new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4),
-    new THREE.MeshBasicMaterial({ color: 0x5b4632 }),
-  );
-  towline.rotation.z = Math.PI / 2;
-  towline.position.set(-0.4, -0.02, 0);
-  group.add(aircraft, banner, towline);
-  // Large enough for the banner to read from the overview.
-  group.scale.setScalar(1.8);
-  const z = 0.5 + random();
-  const height = 2.8 + random() * 0.3;
-  const duration = 11;
+  group.add(aircraft);
+  // Big enough to spot from the overview; it flies alone (the banner was removed 2026-12-05).
+  group.scale.setScalar(2.6);
+  const z = 1 + random();
+  const height = 2.4 + random() * 0.3;
+  const duration = 9;
   let t = 0;
   return {
     kind: "plane",
     object: group,
     update(seconds) {
       t += seconds;
-      group.position.set(-7 + 34 * (t / duration), height + Math.sin(t * 1.7) * 0.06, z);
+      group.position.set(-3 + 26 * (t / duration), height + Math.sin(t * 1.7) * 0.06, z);
+      // A gentle rock of the wings.
+      aircraft.rotation.x = Math.sin(t * 1.3) * 0.08;
       propeller.rotation.x = t * 40;
-      // The banner ripples a little.
-      banner.rotation.y = Math.sin(t * 5) * 0.06;
       return t < duration;
-    },
-    dispose() {
-      texture.dispose();
     },
   };
 }
@@ -371,7 +329,6 @@ export class AmbientView {
     if (!running) return;
     this.group.remove(running.object);
     disposeTree(running.object);
-    running.dispose?.();
     this.current = null;
   }
 }

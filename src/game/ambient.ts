@@ -3,7 +3,7 @@ import { freeCells, type Cell } from "./figure";
 
 /**
  * Random ambient events in Jedź (owner request 2026-12-05): purely visual, they never touch the
- * simulation. A balloon or a plane with a banner crosses the sky, a flock of birds flies over,
+ * simulation. A balloon or a plane crosses the sky, a flock of birds flies over,
  * butterflies flutter round a tree. (The hare was removed on 2026-12-05.)
  */
 export type AmbientKind = "balloon" | "birds" | "plane" | "butterflies";
