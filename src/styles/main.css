@@ -384,13 +384,19 @@ button {
 .lamp.switch[data-side="right"] {
   left: calc(var(--go-x) + var(--reach) / 2);
 }
-/* Like the arrows the buttons stay fully opaque; with no turnout to choose only the white
-   arrow fades. */
+/* Like the arrows the buttons stay fully opaque; with no turnout to choose only the arrow
+   fades, well down so it reads as off (owner change 2026-12-05). */
 .lamp.switch:disabled {
   opacity: 1;
 }
 .lamp.switch:disabled svg {
-  opacity: 0.5;
+  opacity: 0.3;
+}
+/* An arrow not chosen shows orange on the dark lens; the chosen one lights up (owner change
+   2026-12-05, was white). */
+.lamp.square,
+.lamp.switch {
+  --symbol: #f5a53a;
 }
 .lamp {
   --lens-top: #564226;
