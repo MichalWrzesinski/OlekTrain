@@ -1,6 +1,6 @@
 # TASK-026 Sound on/off button next to the camera slot
 
-Status: IN REVIEW · Priority: low · Iteration: 3 · Depends on: TASK-025
+Status: DONE · Priority: low · Iteration: 3 · Depends on: TASK-025
 
 ## Goal and scope
 

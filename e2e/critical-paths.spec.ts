@@ -31,6 +31,40 @@ const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo
 const left = (page: Page) => page.getByRole("button", { name: "Kierunek w lewo" });
 
 test.describe("CP-001 Start, edit and drive", () => {
+  test("a palette button picks the item it shows at once and opens its list (TASK-027)", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    const straights = page.getByRole("button", { name: /^Tory proste/ });
+    await straights.click();
+    // The shown item (the horizontal straight) is active and the list is open for another.
+    await expect(straights).toHaveAttribute("aria-pressed", "true");
+    await expect(straights).toHaveAttribute("aria-expanded", "true");
+    await expect(straights).toHaveAccessibleName(/^Tory proste · Tor poziomy/);
+    await page.keyboard.press("Escape");
+    await expect(straights).toHaveAttribute("aria-expanded", "false");
+    await clickCell(page, 4, 4);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h"]);
+    // Choosing another item makes it the shown one; the next button click picks it again.
+    await choose(page, "Drzewa i dworce", "Drzewo liściaste");
+    await straights.click();
+    await page.keyboard.press("Escape");
+    const scenery = page.getByRole("button", { name: /^Drzewa i dworce/ });
+    await scenery.click();
+    await expect(scenery).toHaveAccessibleName(/^Drzewa i dworce · Drzewo liściaste/);
+    await expect(scenery).toHaveAttribute("aria-pressed", "true");
+    // The list opens with the chosen item focused, so Enter keeps it.
+    await expect(
+      page.getByRole("group", { name: "Drzewa i dworce" }).getByRole("button", {
+        name: /^Drzewo liściaste/,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await clickCell(page, 8, 2);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "leaf"]);
+  });
+
   test("edits the board and shows the same layout in Jedź", async ({ page }) => {
     await startGame(page);
     expect((await items(page)).length).toBeGreaterThan(0);

@@ -211,6 +211,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
     def.category === "track" ? trackIcon(def) : sceneryIcon(def);
   const paletteSlots = groups.map(([id, label, items]) => {
     const first = items[0];
+    // The item the palette button shows; a click on the button picks it at once (owner request
+    // 2026-12-05) and opens the list for another choice.
+    let shown = first;
     const slot = createSlot(
       paletteBar,
       id,
@@ -220,10 +223,17 @@ export function createApp(root: Document, random: () => number = Math.random): v
       (choice) => {
         const def = items[choice];
         if (!def) return;
+        shown = def;
         state.selected = def.id;
         slot.opener.innerHTML = picture(def);
         updatePaletteState();
         announce(`${sizeLabel(def)}. Wybierz wolne pole.`);
+      },
+      () => {
+        if (!shown || state.selected === shown.id) return;
+        state.selected = shown.id;
+        updatePaletteState();
+        announce(`${sizeLabel(shown)}. Wybierz wolne pole albo inny element z listy.`);
       },
     );
     return { slot, items, label };
