@@ -91,17 +91,20 @@ test.describe("CP-001 Start, edit and drive", () => {
     await clickCell(page, 4, 4);
     await choose(page, "Drzewa i dworce", "Choinka");
     await clickCell(page, 8, 2);
-    // A three-cell station is centred on the clicked cell; overlap is rejected.
+    await clickCell(page, 6, 2);
+    // A three-cell station covers the clicked cell, sliding aside to fit; between pines at
+    // columns 6 and 8 no footprint over column 7 fits, so it is rejected.
     await choose(page, "Drzewa i dworce", "Dworzec z peronem poziomo");
     await clickCell(page, 7, 2);
-    expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "pine"]);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "pine", "pine"]);
     await expect(page.getByRole("status")).toContainText("nie mieści");
 
     // Clicking any cell of an item removes the whole item even with a tool selected.
     await clickCell(page, 5, 4);
-    expect((await items(page)).map((item) => item.defId)).toEqual(["pine"]);
+    expect((await items(page)).map((item) => item.defId)).toEqual(["pine", "pine"]);
     await clickCell(page, 5, 4);
     expect(await items(page)).toMatchObject([
+      { defId: "pine" },
       { defId: "pine" },
       { defId: "station-h", x: 4, y: 4 },
     ]);
