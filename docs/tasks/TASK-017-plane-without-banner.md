@@ -9,7 +9,7 @@ Owner request (2026-12-05): remove the banner the plane tows; only the plane sta
 ## Acceptance
 
 - The plane event shows only the red plane, with its spinning propeller. There is no banner, towline or banner texture.
-- With the banner gone, the plane is shown larger (×2.6) and a little lower, so it is easy to spot from the overview and stays clear of the top toolbar. It crosses in about 9 s and its wings rock gently.
+- With the banner gone, the plane is shown larger (×2.6) and a little lower, so it is easy to spot from the overview. It enters and leaves beyond the edges of the overview (x −14 → 34) so it never pops in or out, crosses in about 14 s and its wings rock gently.
 
 ## Verification
 

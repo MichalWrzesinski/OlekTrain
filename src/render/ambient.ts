@@ -180,14 +180,16 @@ function plane(random: () => number): Running {
   group.scale.setScalar(2.6);
   const z = 1 + random();
   const height = 2.4 + random() * 0.3;
-  const duration = 9;
+  // From well off the left edge to well off the right edge of the overview (the view is about
+  // ±17 units wide at the plane's depth, more on wider screens), so it never pops in or out.
+  const duration = 14;
   let t = 0;
   return {
     kind: "plane",
     object: group,
     update(seconds) {
       t += seconds;
-      group.position.set(-3 + 26 * (t / duration), height + Math.sin(t * 1.7) * 0.06, z);
+      group.position.set(-14 + 48 * (t / duration), height + Math.sin(t * 1.7) * 0.06, z);
       // A gentle rock of the wings.
       aircraft.rotation.x = Math.sin(t * 1.3) * 0.08;
       propeller.rotation.x = t * 40;
