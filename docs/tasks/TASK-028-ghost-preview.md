@@ -1,6 +1,6 @@
 # TASK-028 Place by clicking anywhere in the preview; see-through item preview
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-027
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-027
 
 ## Goal and scope
 
