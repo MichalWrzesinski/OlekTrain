@@ -56,7 +56,7 @@ Every entry into Jedź is also summer or winter at random: green or white grass 
   - The balloon grows in and shrinks out.
 - The hidden Browser pane throttles animation frames, so events were stepped by hand for the screenshots.
 - Event timers use real time capped at 0.5 s per frame (the train keeps 0.1 s). With the tighter cap, events lagged several-fold under software WebGL.
-- The reduced-motion E2E also times out on `main` when four workers share the CPU. It now gets 60 s, like the first-person test.
+- The reduced-motion E2E also times out on `main` when four workers share the CPU. The slow E2E tests now double the configured timeout (60 s locally, 180 s in CI). A fixed 60 s had cut the CI budget below its default of 90 s, which made the first-person test fail in CI.
 - Gaps filled by the agent:
   - the animal is a hare;
   - the banner text is „Brawo maszynisto!”;
