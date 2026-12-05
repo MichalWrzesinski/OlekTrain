@@ -1,6 +1,6 @@
 # TASK-024 Passenger coach painted like the blue electric locomotive
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-023
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-023
 
 ## Goal and scope
 

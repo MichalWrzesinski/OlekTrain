@@ -26,7 +26,7 @@ async function cellWidth(page: Page) {
 }
 
 const drive = (page: Page) => page.getByRole("button", { name: "Jedź", exact: true });
-const go = (page: Page) => page.getByRole("button", { name: /^Jedź —/ });
+const go = (page: Page) => page.getByRole("button", { name: /^GO —/ });
 const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo" });
 const left = (page: Page) => page.getByRole("button", { name: "Kierunek w lewo" });
 
@@ -364,7 +364,7 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toBeHidden();
   });
 
-  test("turnout buttons above the lamps light up ahead of a turnout and pick the way", async ({
+  test("turnout buttons round GO light up ahead of a turnout and pick the way", async ({
     page,
   }) => {
     test.setTimeout(test.info().timeout * 2);
@@ -382,7 +382,8 @@ test.describe("CP-002 Route and controls", () => {
 
     const turnLeft = page.getByRole("button", { name: /^Zwrotnica w lewo/ });
     const turnRight = page.getByRole("button", { name: /^Zwrotnica w prawo/ });
-    // 70% of a lamp, above the gaps between ← and Jedź, and Jedź and →.
+    // The size of the arrows, 80% of the base lamp; GO is 115%. Every button is the same gap
+    // away from GO's edge, the turnout buttons up to the left and right of it.
     const box = async (name: RegExp | string) => {
       const found = await page.getByRole("button", { name }).boundingBox();
       if (!found) throw new Error(`no box for ${String(name)}`);
@@ -392,21 +393,35 @@ test.describe("CP-002 Route and controls", () => {
       box(/^Zwrotnica w lewo/),
       box(/^Zwrotnica w prawo/),
       box("Kierunek w lewo"),
-      box(/^Jedź —/),
+      box(/^GO —/),
       box("Kierunek w prawo"),
     ]);
-    expect(l.width / back.width).toBeCloseTo(0.7, 1);
-    expect(r.width / forward.width).toBeCloseTo(0.7, 1);
+    expect(Math.abs(l.width - back.width)).toBeLessThan(1);
+    expect(Math.abs(r.width - forward.width)).toBeLessThan(1);
+    expect(toggle.width / back.width).toBeCloseTo(1.15 / 0.8, 1);
     expect(l.y + l.height).toBeLessThan(back.y);
-    expect(Math.abs(l.x + l.width / 2 - (back.x + back.width + toggle.x) / 2)).toBeLessThan(3);
-    expect(Math.abs(r.x + r.width / 2 - (toggle.x + toggle.width + forward.x) / 2)).toBeLessThan(3);
+    expect(l.x + l.width / 2).toBeLessThan(toggle.x + toggle.width / 2);
+    expect(r.x + r.width / 2).toBeGreaterThan(toggle.x + toggle.width / 2);
+    const centre = (b: { x: number; y: number; width: number; height: number }) => ({
+      x: b.x + b.width / 2,
+      y: b.y + b.height / 2,
+    });
+    const gap = (b: { x: number; y: number; width: number; height: number }) =>
+      Math.hypot(centre(b).x - centre(toggle).x, centre(b).y - centre(toggle).y) -
+      (toggle.width + b.width) / 2;
+    const gaps = [l, r, back, forward].map(gap);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(2);
+    expect(Math.min(...gaps)).toBeGreaterThan(0);
 
-    // The train starts near the turnout facing it, so both buttons are lit; straight is set.
+    // The train starts near the turnout facing it, so the buttons are enabled; straight is set,
+    // so the left button glows and the right one stays dark.
     await expect(turnLeft).toBeEnabled();
     await expect(turnLeft).toHaveClass(/is-lit/);
+    await expect(turnRight).not.toHaveClass(/is-lit/);
     await expect(turnLeft).toHaveAttribute("aria-pressed", "true");
     await turnRight.click();
     await expect(turnRight).toHaveAttribute("aria-pressed", "true");
+    await expect(turnRight).toHaveClass(/is-lit/);
     await expect(turnLeft).toHaveAttribute("aria-pressed", "false");
     await right(page).click();
     // The train takes the branch down; once past the turnout the buttons go dark.
@@ -414,6 +429,12 @@ test.describe("CP-002 Route and controls", () => {
       .poll(async () => (await poses(page))[0]?.y ?? 0, { timeout: 30_000 })
       .toBeGreaterThan(6);
     await expect(turnLeft).toBeDisabled();
+    // Dark buttons stay opaque; only the white arrow fades.
+    const fade = await turnLeft.evaluate((button) => [
+      getComputedStyle(button).opacity,
+      getComputedStyle(button.querySelector("svg") ?? button).opacity,
+    ]);
+    expect(fade).toEqual(["1", "0.5"]);
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {

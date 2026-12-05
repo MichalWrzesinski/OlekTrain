@@ -383,10 +383,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
     toggle.setAttribute(
       "aria-label",
       locked
-        ? "Jedź — koniec toru, wróć do trybu Buduj"
+        ? "GO — koniec toru, wróć do trybu Buduj"
         : running
-          ? "Jedź — zatrzymaj pociąg"
-          : "Jedź — uruchom pociąg",
+          ? "GO — zatrzymaj pociąg"
+          : "GO — uruchom pociąg",
     );
     for (const arrow of arrows) {
       const selected = Number(arrow.dataset.direction) === state.choice;
@@ -522,7 +522,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
       const way = upcoming?.[side];
       const chosen = Boolean(upcoming && way === upcoming.setting);
       button.disabled = !upcoming;
-      button.classList.toggle("is-lit", Boolean(upcoming));
+      // Like the arrows: the way that is set glows orange, the other stays dark.
+      button.classList.toggle("is-lit", chosen);
       button.setAttribute("aria-pressed", String(chosen));
       const name = side === "left" ? "w lewo" : "w prawo";
       button.setAttribute(
