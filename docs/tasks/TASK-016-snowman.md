@@ -1,6 +1,6 @@
 # TASK-016 Hare removed, winter snowman
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-014
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-014
 
 ## Goal and scope
 
