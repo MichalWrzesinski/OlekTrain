@@ -291,7 +291,6 @@ button {
 
 .bottom {
   position: absolute;
-  /* Above the turnout controls (z-index 1), so open slot options are never covered. */
   z-index: 2;
   left: max(var(--edge), env(safe-area-inset-left));
   right: max(var(--edge), env(safe-area-inset-right));
@@ -347,13 +346,47 @@ button {
 }
 
 #driving {
+  --lamp-size: clamp(52px, 11vh, 78px);
+  --lamp-gap: clamp(7px, 1.4vmin, 14px);
+  position: relative;
   margin-left: auto;
-  gap: clamp(7px, 1.4vmin, 14px);
+  gap: var(--lamp-gap);
 }
 .lamp.square,
 .lamp.go {
-  width: clamp(52px, 11vh, 78px);
-  height: clamp(52px, 11vh, 78px);
+  width: var(--lamp-size);
+  height: var(--lamp-size);
+}
+/* Turnout buttons: 70% of a lamp, centred over the gaps between ← and Jedź, Jedź and →. */
+.lamp.switch {
+  position: absolute;
+  bottom: calc(100% + var(--lamp-gap));
+  width: calc(var(--lamp-size) * 0.7);
+  height: calc(var(--lamp-size) * 0.7);
+  translate: -50% 0;
+  --lens-top: #4a4f3c;
+  --lens-bottom: #262a1d;
+  --lit-core: #fff6c2;
+  --lit-mid: #ffd64a;
+  --lit-edge: #c48a12;
+  --lamp-glow: #ffe06a88;
+}
+.lamp.switch[data-side="left"] {
+  left: calc(var(--lamp-size) + var(--lamp-gap) / 2);
+}
+.lamp.switch[data-side="right"] {
+  left: calc(var(--lamp-size) * 2 + var(--lamp-gap) * 1.5);
+}
+/* The way the turnout is set now: a white ring round the lit button. */
+.lamp.switch.is-lit[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px #fff3d174,
+    0 0 0 3px #fff,
+    0 3px 0 #322b26,
+    0 6px 10px #16283a75;
+}
+.lamp.switch:disabled {
+  opacity: 0.55;
 }
 .lamp {
   --lens-top: #564226;
@@ -445,52 +478,6 @@ button {
 .lamp:disabled {
   cursor: default;
   opacity: 0.75;
-}
-
-#turnout-controls {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.turnout-control {
-  position: absolute;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: #fff3cc;
-  pointer-events: auto;
-}
-.turnout-control span {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 2px solid #6c4a24;
-  border-radius: 50%;
-  background: linear-gradient(#8b6a36, #573c23);
-  box-shadow:
-    inset 0 0 0 1px #e6c987,
-    0 2px 3px #392a1e80;
-}
-.turnout-control[aria-pressed="true"] span {
-  color: #513211;
-  background: linear-gradient(#fff0ac, #e6a443);
-}
-.turnout-control svg {
-  width: 16px;
-  height: 16px;
-}
-.turnout-control:focus-visible {
-  outline: none;
-}
-.turnout-control:focus-visible span {
-  outline: 2px solid white;
-  outline-offset: 2px;
 }
 
 /* Keyboard access to the board: a transparent button over the highlighted cell. */

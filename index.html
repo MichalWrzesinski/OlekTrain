@@ -201,7 +201,6 @@
             >Strzałki przesuwają pole, Enter stawia lub usuwa element.</span
           >
         </button>
-        <div id="turnout-controls" role="group" aria-label="Zwrotnice na mapie" hidden></div>
         <header class="top">
           <div class="top-left">
             <button
@@ -334,6 +333,33 @@
           <div id="camera" class="bar" role="group" aria-label="Widok" hidden></div>
           <div id="palette" class="bar" role="group" aria-label="Narzędzia budowania"></div>
           <div id="driving" class="bar" role="group" aria-label="Sterowanie jazdą" hidden>
+            <!-- Turnout buttons above the gaps between the lamps; lit when a turnout is ahead. -->
+            <button
+              class="lamp switch"
+              type="button"
+              data-side="left"
+              aria-label="Zwrotnica w lewo"
+              aria-pressed="false"
+              disabled
+            >
+              <span class="lamp-lens"
+                ><svg viewBox="0 0 32 32" aria-hidden="true">
+                  <path d="M4 4h17l-5.4 5.4L28 21.8 21.8 28 9.4 15.6 4 21z" /></svg
+              ></span>
+            </button>
+            <button
+              class="lamp switch"
+              type="button"
+              data-side="right"
+              aria-label="Zwrotnica w prawo"
+              aria-pressed="false"
+              disabled
+            >
+              <span class="lamp-lens"
+                ><svg viewBox="0 0 32 32" aria-hidden="true">
+                  <path d="M28 4H11l5.4 5.4L4 21.8 10.2 28l12.4-12.4L28 21z" /></svg
+              ></span>
+            </button>
             <button
               class="lamp square"
               type="button"

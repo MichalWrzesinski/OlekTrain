@@ -27,7 +27,7 @@ import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
-import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
+import { DriveSession, type ScreenDirection, type UpcomingTurnout } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
 import { CAMERA_ICONS, SEASON_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
@@ -76,7 +76,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const consistBar = element(root, "#consist", HTMLElement);
   const drivingBar = element(root, "#driving", HTMLElement);
   const toggle = element(root, "#toggle", HTMLButtonElement);
-  const turnoutLayer = element(root, "#turnout-controls", HTMLElement);
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   const arrows = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
   const portrait = window.matchMedia("(orientation: portrait)");
@@ -103,7 +102,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
   let ambientTimer = 0;
   /** Seconds of ambient wait that passed while the loop was stopped. */
   let ambientCredit = 0;
-  const turnoutButtons = new Map<number, HTMLButtonElement>();
 
   const announce = (message: string) => {
     status.textContent = message;
@@ -242,7 +240,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.setSeason(state.season);
     new ResizeObserver(() => {
       stage?.resize();
-      positionTurnoutControls();
       placeCursor();
     }).observe(canvas);
     return stage;
@@ -394,6 +391,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       arrow.classList.toggle("is-lit", running && selected);
       arrow.disabled = !state.drive || locked;
     }
+    updateSwitches();
   }
 
   function drawTrain() {
@@ -409,7 +407,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
       if (event.kind === "end-of-track") {
         announce("Koniec toru. Wróć do trybu Buduj, aby ponownie ruszyć.");
       } else {
-        setTurnoutButton(event.uid, event.setting);
         announce("Zwrotnica dopasowała się do kierunku jazdy.");
       }
     }
@@ -450,7 +447,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
       poses[0] ?? null,
       running && !reducedMotion.matches,
     );
-    if (wasEngaged || stage.cameraEngaged) positionTurnoutControls();
     stage.renderNow();
     // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
     // Ambient events keep the scene alive in Jedź (they never start with reduced motion).
@@ -507,118 +503,43 @@ export function createApp(root: Document, random: () => number = Math.random): v
     lastTime = 0;
   }
 
-  function setTurnoutButton(uid: number, setting: TurnoutSetting) {
-    const button = turnoutButtons.get(uid);
-    if (!button) return;
-    const branch = setting === "branch";
-    const item = state.layout.items.find((candidate) => candidate.uid === uid);
-    const where = item ? `pole ${item.x + 1}, ${item.y + 1}` : "";
-    const name = branch ? "odnoga" : "na wprost";
-    button.setAttribute("aria-pressed", String(branch));
-    button.setAttribute("aria-label", `Zwrotnica, ${where} · ${name}`);
-    button.title = `Zwrotnica · ${name}`;
-    const path = branch ? "M4 13h4c3 0 3-8 8-8" : "M4 13h12";
-    button.innerHTML = `<span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>`;
+  // ---- Turnout buttons (above the driving lamps) ----
+  // They light up while a facing turnout is ahead; each sends the train the way its arrow points.
+  const switches = [...root.querySelectorAll<HTMLButtonElement>("#driving [data-side]")];
+  let upcoming: UpcomingTurnout | null = null;
+  let switchesKey = "";
+
+  function updateSwitches() {
+    upcoming = state.mode === "drive" ? (state.drive?.upcomingTurnout() ?? null) : null;
+    const key = upcoming ? `${upcoming.uid}:${upcoming.setting}` : "";
+    if (key === switchesKey) return;
+    switchesKey = key;
+    for (const button of switches) {
+      const side = button.dataset.side === "left" ? "left" : "right";
+      const way = upcoming?.[side];
+      const chosen = Boolean(upcoming && way === upcoming.setting);
+      button.disabled = !upcoming;
+      button.classList.toggle("is-lit", Boolean(upcoming));
+      button.setAttribute("aria-pressed", String(chosen));
+      const name = side === "left" ? "w lewo" : "w prawo";
+      button.setAttribute(
+        "aria-label",
+        upcoming ? `Zwrotnica ${name}${chosen ? " · ustawiona" : ""}` : `Zwrotnica ${name}`,
+      );
+      button.title = `Zwrotnica ${name}`;
+    }
   }
 
-  function showTurnoutControls() {
-    turnoutLayer.replaceChildren();
-    turnoutButtons.clear();
-    const drive = state.drive;
-    turnoutLayer.hidden = state.mode !== "drive" || !drive;
-    if (!drive) return;
-    for (const item of state.layout.items) {
-      if (!item.defId.startsWith("turnout-")) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "turnout-control";
-      button.addEventListener("click", () => {
-        closeSlots();
-        const next = drive.turnoutSetting(item.uid) === "branch" ? "straight" : "branch";
-        drive.setTurnout(item.uid, next);
-        setTurnoutButton(item.uid, next);
-        announce(`Zwrotnica ustawiona: ${next === "branch" ? "odnoga" : "na wprost"}.`);
-      });
-      turnoutLayer.append(button);
-      turnoutButtons.set(item.uid, button);
-      setTurnoutButton(item.uid, drive.turnoutSetting(item.uid));
-    }
-    positionTurnoutControls();
-  }
-
-  function positionTurnoutControls() {
-    if (turnoutLayer.hidden || !stage) return;
-    // Read layout once: style writes below would otherwise force a layout per turnout per frame.
-    const rect = game.getBoundingClientRect();
-    const canvasRect = stage.canvas.getBoundingClientRect();
-    // Keep turnout controls off the game's own buttons (mode, board actions, home, driving lamps),
-    // so a tap near them never toggles a turnout by mistake.
-    const keepOut = [...game.querySelectorAll<HTMLElement>(".top button, #driving, #camera button")]
-      .filter((control) => !control.hidden && !control.closest("[hidden]"))
-      .map((control) => control.getBoundingClientRect())
-      .map((box) => ({
-        left: box.left - rect.left - 24,
-        right: box.right - rect.left + 24,
-        top: box.top - rect.top - 24,
-        bottom: box.bottom - rect.top + 24,
-      }));
-    const free = ([px, py]: [number, number]) =>
-      !keepOut.some((box) => px > box.left && px < box.right && py > box.top && py < box.bottom);
-    const taken: [number, number][] = [];
-    const offsets = [
-      [0, -26],
-      [0, 26],
-      [-28, -20],
-      [28, -20],
-      [-28, 20],
-      [28, 20],
-      [0, -58],
-      [0, 58],
-    ] as const;
-    for (const [uid, button] of turnoutButtons) {
-      const item = state.layout.items.find((candidate) => candidate.uid === uid);
-      if (!item) continue;
-      const projected = stage.toClient(item.x + 1, item.y + 1, 0, canvasRect);
-      // Behind the camera the projection is mirrored: a focused control waits at the bottom edge.
-      const anchor = projected.visible
-        ? projected
-        : { ...projected, x: rect.left + rect.width / 2, y: rect.bottom };
-      // A turnout outside the close-up has no control until the camera brings it into view; a
-      // focused control stays (clamped to the edge) so keyboard focus is never lost.
-      const outside =
-        !projected.visible ||
-        anchor.x < rect.left ||
-        anchor.x > rect.right ||
-        anchor.y < rect.top ||
-        anchor.y > rect.bottom;
-      button.hidden = outside && document.activeElement !== button;
-      if (button.hidden) continue;
-      const placed = offsets.map(([dx, dy]): [number, number] => [
-        Math.max(22, Math.min(rect.width - 22, anchor.x - rect.left + dx)),
-        Math.max(22, Math.min(rect.height - 22, anchor.y - rect.top + dy)),
-      ]);
-      const open = placed.filter(free);
-      // With no free spot the control waits until the camera moves the turnout clear. In the
-      // still overview nothing would move it, so there it shows anyway (as does a focused one).
-      if (open.length === 0 && stage.cameraEngaged && document.activeElement !== button) {
-        button.hidden = true;
-        continue;
-      }
-      const candidates = open.length > 0 ? open : placed;
-      const clearance = ([px, py]: [number, number]) =>
-        taken.reduce(
-          (nearest, [ox, oy]) => Math.min(nearest, Math.hypot(ox - px, oy - py)),
-          Infinity,
-        );
-      const point =
-        candidates.find((candidate) => clearance(candidate) >= 46) ??
-        candidates.reduce((best, candidate) =>
-          clearance(candidate) > clearance(best) ? candidate : best,
-        );
-      taken.push(point);
-      button.style.left = `${point[0]}px`;
-      button.style.top = `${point[1]}px`;
-    }
+  for (const button of switches) {
+    button.addEventListener("click", () => {
+      closeSlots();
+      const drive = state.drive;
+      if (!drive || !upcoming) return;
+      const side = button.dataset.side === "left" ? "left" : "right";
+      drive.setTurnout(upcoming.uid, upcoming[side]);
+      updateSwitches();
+      announce(`Zwrotnica ustawiona ${side === "left" ? "w lewo" : "w prawo"}.`);
+    });
   }
 
   // ---- Modes ----
@@ -641,7 +562,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     drivingBar.hidden = building;
     stage?.setMode(mode);
     if (building) {
-      showTurnoutControls();
+      updateSwitches();
       announce("Tryb Buduj. Wybierz element z palety.");
       return;
     }
@@ -667,7 +588,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       );
       state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, state.season);
     }
-    showTurnoutControls();
+    updateSwitches();
     drawTrain();
     startLoop();
     updateLamps();
@@ -780,10 +701,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     });
   }
   updateCameraSlot();
-  // The open options join the turnout keep-out, so controls move off them while it is open.
-  cameraSlot.opener.addEventListener("click", () => {
-    positionTurnoutControls();
-  });
 
   function setCameraMode(mode: CameraMode) {
     if (mode === state.cameraMode) return;
@@ -793,7 +710,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.setCameraMode(mode);
     const poses = state.drive?.poses() ?? [];
     stage.updateDriveCamera(0, consistCentre(poses), poses[0] ?? null, false);
-    positionTurnoutControls();
     stage.requestRender();
     startLoop();
   }
@@ -860,7 +776,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
       return;
     }
     stage?.resize();
-    positionTurnoutControls();
     if (state.drive) startLoop();
   };
   document.addEventListener("visibilitychange", resume);

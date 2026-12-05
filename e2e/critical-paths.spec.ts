@@ -364,15 +364,56 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toBeHidden();
   });
 
-  test("turnout controls in the top-left corner stay available in the overview", async ({
+  test("turnout buttons above the lamps light up ahead of a turnout and pick the way", async ({
     page,
   }) => {
+    test.setTimeout(test.info().timeout * 2);
     await startGame(page);
-    await page.getByRole("button", { name: "Wyczyść" }).click();
+    // A line into a turnout entered from its common end; the branch curves down (the driver's
+    // right when heading right) and ends open, so the main line is the route the train starts on.
+    await buildLine(page, [0, 2]);
     await choose(page, "Zwrotnice", "Zwrotnica pozioma, od lewej, odnoga w dół");
-    await clickCell(page, 0, 0);
+    await clickCell(page, 4, 4);
+    await choose(page, "Tory proste", "Tor poziomy");
+    await clickCell(page, 6, 4);
     await drive(page).click();
-    await expect(page.getByRole("button", { name: /^Zwrotnica, pole 1, 1/ })).toBeVisible();
+    // No icons next to turnouts any more.
+    await expect(page.getByRole("group", { name: "Zwrotnice na mapie" })).toHaveCount(0);
+
+    const turnLeft = page.getByRole("button", { name: /^Zwrotnica w lewo/ });
+    const turnRight = page.getByRole("button", { name: /^Zwrotnica w prawo/ });
+    // 70% of a lamp, above the gaps between ← and Jedź, and Jedź and →.
+    const box = async (name: RegExp | string) => {
+      const found = await page.getByRole("button", { name }).boundingBox();
+      if (!found) throw new Error(`no box for ${String(name)}`);
+      return found;
+    };
+    const [l, r, back, toggle, forward] = await Promise.all([
+      box(/^Zwrotnica w lewo/),
+      box(/^Zwrotnica w prawo/),
+      box("Kierunek w lewo"),
+      box(/^Jedź —/),
+      box("Kierunek w prawo"),
+    ]);
+    expect(l.width / back.width).toBeCloseTo(0.7, 1);
+    expect(r.width / forward.width).toBeCloseTo(0.7, 1);
+    expect(l.y + l.height).toBeLessThan(back.y);
+    expect(Math.abs(l.x + l.width / 2 - (back.x + back.width + toggle.x) / 2)).toBeLessThan(3);
+    expect(Math.abs(r.x + r.width / 2 - (toggle.x + toggle.width + forward.x) / 2)).toBeLessThan(3);
+
+    // The train starts near the turnout facing it, so both buttons are lit; straight is set.
+    await expect(turnLeft).toBeEnabled();
+    await expect(turnLeft).toHaveClass(/is-lit/);
+    await expect(turnLeft).toHaveAttribute("aria-pressed", "true");
+    await turnRight.click();
+    await expect(turnRight).toHaveAttribute("aria-pressed", "true");
+    await expect(turnLeft).toHaveAttribute("aria-pressed", "false");
+    await right(page).click();
+    // The train takes the branch down; once past the turnout the buttons go dark.
+    await expect
+      .poll(async () => (await poses(page))[0]?.y ?? 0, { timeout: 30_000 })
+      .toBeGreaterThan(6);
+    await expect(turnLeft).toBeDisabled();
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {

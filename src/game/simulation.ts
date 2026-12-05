@@ -22,6 +22,23 @@ export type ScreenDirection = -1 | 1;
 
 export type TurnoutSetting = "straight" | "branch";
 
+/** How far ahead (board units) a facing turnout lights the turnout buttons. */
+export const TURNOUT_LOOKAHEAD = 3.5;
+
+/**
+ * The next turnout ahead of the locomotive that the train will enter from its common port, so
+ * the player can choose the way. `left` and `right` are the settings that lead to the driver's
+ * left and right (the other way trails in and is never offered).
+ */
+export interface UpcomingTurnout {
+  readonly uid: number;
+  /** Distance from the locomotive centre to the turnout's common port. */
+  readonly distance: number;
+  readonly left: TurnoutSetting;
+  readonly right: TurnoutSetting;
+  readonly setting: TurnoutSetting;
+}
+
 interface Span {
   readonly entry: Port;
   readonly exit: Port;
@@ -107,6 +124,42 @@ export class DriveSession {
 
   turnoutSetting(uid: number): TurnoutSetting {
     return this.turnouts.get(uid) ?? "straight";
+  }
+
+  /**
+   * The facing turnout ahead within `lookahead`, in the current direction of travel (also at
+   * rest), or null. Pieces already under the train are never offered: their way is set.
+   */
+  upcomingTurnout(lookahead = TURNOUT_LOOKAHEAD): UpcomingTurnout | null {
+    if (this.locked) return null;
+    const forward = this.direction > 0;
+    const boundary = forward ? this.trail.at(-1) : this.trail[0];
+    if (!boundary) return null;
+    let distance = forward ? boundary.end - this.position : this.position - boundary.start;
+    let port = forward ? boundary.exit : boundary.entry;
+    // Bounded walk: a closed loop with no facing turnout must not spin forever.
+    for (let step = 0; step < 64 && distance <= lookahead; step++) {
+      const entry = this.network.neighbour(port);
+      if (!entry) return null;
+      if (entry.name === "common") {
+        const uid = entry.track.item.uid;
+        // Board y grows down, so a positive cross product turns to the driver's right.
+        const heading = traversal(entry.track, "common", "straight").sample(0);
+        const away = traversal(entry.track, "common", "branch").sample(1);
+        const branchRight = heading.tx * away.ty - heading.ty * away.tx > 0;
+        return {
+          uid,
+          distance,
+          left: branchRight ? "straight" : "branch",
+          right: branchRight ? "branch" : "straight",
+          setting: this.turnoutSetting(uid),
+        };
+      }
+      const exit = this.network.portOf(entry.track, exitName(entry, this.turnouts));
+      distance += traversal(entry.track, entry.name, exit.name).length;
+      port = exit;
+    }
+    return null;
   }
 
   /** Arrow lamp: selects the screen direction; starts at rest, reverses while moving. */
