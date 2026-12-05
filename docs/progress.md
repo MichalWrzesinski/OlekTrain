@@ -40,6 +40,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4ae. A shorter, stouter snowman                                                    | TASK-032 | Done                                                                      |
 | 4af. One icon style across the interface                                           | TASK-033 | Done                                                                      |
 | 4ag. An open slot's button looks like hover                                        | TASK-034 | Done                                                                      |
-| 4ah. Horn button in Jedź                                                           | TASK-035 | In review                                                                 |
+| 4ah. Horn button in Jedź                                                           | TASK-035 | Done                                                                      |
 | 4ai. Locomotive symbols on the direction lamps                                     | TASK-036 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |

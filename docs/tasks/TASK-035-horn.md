@@ -1,6 +1,6 @@
 # TASK-035 Horn button in Jedź
 
-Status: IN REVIEW · Priority: low · Iteration: 3 · Depends on: TASK-034
+Status: DONE · Priority: low · Iteration: 3 · Depends on: TASK-034
 
 ## Goal and scope
 
