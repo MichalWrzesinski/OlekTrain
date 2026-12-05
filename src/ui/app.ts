@@ -22,7 +22,7 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
-import { AmbientDirector, butterflyCell, chooseSeason, hareCell } from "../game/ambient";
+import { AmbientDirector, butterflyCell, hareCell, type Season } from "../game/ambient";
 import { chooseFigureCell, type Cell } from "../game/figure";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
@@ -30,7 +30,7 @@ import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
-import { CAMERA_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
+import { CAMERA_ICONS, SEASON_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
 import { loadLayout, saveLayout } from "../platform/saved-layout";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
@@ -40,6 +40,8 @@ interface AppState {
   mode: ViewMode;
   lastMap: number | null;
   cameraMode: CameraMode;
+  /** Chosen in Buduj and shown in both modes; not stored between runs. */
+  season: Season;
   /** Where the girl stands in the current Jedź session. */
   figure: Cell | null;
   /** Ambient events in Jedź; null in Buduj or with reduced motion. */
@@ -87,6 +89,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     mode: "build",
     lastMap: null,
     cameraMode: "follow",
+    season: "summer",
     figure: null,
     ambient: null,
     selected: null,
@@ -105,6 +108,38 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const announce = (message: string) => {
     status.textContent = message;
   };
+
+  // ---- Season selector (lower left in Buduj, before the locomotive) ----
+  const seasonChoices = [
+    { season: "summer", label: "Lato" },
+    { season: "winter", label: "Zima" },
+  ] as const satisfies readonly { season: Season; label: string }[];
+  const seasonSlot = createSlot(
+    consistBar,
+    "seasons",
+    "Pora roku",
+    "",
+    seasonChoices.map(({ season, label }) => ({ label, picture: SEASON_ICONS[season] })),
+    (choice) => {
+      const picked = seasonChoices[choice];
+      if (!picked) return;
+      state.season = picked.season;
+      stage?.setSeason(picked.season);
+      updateSeasonSlot();
+      announce(`Pora roku · ${picked.label}`);
+    },
+  );
+  function updateSeasonSlot() {
+    const current = seasonChoices.findIndex(({ season }) => season === state.season);
+    const name = seasonChoices[current]?.label ?? "";
+    seasonSlot.opener.innerHTML = SEASON_ICONS[state.season];
+    seasonSlot.opener.setAttribute("aria-label", `Pora roku · ${name}`);
+    seasonSlot.opener.title = `Pora roku · ${name}`;
+    seasonSlot.buttons.forEach((button, i) => {
+      button.setAttribute("aria-pressed", String(i === current));
+    });
+  }
+  updateSeasonSlot();
 
   // ---- Consist selectors (lower left) ----
   const consistSlots: Slot[] = [];
@@ -204,6 +239,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       return null;
     }
     stage = new Stage(canvas);
+    stage.setSeason(state.season);
     new ResizeObserver(() => {
       stage?.resize();
       positionTurnoutControls();
@@ -630,11 +666,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
       });
       // A new spot for the girl on every entry into Jedź.
       state.figure = chooseFigureCell(state.layout, random, state.figure);
-      // Summer or winter at random on every entry, then the random events of the day.
-      const season = chooseSeason(random);
-      stage.setSeason(season);
+      // The season chosen in Buduj decides the random events of the day.
       stage.setFigure(state.figure);
-      state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, season);
+      state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, state.season);
     }
     showTurnoutControls();
     drawTrain();
@@ -666,14 +700,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
       message = "Gotowa trasa. Zmień ją albo wybierz Jedź.";
     }
     state.consist = DEFAULT_CONSIST;
+    // A new game starts in summer, like the consist starts at its default.
+    state.season = "summer";
     state.choice = 1;
     state.selected = null;
     state.cursor = { x: 0, y: 0 };
+    updateSeasonSlot();
     updateConsistSlots();
     updatePaletteState();
     home.hidden = true;
     game.hidden = false;
     if (!ensureStage()) return;
+    stage?.setSeason(state.season);
     stage?.resize();
     refreshLayout();
     setMode("build");

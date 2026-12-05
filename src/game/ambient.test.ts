@@ -4,7 +4,6 @@ import {
   AMBIENT_TIMING,
   AmbientDirector,
   butterflyCell,
-  chooseSeason,
   HARE_CLEARANCE,
   hareCell,
   type AmbientKind,
@@ -53,15 +52,6 @@ describe("ambient events", () => {
     const events = run(new AmbientDirector(seededRandom(3), "winter"), 1200);
     expect(events.length).toBeGreaterThan(20);
     expect(events.some((e) => e.kind === "butterflies")).toBe(false);
-  });
-
-  it("chooses summer and winter about equally", () => {
-    const random = seededRandom(4);
-    const winters = Array.from({ length: 1000 }, () => chooseSeason(random)).filter(
-      (season) => season === "winter",
-    ).length;
-    expect(winters).toBeGreaterThan(400);
-    expect(winters).toBeLessThan(600);
   });
 
   it("puts the hare on a free cell next to a track, away from the girl", () => {

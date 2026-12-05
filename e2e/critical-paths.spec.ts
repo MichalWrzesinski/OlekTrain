@@ -129,21 +129,37 @@ test.describe("CP-001 Start, edit and drive", () => {
     expect((await items(page)).length).toBeGreaterThan(20);
   });
 
-  test("Jedź is summer or winter, Buduj is summer, and random events appear", async ({ page }) => {
-    // Up to 12 mode switches plus the wait for the first event on software WebGL.
+  test("the season chosen in Buduj shows in both modes, and random events appear", async ({
+    page,
+  }) => {
+    // Mode switches plus the wait for the first event on software WebGL.
     // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
     test.setTimeout(test.info().timeout * 2);
     await startGame(page);
     const season = () => page.evaluate(() => window.__olektrain.season());
-    const seen = new Set<string>();
-    for (let entry = 0; entry < 6 && seen.size < 2; entry++) {
+    // The season slot comes first in the lower-left bar, before the locomotive.
+    const bar = page.getByRole("group", { name: "Pora roku i skład pociągu" });
+    await expect(bar.getByRole("button").first()).toHaveAccessibleName("Pora roku · Lato");
+    expect(await season()).toBe("summer");
+    await choose(page, "Pora roku", "Zima");
+    await expect(page.getByRole("button", { name: /^Pora roku/ })).toHaveAccessibleName(
+      "Pora roku · Zima",
+    );
+    expect(await season()).toBe("winter");
+    // The choice holds across Jedź and back, every time.
+    for (let entry = 0; entry < 2; entry++) {
       await drive(page).click();
-      const now = await season();
-      expect(["summer", "winter"]).toContain(now);
-      seen.add(now);
+      expect(await season()).toBe("winter");
       await page.getByRole("button", { name: "Buduj", exact: true }).click();
-      expect(await season()).toBe("summer");
+      expect(await season()).toBe("winter");
     }
+    // Home and Start begin a new game in summer, like the consist.
+    await page.getByRole("button", { name: "Menu główne" }).click();
+    await page.getByRole("button", { name: "Start" }).click();
+    expect(await season()).toBe("summer");
+    await expect(page.getByRole("button", { name: /^Pora roku/ })).toHaveAccessibleName(
+      "Pora roku · Lato",
+    );
     // The first event comes within a few seconds of entering Jedź.
     await drive(page).click();
     await expect

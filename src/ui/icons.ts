@@ -129,3 +129,13 @@ export const CAMERA_ICONS = {
     `<circle cx="20" cy="20" r="14" fill="none" stroke="#2c2d33" stroke-width="5"/><circle cx="20" cy="20" r="14" fill="none" stroke="#6b6f7c" stroke-width="1.4"/><path d="M6.5 20H16m8 0h9.5M20 24v9.5" stroke="#2c2d33" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="#3d3f48" stroke="#2c2d33" stroke-width="1.5"/><circle cx="20" cy="20" r="1.9" fill="#d93623"/>`,
   ),
 } as const;
+
+/** Seasons in Buduj: a sun (Lato) and a snowflake (Zima). */
+export const SEASON_ICONS = {
+  summer: icon(
+    `<g stroke="#e58a12" stroke-width="2.6" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5 32 32M8 32l3.5-3.5M28.5 11.5 32 8"/></g><circle cx="20" cy="20" r="8.5" fill="#ffd23f" stroke="#e58a12" stroke-width="2"/><path d="M16 18.5c1-2 3-3 5-3" fill="none" stroke="#fff4b8" stroke-width="1.6" stroke-linecap="round"/>`,
+  ),
+  winter: icon(
+    `<g stroke="#2676c4" stroke-width="2.8" stroke-linecap="round"><path d="M20 4v32M6.1 12l27.8 16M6.1 28l27.8-16"/><path d="M15.5 6.5 20 10l4.5-3.5M15.5 33.5 20 30l4.5 3.5M6.5 18l4.2-2.2-.6-5M33.5 18l-4.2-2.2.6-5M6.5 22l4.2 2.2-.6 5M33.5 22l-4.2 2.2.6 5" fill="none"/></g><circle cx="20" cy="20" r="2.6" fill="#c6efff" stroke="#2676c4" stroke-width="1.4"/>`,
+  ),
+} as const;
