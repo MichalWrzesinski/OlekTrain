@@ -33,7 +33,8 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
   - `AmbientDirector` (pure) decides when each event starts and which one, and `hareCell`/`butterflyCell` choose where.
   - `AmbientView` builds each event from primitives, animates it and disposes of it when it ends.
   - The events run on real elapsed time capped at 0.5 s per frame, not the train's 0.1 s cap, so they keep their pace on slow devices.
-  - While events are enabled, the Jedź loop keeps rendering.
+  - The Jedź loop renders only while an event is showing (or the train, camera or smoke needs it). Between events it stops and a timer restarts it when the next one is due, so a still scene costs no frames.
+  - The hare sits next to the line at least 2.5 units from the locomotive; with no such cell another event comes instead. Butterflies without a broadleaf tree avoid the girl's cell. Turning reduced motion on mid-session stops events at once.
 - **Seasons**: `Stage.setSeason` recolours the shared meadow and foliage materials (`setIslandWinter`, `setSceneryWinter`) and switches the girl's winter outfit on or off. No geometry is rebuilt.
 - **Girl figure** (`src/render/girl.ts`, placement `src/game/figure.ts`): built from Three.js primitives (no texture or model file), modelled 0.62 units tall and drawn at 0.84× (`GIRL_SCALE`); she waves while the Jedź loop runs and turns each frame to face the locomotive (`Stage.faceFigureTowards`, yaw = atan2(dx, dz) since the model faces +Z). Long hair is an open, rippled half-cylinder (double-sided material) plus tube locks; the dress print is merged into one mesh per colour.
 - **Icon controls** (`index.html`, `src/ui/icons.ts`): the top-left row and the Jedź camera slot use square wood buttons with inline SVG; the camera selector reuses `createSlot` (`src/ui/slots.ts`) like the consist slots, and turnout controls keep clear of `.top button, #driving, #camera button`.

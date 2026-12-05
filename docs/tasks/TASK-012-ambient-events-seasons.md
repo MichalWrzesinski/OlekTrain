@@ -36,13 +36,24 @@ Every entry into Jedź is also summer or winter at random: green or white grass 
   - first-event and gap timing; no repeats;
   - every event kind appears in summer, and no butterflies in winter;
   - season balance;
-  - hare and butterfly cells.
-- E2E `e2e/critical-paths.spec.ts`: the season in Jedź is summer or winter and Buduj is summer; an event appears; leaving Jedź clears it.
+  - hare and butterfly cells, including the hare's clearance from the locomotive;
+  - a skipped event is replaced at once.
+- E2E `e2e/critical-paths.spec.ts`:
+  - the season in Jedź is summer or winter, and Buduj is summer;
+  - an event appears, and leaving Jedź clears it;
+  - with the smokeless electric locomotive at rest, events still come.
 - Manual check in Chromium at 1280 × 720 of every event and of winter, using a temporary trigger (not committed), plus the winter girl from the front, side and back.
 
 ## Report
 
-- Met locally on 2026-12-05 (macOS, Chromium): 74 unit tests, 38 E2E (two full runs in a row).
+- Met locally on 2026-12-05 (macOS, Chromium): 76 unit tests, 40 E2E.
+- Changes after the independent review:
+  - Between events the Jedź loop stops, and a timer restarts it when the next event is due. Before, it rendered non-stop for the whole session.
+  - With the electric locomotive, the first version of the timer never woke the events. The wait that passed is now credited on restart, and an E2E test covers this.
+  - The hare keeps 2.5 units from the locomotive, and another event comes when it has no cell.
+  - Butterflies avoid the girl's cell.
+  - Turning on reduced motion mid-session stops events.
+  - The balloon grows in and shrinks out.
 - The hidden Browser pane throttles animation frames, so events were stepped by hand for the screenshots.
 - Event timers use real time capped at 0.5 s per frame (the train keeps 0.1 s). With the tighter cap, events lagged several-fold under software WebGL.
 - The reduced-motion E2E also times out on `main` when four workers share the CPU. It now gets 60 s, like the first-person test.
