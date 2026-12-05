@@ -3,10 +3,10 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 /**
  * A little girl figure in the toy style of the title-screen boy (docs/design/prototype assets):
- * a big round head, rosy cheeks, round eyes and chunky limbs. Fair hair pulled back into a bun
- * with loose wisps, a black T-shirt with green and gold sequins, denim leggings and white
- * trainers. Built from primitives, about 0.62 board units tall, facing +Z (the viewer), and
- * waving with one hand.
+ * a big round head, rosy cheeks, round eyes and chunky limbs. Long, loose, wavy fair hair parted
+ * in the middle, a cream dress with small pink, orange and green flowers, puffed short sleeves and
+ * a flared skirt, bare legs and pink shoes. Built from primitives, about 0.62 board units tall,
+ * facing +Z, and waving with one hand.
  */
 
 const toy = (color: number, roughness = 0.72) =>
@@ -21,22 +21,27 @@ const MATERIALS = {
     opacity: 0.55,
     depthWrite: false,
   }),
-  hair: toy(0xe5bd73, 0.65),
+  // The long hair is open shells, seen from both sides.
+  hair: new THREE.MeshStandardMaterial({
+    color: 0xe5bd73,
+    roughness: 0.65,
+    side: THREE.DoubleSide,
+  }),
   hairLight: toy(0xf2d596, 0.6),
-  shirt: toy(0x1d1d22, 0.8),
-  denim: toy(0x5d86c4, 0.75),
-  trainer: toy(0xf7f4ee, 0.6),
-  sole: toy(0xf08fb0, 0.6),
+  dress: toy(0xf6ecd8, 0.8),
+  shoe: toy(0xe98aa8, 0.5),
   eyeWhite: toy(0xffffff, 0.35),
   iris: toy(0x5f86a8, 0.3),
   pupil: toy(0x1c2530, 0.3),
   brow: toy(0xb98a4c),
   mouth: toy(0x9b2f36, 0.6),
   teeth: toy(0xfffdf6, 0.4),
-  sequins: [0x2f9e5a, 0x6cc46a, 0xd9b54a, 0xc08a3e, 0x3c7d8f].map(
-    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.6 }),
-  ),
+  flowers: [0xec7fa6, 0xf09a45, 0x5fae74].map((color) => toy(color, 0.6)),
+  flowerHeart: toy(0xf4d35e, 0.6),
 } as const;
+
+/** Display scale of the model (TASK-009: 40% smaller than the first 1.4). */
+export const GIRL_SCALE = 0.84;
 
 const HEAD = { y: 0.47, radius: 0.13 } as const;
 
@@ -60,56 +65,92 @@ function onHead(object: THREE.Object3D, lat: number, lon: number, lift = 0): THR
 function legs(): THREE.Group {
   const group = new THREE.Group();
   for (const side of [-1, 1]) {
-    const leg = mesh(new THREE.CylinderGeometry(0.03, 0.028, 0.15, 12), MATERIALS.denim);
-    leg.position.set(side * 0.042, 0.115, 0);
-    const trainer = mesh(new THREE.SphereGeometry(0.045, 16, 10), MATERIALS.trainer);
-    trainer.scale.set(0.85, 0.55, 1.35);
-    trainer.position.set(side * 0.044, 0.03, 0.018);
-    const sole = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 16), MATERIALS.sole);
-    sole.scale.set(0.95, 1, 1.5);
-    sole.position.set(side * 0.044, 0.008, 0.018);
-    group.add(leg, trainer, sole);
+    const leg = mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.13, 12), MATERIALS.skin);
+    leg.position.set(side * 0.04, 0.095, 0);
+    // Rounded Mary Jane shoes.
+    const shoe = mesh(new THREE.SphereGeometry(0.038, 16, 10), MATERIALS.shoe);
+    shoe.scale.set(0.9, 0.6, 1.35);
+    shoe.position.set(side * 0.042, 0.022, 0.014);
+    group.add(leg, shoe);
   }
   return group;
 }
 
-function torso(): THREE.Group {
-  const group = new THREE.Group();
-  // Loose T-shirt: wider at the hem, worn long over the hips.
-  const shirt = mesh(new THREE.CylinderGeometry(0.078, 0.1, 0.19, 20), MATERIALS.shirt);
-  shirt.position.y = 0.275;
-  const shoulders = mesh(new THREE.SphereGeometry(0.08, 20, 12), MATERIALS.shirt);
-  shoulders.scale.set(1.08, 0.45, 0.9);
-  shoulders.position.y = 0.365;
-  group.add(shirt, shoulders);
+/** Bodice from the waist (0.28) to the shoulders, and a flared skirt down to the knees (0.14). */
+const BODICE = { bottom: 0.28, top: 0.37, waist: 0.074, chest: 0.07 } as const;
+const SKIRT = { bottom: 0.14, top: 0.29, hem: 0.15, waist: 0.074 } as const;
 
-  // Sequin lettering on the chest, suggested by a band of small glittering scales.
-  // Shirt radius at height y (the cone widens from 0.078 at the top to 0.1 at the hem).
-  const shirtRadius = (y: number) => 0.078 + ((0.37 - y) / 0.19) * 0.022;
-  const sequin = new THREE.CircleGeometry(0.011, 8);
-  // One merged mesh per colour keeps the 30 sequins to five draw calls.
+/** Small five-petal flowers printed on the dress: one merged mesh per colour. */
+function flowerPrint(): THREE.Mesh[] {
   const byColour = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const add = (material: THREE.Material, geometry: THREE.BufferGeometry) => {
+    const list = byColour.get(material) ?? [];
+    list.push(geometry);
+    byColour.set(material, list);
+  };
+  const petal = new THREE.CircleGeometry(0.0055, 7);
+  const heart = new THREE.CircleGeometry(0.0035, 6).translate(0, 0, 0.0006);
   const placer = new THREE.Object3D();
-  for (let row = 0; row < 4; row++) {
-    for (let column = 0; column < 9; column++) {
-      const material = MATERIALS.sequins[(row * 3 + column * 2) % MATERIALS.sequins.length];
-      if (!material) continue;
-      // Gaps between the "letters".
-      if (column % 3 === 2 && row % 2 === 1) continue;
-      const angle = (column - 4) * 0.2;
-      const y = 0.325 - row * 0.024;
-      const radius = shirtRadius(y) + 0.002;
-      placer.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
-      placer.rotation.set(-0.11, angle, 0);
-      placer.updateMatrix();
-      const dots = byColour.get(material) ?? [];
-      dots.push(sequin.clone().applyMatrix4(placer.matrix));
-      byColour.set(material, dots);
+  placer.rotation.order = "YXZ";
+  const flower = (angle: number, y: number, radius: number, tilt: number, index: number) => {
+    const material = MATERIALS.flowers[index % MATERIALS.flowers.length];
+    if (!material) return;
+    placer.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
+    placer.rotation.set(tilt, angle, 0);
+    placer.updateMatrix();
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      add(
+        material,
+        petal
+          .clone()
+          .translate(Math.cos(a) * 0.006, Math.sin(a) * 0.006, 0)
+          .applyMatrix4(placer.matrix),
+      );
+    }
+    add(MATERIALS.flowerHeart, heart.clone().applyMatrix4(placer.matrix));
+  };
+  // Skirt: three staggered rows all round, following the flare.
+  const flare = Math.atan((SKIRT.hem - SKIRT.waist) / (SKIRT.top - SKIRT.bottom));
+  for (let row = 0; row < 3; row++) {
+    const y = SKIRT.top - 0.035 - row * 0.042;
+    const t = (SKIRT.top - y) / (SKIRT.top - SKIRT.bottom);
+    const radius = SKIRT.waist + t * (SKIRT.hem - SKIRT.waist) + 0.002;
+    const count = 9 + row * 3;
+    for (let column = 0; column < count; column++) {
+      const angle = ((column + (row % 2) * 0.5) / count) * Math.PI * 2;
+      flower(angle, y, radius, flare, row + column);
     }
   }
-  for (const [material, dots] of byColour) {
-    group.add(mesh(mergeGeometries(dots), material));
+  // Bodice: two rows.
+  for (let row = 0; row < 2; row++) {
+    const y = 0.345 - row * 0.04;
+    for (let column = 0; column < 8; column++) {
+      const angle = ((column + row * 0.5) / 8) * Math.PI * 2;
+      const t = (BODICE.top - y) / (BODICE.top - BODICE.bottom);
+      const radius = BODICE.chest + t * (BODICE.waist - BODICE.chest) + 0.002;
+      flower(angle, y, radius, 0, row * 2 + column);
+    }
   }
+  return [...byColour].map(([material, parts]) => mesh(mergeGeometries(parts), material));
+}
+
+function dress(): THREE.Group {
+  const group = new THREE.Group();
+  const bodice = mesh(
+    new THREE.CylinderGeometry(BODICE.chest, BODICE.waist, BODICE.top - BODICE.bottom, 20),
+    MATERIALS.dress,
+  );
+  bodice.position.y = (BODICE.top + BODICE.bottom) / 2;
+  const shoulders = mesh(new THREE.SphereGeometry(0.075, 20, 12), MATERIALS.dress);
+  shoulders.scale.set(1.1, 0.42, 0.9);
+  shoulders.position.y = 0.365;
+  const skirt = mesh(
+    new THREE.CylinderGeometry(SKIRT.waist, SKIRT.hem, SKIRT.top - SKIRT.bottom, 28),
+    MATERIALS.dress,
+  );
+  skirt.position.y = (SKIRT.top + SKIRT.bottom) / 2;
+  group.add(bodice, shoulders, skirt, ...flowerPrint());
 
   const neck = mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.05, 12), MATERIALS.skin);
   neck.position.y = 0.39;
@@ -120,18 +161,121 @@ function torso(): THREE.Group {
 /** An arm hanging from the shoulder; `raise` swings it outwards (radians). */
 function arm(side: -1 | 1, raise: number): THREE.Group {
   const shoulder = new THREE.Group();
-  shoulder.position.set(side * 0.088, 0.355, 0);
-  const sleeve = mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.07, 12), MATERIALS.shirt);
-  sleeve.position.y = -0.03;
-  const forearm = mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.1, 12), MATERIALS.skin);
-  forearm.position.y = -0.105;
-  const hand = mesh(new THREE.SphereGeometry(0.03, 14, 10), MATERIALS.skin);
-  hand.position.y = -0.165;
-  shoulder.add(sleeve, forearm, hand);
+  shoulder.position.set(side * 0.085, 0.35, 0);
+  // Puffed short sleeve.
+  const sleeve = mesh(new THREE.SphereGeometry(0.04, 16, 12), MATERIALS.dress);
+  sleeve.scale.set(1, 0.85, 1);
+  sleeve.position.y = -0.018;
+  const upper = mesh(new THREE.CylinderGeometry(0.022, 0.021, 0.13, 12), MATERIALS.skin);
+  upper.position.y = -0.09;
+  const hand = mesh(new THREE.SphereGeometry(0.028, 14, 10), MATERIALS.skin);
+  hand.position.y = -0.16;
+  shoulder.add(sleeve, upper, hand);
   shoulder.rotation.z = side * raise;
   // A raised arm also comes forward a little, so the wave shows in front of the head.
   if (raise > 1) shoulder.rotation.x = 0.45;
   return shoulder;
+}
+
+/** A wavy tube of hair through the given points (head-local). */
+function lock(points: [number, number, number][], radius: number, material: THREE.Material) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  return mesh(new THREE.TubeGeometry(curve, 24, radius, 8), material);
+}
+
+/**
+ * Long loose hair, parted in the middle: a cap over the crown that leaves the forehead free, a
+ * wavy curtain falling down the back to below the shoulder blades, and wavy locks framing the face
+ * and falling over the shoulders. Coordinates are relative to the head centre.
+ */
+function hair(): THREE.Group {
+  const group = new THREE.Group();
+  const cap = mesh(
+    new THREE.SphereGeometry(HEAD.radius + 0.01, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    MATERIALS.hair,
+  );
+  cap.rotation.x = -0.45;
+  group.add(cap);
+
+  // Back curtain: an open half-cylinder from the ears round the back, rippled into waves.
+  const length = 0.29;
+  const curtain = new THREE.CylinderGeometry(
+    HEAD.radius + 0.008,
+    HEAD.radius - 0.01,
+    length,
+    28,
+    12,
+    true,
+    Math.PI * 0.5,
+    Math.PI,
+  );
+  const position = curtain.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    const angle = Math.atan2(x, z);
+    const depth = (length / 2 - y) / length; // 0 at the top, 1 at the ends
+    const wave = 1 + 0.07 * depth * Math.sin(angle * 9 + y * 30);
+    // Ragged ends: some strands hang a little longer.
+    const ends = depth > 0.95 ? -0.02 * (0.5 + 0.5 * Math.sin(angle * 7)) : 0;
+    position.setXYZ(i, x * wave, y + ends, z * wave * 0.92);
+  }
+  curtain.computeVertexNormals();
+  const back = mesh(curtain, MATERIALS.hair);
+  back.position.y = -length / 2 + 0.01;
+  group.add(back);
+
+  for (const side of [-1, 1]) {
+    // Sweep from the parting over the temple.
+    group.add(
+      lock(
+        [
+          [side * 0.01, 0.138, 0.035],
+          [side * 0.06, 0.12, 0.08],
+          [side * 0.105, 0.065, 0.08],
+          [side * 0.13, 0.0, 0.05],
+        ],
+        0.016,
+        MATERIALS.hair,
+      ),
+    );
+    // Wavy locks over the shoulders, in front and at the side.
+    for (const [offset, z, radius] of [
+      [0, 0.035, 0.02],
+      [0.02, -0.01, 0.022],
+    ] as const) {
+      const x = side * (0.128 + offset);
+      group.add(
+        lock(
+          [
+            [side * 0.12, 0.03, z],
+            [x, -0.04, z + 0.01],
+            [x + side * 0.018, -0.1, z],
+            [x, -0.16, z + 0.012],
+            [x + side * 0.014, -0.22, z],
+            [x - side * 0.004, -0.27, z + 0.008],
+          ],
+          radius,
+          MATERIALS.hair,
+        ),
+      );
+    }
+    // Highlights in the waves.
+    group.add(
+      lock(
+        [
+          [side * 0.1, 0.07, 0.075],
+          [side * 0.133, 0.0, 0.06],
+          [side * 0.15, -0.08, 0.05],
+          [side * 0.14, -0.15, 0.05],
+        ],
+        0.006,
+        MATERIALS.hairLight,
+      ),
+    );
+  }
+  return group;
 }
 
 function head(): THREE.Group {
@@ -181,45 +325,7 @@ function head(): THREE.Group {
   smile.add(mouth, teeth);
   group.add(onHead(smile, -0.36, 0, 0.003));
 
-  // Hair: a cap over the top and back of the head leaving the forehead free, a bun at the back
-  // and loose wisps around the face.
-  const cap = mesh(
-    new THREE.SphereGeometry(HEAD.radius + 0.012, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    MATERIALS.hair,
-  );
-  cap.rotation.x = -0.55;
-  cap.position.set(0, 0.006, -0.008);
-  const bun = mesh(new THREE.SphereGeometry(0.05, 18, 14), MATERIALS.hair);
-  bun.position.set(0, 0.07, -0.12);
-  const band = mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 18), MATERIALS.hairLight);
-  band.position.set(0, 0.055, -0.1);
-  band.rotation.x = -0.9;
-  group.add(cap, bun, band);
-  const wisp = (points: [number, number, number][]) =>
-    mesh(
-      new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))),
-        16,
-        0.006,
-        6,
-      ),
-      MATERIALS.hairLight,
-    );
-  for (const side of [-1, 1]) {
-    group.add(
-      wisp([
-        [side * 0.1, 0.07, 0.06],
-        [side * 0.128, 0.02, 0.05],
-        [side * 0.135, -0.04, 0.03],
-        [side * 0.12, -0.085, 0.035],
-      ]),
-      wisp([
-        [side * 0.07, 0.11, 0.05],
-        [side * 0.1, 0.12, 0.0],
-        [side * 0.14, 0.08, -0.04],
-      ]),
-    );
-  }
+  group.add(hair());
   return group;
 }
 
@@ -235,11 +341,11 @@ export function createGirl(): GirlFigure {
   const group = new THREE.Group();
   group.name = "girl";
   const waving = arm(1, 2.2);
-  // Modelled at child scale next to the trains (0.62 tall), shown larger so she reads as a
-  // figure from the overview: about as tall as a spruce.
+  // Modelled at child scale next to the trains (0.62 tall) and shown a little smaller, about
+  // half the height of a spruce.
   const body = new THREE.Group();
-  body.add(legs(), torso(), arm(-1, 0.18), waving, head());
-  body.scale.setScalar(1.4);
+  body.add(legs(), dress(), arm(-1, 0.18), waving, head());
+  body.scale.setScalar(GIRL_SCALE);
   group.add(body);
   let time = 0;
   return {

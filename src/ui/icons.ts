@@ -119,3 +119,13 @@ export function vehicleIcon(type: LocomotiveId | WagonId): string {
 }
 
 export const VEHICLE_COLORS = COLORS;
+
+/** Camera modes in Jedź: a folded map with a route (Śledzenie) and a steering wheel (Z lokomotywy). */
+export const CAMERA_ICONS = {
+  follow: icon(
+    `<path d="M5 10l9-3 12 3 9-3v23l-9 3-12-3-9 3z" fill="#efe2b4"/><path d="M14 7l12 3v23l-12-3z" fill="#c4d98f"/><path d="M8 27c4-1 5-8 10-9s7 4 12-2" fill="none" stroke="#2676c4" stroke-width="1.8" stroke-dasharray="2.6 2" stroke-linecap="round"/><path d="M5 10l9-3 12 3 9-3v23l-9 3-12-3-9 3zM14 7v23m12-20v23" fill="none" stroke="#5b381d" stroke-width="1.7" stroke-linejoin="round"/><path d="M29 5.5c-3 0-4.6 2.2-4.6 4.4 0 3.1 4.6 7.4 4.6 7.4s4.6-4.3 4.6-7.4c0-2.2-1.6-4.4-4.6-4.4z" fill="#d93623" stroke="#512812" stroke-width="1.3"/><circle cx="29" cy="10" r="1.6" fill="#fff"/>`,
+  ),
+  cab: icon(
+    `<circle cx="20" cy="20" r="14" fill="none" stroke="#2c2d33" stroke-width="5"/><circle cx="20" cy="20" r="14" fill="none" stroke="#6b6f7c" stroke-width="1.4"/><path d="M6.5 20H16m8 0h9.5M20 24v9.5" stroke="#2c2d33" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="#3d3f48" stroke="#2c2d33" stroke-width="1.5"/><circle cx="20" cy="20" r="1.9" fill="#d93623"/>`,
+  ),
+} as const;

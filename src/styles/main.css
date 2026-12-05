@@ -249,22 +249,16 @@ button {
   pointer-events: auto;
 }
 .top-left {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
+  /* From the left: menu, mode switch, then Losuj and Wyczyść in Buduj. */
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
 }
 .board-actions {
-  display: grid;
-  justify-items: stretch;
-  gap: 5px;
-  /* A clear break under the mode button. */
-  margin-top: clamp(10px, 3vh, 22px);
-}
-.mode,
-.board-action {
-  min-height: 44px;
-  padding: 0 clamp(10px, 2vw, 24px);
-  font-size: clamp(16px, 3.8vh, 22px);
+  display: flex;
+  gap: var(--gap);
+  /* A small break after the mode switch. */
+  margin-left: var(--gap);
 }
 
 .notice {
@@ -298,6 +292,8 @@ button {
 
 .bottom {
   position: absolute;
+  /* Above the turnout controls (z-index 1), so open slot options are never covered. */
+  z-index: 2;
   left: max(var(--edge), env(safe-area-inset-left));
   right: max(var(--edge), env(safe-area-inset-right));
   bottom: max(var(--edge), env(safe-area-inset-bottom));
