@@ -127,7 +127,9 @@ function flowerPrint(): THREE.Mesh[] {
     const y = 0.345 - row * 0.04;
     for (let column = 0; column < 8; column++) {
       const angle = ((column + row * 0.5) / 8) * Math.PI * 2;
-      flower(angle, y, BODICE.waist + 0.003, 0, row * 2 + column);
+      const t = (BODICE.top - y) / (BODICE.top - BODICE.bottom);
+      const radius = BODICE.chest + t * (BODICE.waist - BODICE.chest) + 0.002;
+      flower(angle, y, radius, 0, row * 2 + column);
     }
   }
   return [...byColour].map(([material, parts]) => mesh(mergeGeometries(parts), material));

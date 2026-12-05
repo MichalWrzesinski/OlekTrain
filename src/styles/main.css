@@ -292,6 +292,8 @@ button {
 
 .bottom {
   position: absolute;
+  /* Above the turnout controls (z-index 1), so open slot options are never covered. */
+  z-index: 2;
   left: max(var(--edge), env(safe-area-inset-left));
   right: max(var(--edge), env(safe-area-inset-right));
   bottom: max(var(--edge), env(safe-area-inset-bottom));

@@ -451,6 +451,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       button.type = "button";
       button.className = "turnout-control";
       button.addEventListener("click", () => {
+        closeSlots();
         const next = drive.turnoutSetting(item.uid) === "branch" ? "straight" : "branch";
         drive.setTurnout(item.uid, next);
         setTurnoutButton(item.uid, next);
@@ -674,6 +675,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
     });
   }
   updateCameraSlot();
+  // The open options join the turnout keep-out, so controls move off them while it is open.
+  cameraSlot.opener.addEventListener("click", () => {
+    positionTurnoutControls();
+  });
 
   function setCameraMode(mode: CameraMode) {
     if (mode === state.cameraMode) return;
@@ -706,6 +711,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   for (const arrow of arrows) {
     arrow.addEventListener("click", () => {
+      // Driving controls close an open camera slot, as board actions close palettes in Buduj.
+      closeSlots();
       const drive = state.drive;
       if (!drive || drive.lamps.locked) return;
       state.choice = Number(arrow.dataset.direction) < 0 ? -1 : 1;
@@ -718,6 +725,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     });
   }
   toggle.addEventListener("click", () => {
+    closeSlots();
     const drive = state.drive;
     if (!drive || drive.lamps.locked) return;
     drive.pressGo();
