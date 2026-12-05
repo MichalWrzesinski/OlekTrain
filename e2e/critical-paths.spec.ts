@@ -31,6 +31,28 @@ const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo
 const left = (page: Page) => page.getByRole("button", { name: "Kierunek w lewo" });
 
 test.describe("CP-001 Start, edit and drive", () => {
+  test("the horn sits at the top right in Jedź only and lights up when pressed (TASK-035)", async ({
+    page,
+  }) => {
+    await startGame(page);
+    const horn = page.getByRole("button", { name: "Klakson" });
+    await expect(horn).toBeHidden();
+    await drive(page).click();
+    await expect(horn).toBeVisible();
+    const box = await horn.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box && viewport && box.x > viewport.width / 2 && box.y < viewport.height / 4).toBe(true);
+    // Like the direction arrows: same size, orange symbol at rest.
+    const arrow = await page.getByRole("button", { name: "Kierunek w lewo" }).boundingBox();
+    expect(Math.abs((box?.width ?? 0) - (arrow?.width ?? 0))).toBeLessThan(1);
+    await expect(horn).toHaveCSS("color", "rgb(245, 165, 58)");
+    await horn.click();
+    await expect(horn).toHaveClass(/is-lit/);
+    await expect(horn).not.toHaveClass(/is-lit/);
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    await expect(horn).toBeHidden();
+  });
+
   test("an open slot's button looks like it does under the pointer (TASK-034)", async ({
     page,
   }) => {

@@ -401,8 +401,15 @@ button {
 /* An arrow not chosen shows orange on the dark lens; the chosen one lights up (owner change
    2026-12-05, was white). */
 .lamp.square,
-.lamp.switch {
+.lamp.switch,
+.lamp.horn {
   --symbol: #f5a53a;
+}
+/* The horn at the top right in Jedź, the size of the direction arrows (owner request
+   2026-12-05). It lights up briefly when pressed. */
+#horn {
+  width: calc(clamp(52px, 11vh, 78px) * 0.8);
+  height: calc(clamp(52px, 11vh, 78px) * 0.8);
 }
 .lamp {
   --lens-top: #564226;

@@ -86,6 +86,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const paletteBar = element(root, "#palette", HTMLElement);
   const consistBar = element(root, "#consist", HTMLElement);
   const drivingBar = element(root, "#driving", HTMLElement);
+  const hornButton = element(root, "#horn", HTMLButtonElement);
   const toggle = element(root, "#toggle", HTMLButtonElement);
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   const arrows = [...root.querySelectorAll<HTMLButtonElement>("[data-direction]")];
@@ -547,6 +548,16 @@ export function createApp(root: Document, random: () => number = Math.random): v
     lastTime = 0;
   }
 
+  // ---- Horn (top right in Jedź): lights up briefly; the sound comes in a later iteration ----
+  let hornTimer = 0;
+  hornButton.addEventListener("click", () => {
+    window.clearTimeout(hornTimer);
+    hornButton.classList.add("is-lit");
+    hornTimer = window.setTimeout(() => {
+      hornButton.classList.remove("is-lit");
+    }, 450);
+  });
+
   // ---- Turnout buttons (above the driving lamps) ----
   // They light up while a facing turnout is ahead; each sends the train the way its arrow points.
   const switches = [...root.querySelectorAll<HTMLButtonElement>("#driving [data-side]")];
@@ -605,6 +616,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     paletteBar.hidden = !building;
     consistBar.hidden = !building;
     drivingBar.hidden = building;
+    hornButton.hidden = building;
     stage?.setMode(mode);
     if (building) {
       updateSwitches();
