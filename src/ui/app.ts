@@ -22,6 +22,7 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
+import { chooseFigureCell, type Cell } from "../game/figure";
 import { PRESETS, RANDOM_MAPS, chooseMap, choosePreset } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
@@ -38,6 +39,8 @@ interface AppState {
   lastPreset: number | null;
   lastMap: number | null;
   cameraMode: CameraMode;
+  /** Where the girl stands in the current Jedź session. */
+  figure: Cell | null;
   selected: string | null;
   cursor: { x: number; y: number };
   choice: ScreenDirection;
@@ -83,6 +86,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     lastPreset: null,
     lastMap: null,
     cameraMode: "follow",
+    figure: null,
     selected: null,
     cursor: { x: 0, y: 0 },
     choice: 1,
@@ -379,6 +383,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.drive.advance(seconds);
     drawTrain();
     stage.train.animateSmoke(seconds, state.drive.lamps.running);
+    stage.animateFigure(seconds);
     handleEvents();
     updateLamps();
     const running = state.drive.lamps.running;
@@ -398,7 +403,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.renderNow();
     // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
     if (running || zooming || stage.train.smokes) frame = requestAnimationFrame(tick);
-    else lastTime = 0;
+    else {
+      lastTime = 0;
+      // The loop stops: the girl holds her greeting pose instead of freezing mid-wave.
+      stage.restFigure();
+      stage.requestRender();
+    }
   }
 
   function startLoop() {
@@ -561,6 +571,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
         },
         choice: state.choice,
       });
+      // A new spot for the girl on every entry into Jedź.
+      state.figure = chooseFigureCell(state.layout, random, state.figure);
+      stage.setFigure(state.figure);
     }
     showTurnoutControls();
     drawTrain();
@@ -741,6 +754,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
         poses: () => state.drive?.poses() ?? [],
         items: () => state.layout.items.map((item) => ({ ...item })),
         cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
+        figure: () => (stage?.figureVisible ? state.figure : null),
+        free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
       }),
     });

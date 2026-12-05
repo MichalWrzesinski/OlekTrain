@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
 import { FollowCamera, type BoardPoint } from "./follow-camera";
+import { createGirl } from "./girl";
 import { createIsland } from "./island";
 import { createSceneryMeshes } from "./scenery";
 import { createTrackMeshes } from "./tracks";
@@ -47,6 +48,7 @@ export class Stage {
   private tracks: THREE.Group | null = null;
   private scenery: THREE.Group | null = null;
   readonly train = new TrainView();
+  private readonly girl = createGirl();
   private readonly highlight = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
@@ -85,6 +87,8 @@ export class Stage {
     this.scene.add(this.highlight);
     this.train.hide();
     this.scene.add(this.train.group);
+    this.girl.group.visible = false;
+    this.scene.add(this.girl.group);
 
     const { position, pitchDeg, fov } = COMPOSITION.drive;
     this.driveCamera.fov = fov;
@@ -115,11 +119,35 @@ export class Stage {
     this.mode = mode;
     this.grid.visible = mode === "build";
     this.highlight.visible = false;
-    if (mode === "build") this.train.hide();
+    if (mode === "build") {
+      this.train.hide();
+      this.girl.group.visible = false;
+    }
     this.follow.reset();
     this.cab.reset();
     this.placeDriveCamera();
     this.requestRender();
+  }
+
+  /** The girl stands on `cell` in Jedź; null hides her (board full). */
+  setFigure(cell: { x: number; y: number } | null): void {
+    this.girl.group.visible = cell !== null && this.mode === "drive";
+    this.girl.rest();
+    if (cell) this.girl.group.position.set(cell.x + 0.5, 0, cell.y + 0.5);
+    this.requestRender();
+  }
+
+  animateFigure(seconds: number): void {
+    if (this.girl.group.visible) this.girl.animate(seconds);
+  }
+
+  /** Greeting pose for when the Jedź loop stops (no mid-wave freeze). */
+  restFigure(): void {
+    this.girl.rest();
+  }
+
+  get figureVisible(): boolean {
+    return this.girl.group.visible;
   }
 
   setCameraMode(mode: CameraMode): void {

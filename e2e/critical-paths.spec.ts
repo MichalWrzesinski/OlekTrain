@@ -99,6 +99,24 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect(go(page)).toHaveClass(/is-lit/);
   });
 
+  test("the girl stands on a different free cell on every entry into Jedź", async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Losuj" }).click();
+    const figure = () => page.evaluate(() => window.__olektrain.figure());
+    let previous: { x: number; y: number } | null = null;
+    for (let entry = 0; entry < 3; entry++) {
+      await drive(page).click();
+      const cell = await figure();
+      expect(cell).not.toBeNull();
+      if (!cell) return;
+      expect(await page.evaluate(({ x, y }) => window.__olektrain.free(x, y), cell)).toBe(true);
+      expect(cell).not.toEqual(previous);
+      previous = cell;
+      await page.getByRole("button", { name: "Buduj", exact: true }).click();
+      expect(await figure()).toBeNull();
+    }
+  });
+
   test("places items with the keyboard board cursor", async ({ page }) => {
     await startGame(page);
     await page.getByRole("button", { name: "Wyczyść" }).click();
