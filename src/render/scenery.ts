@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Layout } from "../game/board";
 import { definition } from "../game/catalogue";
 import { stationEdges, type PlatformEdge } from "../game/platforms";
@@ -221,26 +222,129 @@ function station(edges: ReadonlySet<PlatformEdge>, vertical: boolean): THREE.Gro
   return group;
 }
 
+type SceneryTemplate = "pine" | "leaf" | "house" | "station-h" | "station-v";
+
+/** All meshes of a template that share one material, merged in the template's frame. */
+interface Part {
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.Material;
+  /** Safety lines show only on platform edges with an adjoining track. */
+  readonly edge: PlatformEdge | null;
+}
+
+/**
+ * Each kind of scenery is built once from primitives and flattened into its parts. The parts'
+ * geometries are shared by every board for the app's lifetime, so they are never disposed.
+ */
+const templates = new Map<SceneryTemplate, readonly Part[]>();
+
+function build(kind: SceneryTemplate): THREE.Group {
+  switch (kind) {
+    case "pine":
+      return pine();
+    case "leaf":
+      return leaf();
+    case "house":
+      return house();
+    case "station-h":
+      return station(new Set(["north", "south"]), false);
+    case "station-v":
+      return station(new Set(["west", "east"]), true);
+  }
+}
+
+/**
+ * The template's meshes merged per material (and per platform edge, so safety lines stay
+ * optional), each baked into the template's frame.
+ */
+function partsOf(kind: SceneryTemplate): readonly Part[] {
+  let parts = templates.get(kind);
+  if (!parts) {
+    const root = build(kind);
+    root.updateMatrixWorld(true);
+    const pieces: {
+      material: THREE.Material;
+      edge: PlatformEdge | null;
+      geometries: THREE.BufferGeometry[];
+    }[] = [];
+    root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const edge = (/^platform-edge-(\w+)$/.exec(object.name)?.[1] ?? null) as PlatformEdge | null;
+      const material = object.material as THREE.Material;
+      const source = object.geometry as THREE.BufferGeometry;
+      const geometry = (source.index ? source.toNonIndexed() : source.clone()).applyMatrix4(
+        object.matrixWorld,
+      );
+      source.dispose();
+      for (const name of Object.keys(geometry.attributes)) {
+        if (name !== "position" && name !== "normal") geometry.deleteAttribute(name);
+      }
+      let piece = pieces.find((other) => other.material === material && other.edge === edge);
+      if (!piece) {
+        piece = { material, edge, geometries: [] };
+        pieces.push(piece);
+      }
+      piece.geometries.push(geometry);
+    });
+    parts = pieces.map(({ material, edge, geometries }) => {
+      const geometry = mergeGeometries(geometries);
+      geometries.forEach((piece) => {
+        piece.dispose();
+      });
+      return { geometry, material, edge };
+    });
+    templates.set(kind, parts);
+  }
+  return parts;
+}
+
+/**
+ * All scenery of a board as one instanced mesh per template part and material (bark, each foliage
+ * shade, house walls, roof, …), so a board full of trees costs a few dozen draw calls instead of one
+ * per mesh. Rebuilt on every layout change; release it with `disposeScenery`.
+ */
 export function createSceneryMeshes(layout: Layout): THREE.Group {
   const group = new THREE.Group();
   group.name = "scenery";
   const edges = stationEdges(layout);
+  const placed = new Map<Part, THREE.Matrix4[]>();
+  const order: Part[] = [];
+  const placement = new THREE.Matrix4();
   for (const item of layout.items) {
     const def = definition(item.defId);
     if (def.category !== "scenery") continue;
     const vertical = def.h > def.w;
-    const mesh =
-      def.kind === "pine"
-        ? pine()
-        : def.kind === "leaf"
-          ? leaf()
-          : def.kind === "house"
-            ? house()
-            : station(edges.get(item.uid) ?? new Set(), vertical);
-    mesh.position.set(item.x + def.w / 2, 0, item.y + def.h / 2);
-    if (vertical) mesh.rotation.y = Math.PI / 2;
-    mesh.userData.uid = item.uid;
+    const kind: SceneryTemplate =
+      def.kind === "station" ? (vertical ? "station-v" : "station-h") : def.kind;
+    placement.makeRotationY(vertical ? Math.PI / 2 : 0);
+    placement.setPosition(item.x + def.w / 2, 0, item.y + def.h / 2);
+    const itemEdges = edges.get(item.uid);
+    for (const part of partsOf(kind)) {
+      if (part.edge && !itemEdges?.has(part.edge)) continue;
+      let matrices = placed.get(part);
+      if (!matrices) {
+        matrices = [];
+        placed.set(part, matrices);
+        order.push(part);
+      }
+      matrices.push(placement.clone());
+    }
+  }
+  for (const part of order) {
+    const matrices = placed.get(part) ?? [];
+    const mesh = new THREE.InstancedMesh(part.geometry, part.material, matrices.length);
+    matrices.forEach((matrix, i) => {
+      mesh.setMatrixAt(i, matrix);
+    });
+    mesh.computeBoundingSphere();
     group.add(mesh);
   }
   return group;
+}
+
+/** Free the per-board instance buffers; the shared template geometries and materials stay. */
+export function disposeScenery(group: THREE.Group): void {
+  group.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose();
+  });
 }

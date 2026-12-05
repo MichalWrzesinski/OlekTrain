@@ -37,6 +37,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
   - The Jedź loop renders only while an event is showing (or the train, camera or smoke needs it). Between events it stops and a timer restarts it when the next one is due, so a still scene costs no frames.
   - Butterflies without a broadleaf tree avoid the girl's cell. Turning reduced motion on mid-session stops events at once.
 - **Seasons**: the player picks the season in Buduj (`state.season`, slot `#seasons`). `Stage.setSeason` recolours the shared meadow, foliage and build-grid materials (`setIslandWinter`, `setSceneryWinter`, `tintGrid`) and switches the girl's winter outfit on or off. No geometry is rebuilt. In a winter Jedź the snowman (`src/render/snowman.ts`, primitives, about 0.51 units tall) stands on `chooseSnowmanCell`, a random free cell other than the girl's.
+- **Scenery and grid draw calls** (TASK-022, `src/render/scenery.ts`): each kind of scenery (pine, broadleaf, house, horizontal and vertical station) is built once from primitives, then merged per material in its own frame. `createSceneryMeshes` draws a board as one `InstancedMesh` per merged part, so the cost is about one draw call per material per kind, whatever the number of trees. Safety lines remain separate parts and are placed only on platform edges with an adjoining track. Winter keeps recolouring the shared materials. `Stage.setLayout` rebuilds the instances and `disposeScenery` frees only their per-board buffers; the template geometries live for the app's lifetime. The Buduj checkerboard is two instanced meshes (light and dark cells).
 - **Girl figure** (`src/render/girl.ts`, placement `src/game/figure.ts`): built from Three.js primitives (no texture or model file), modelled 0.62 units tall and drawn at 0.84× (`GIRL_SCALE`); she waves both hands, mirrored, from an elbow joint (`WAVE`, `poseArm`) while the Jedź loop runs and turns each frame to face the locomotive (`Stage.faceFigureTowards`, yaw = atan2(dx, dz) since the model faces +Z). Long hair is an open, rippled half-cylinder (double-sided material) plus tube locks; the dress print is merged into one mesh per colour.
 - **Icon controls** (`index.html`, `src/ui/icons.ts`): the top-left row and the Jedź camera slot use square wood buttons with inline SVG; the camera selector reuses `createSlot` (`src/ui/slots.ts`) like the consist slots. Turnout buttons (`#driving [data-side]`) are positioned in CSS above the lamp gaps; `DriveSession.upcomingTurnout` finds the facing turnout ahead (`TURNOUT_LOOKAHEAD` 3.5 units, a bounded walk along the network beyond the train) and which setting leads left or right (the sign of the cross product of the entry heading and the branch's end tangent, board y down).
 - The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
@@ -59,6 +60,18 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 Budgets (set 2026-12-02, TASK-003): main JS chunk ≤ 800 kB minified; 60 fps target with p95 frame ≤ 20 ms and no recurring frame > 50 ms on a populated board with steam; first-frame shader compile ≤ 500 ms.
 
 Measured 2026-12-02, commit on `feat/TASK-003-catalogue-visuals`, headless Chromium 159 on the owner's Mac, 1440 × 810: 657 kB JS; p50 16.7 ms, p95 16.7 ms, max 16.8 ms over 5 s of driving with smoke after warm-up; first frame ~270 ms. Reference phone and tablet measurements are pending device access.
+
+Scenery draw calls, measured 2026-12-05 for TASK-022 with `main` at 1b793dd as the baseline. Board: 20 × 10 loop, two stations, 59 pines, 60 broadleaf trees and 15 houses, with every free cell planted. Setup: headless Chromium (Playwright 1.65) on the owner's M1 Pro with GPU (ANGLE Metal), 1440 × 810. GL draw calls were counted per frame; main-thread busy time comes from CDP `TaskDuration` over 5 s of driving. Each number below is the range over two or three runs.
+
+| Measure                                  | Before                     | After                      |
+| ---------------------------------------- | -------------------------- | -------------------------- |
+| Draw calls per frame, Buduj              | 1116                       | 42                         |
+| Draw calls per frame, Jedź follow camera | 485–514                    | 40–47                      |
+| Main thread busy, no throttle            | 15–16%                     | 9–11%                      |
+| Main thread busy, CPU throttled 6×       | 39%                        | 7–18%                      |
+| Frame time p50 / p95 / max (GPU)         | 16.7 / 16.7–16.8 / 16.8 ms | 16.7 / 16.7–16.8 / 16.8 ms |
+
+Frame time is capped by vsync on this Mac, so the gain shows as idle main-thread time, which a weaker phone needs to hold 60 fps. On software WebGL (SwiftShader, as on CI) both builds take about 117 ms per frame, because fill rate limits them, not draw calls. `e2e/performance.spec.ts` keeps a 200-item board under 150 draw calls in both modes.
 
 ## Quality checks
 

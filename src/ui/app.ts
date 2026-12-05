@@ -812,6 +812,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         ambient: () => stage?.ambientActive ?? null,
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
+        drawCalls: () => stage?.renderer.info.render.calls ?? 0,
       }),
     });
   }

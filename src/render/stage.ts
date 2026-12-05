@@ -7,7 +7,7 @@ import { createSnowman } from "./snowman";
 import type { AmbientKind, Season } from "../game/ambient";
 import { AmbientView, type AmbientStart } from "./ambient";
 import { createIsland, setIslandWinter } from "./island";
-import { createSceneryMeshes, setSceneryWinter } from "./scenery";
+import { createSceneryMeshes, disposeScenery, setSceneryWinter } from "./scenery";
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 
@@ -290,12 +290,15 @@ export class Stage {
   }
 
   setLayout(layout: Layout): void {
-    for (const group of [this.tracks, this.scenery]) {
-      if (!group) continue;
-      this.scene.remove(group);
-      group.traverse((object) => {
+    if (this.tracks) {
+      this.scene.remove(this.tracks);
+      this.tracks.traverse((object) => {
         if (object instanceof THREE.Mesh) (object.geometry as THREE.BufferGeometry).dispose();
       });
+    }
+    if (this.scenery) {
+      this.scene.remove(this.scenery);
+      disposeScenery(this.scenery);
     }
     this.tracks = createTrackMeshes(layout);
     this.scenery = createSceneryMeshes(layout);
@@ -455,12 +458,21 @@ function createGrid(): THREE.Group {
   const light = gridLight;
   const dark = gridDark;
   const cell = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  for (let y = 0; y < BOARD_ROWS; y++) {
-    for (let x = 0; x < BOARD_COLUMNS; x++) {
-      const mesh = new THREE.Mesh(cell, (x + y) % 2 ? dark : light);
-      mesh.position.set(x + 0.5, 0.004, y + 0.5);
-      group.add(mesh);
-    }
+  // A checkerboard as two instanced meshes (light and dark cells): two draw calls, not 200.
+  const half = (BOARD_COLUMNS * BOARD_ROWS) / 2;
+  const lightCells = new THREE.InstancedMesh(cell, light, half);
+  const darkCells = new THREE.InstancedMesh(cell, dark, half);
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < BOARD_COLUMNS * BOARD_ROWS; i++) {
+    const x = i % BOARD_COLUMNS;
+    const y = Math.floor(i / BOARD_COLUMNS);
+    matrix.makeTranslation(x + 0.5, 0.004, y + 0.5);
+    // Cells alternate along each row, so every pair of consecutive cells holds one of each.
+    ((x + y) % 2 ? darkCells : lightCells).setMatrixAt(Math.floor(i / 2), matrix);
+  }
+  for (const mesh of [lightCells, darkCells]) {
+    mesh.computeBoundingSphere();
+    group.add(mesh);
   }
   const points: THREE.Vector3[] = [];
   for (let x = 0; x <= BOARD_COLUMNS; x++) {
