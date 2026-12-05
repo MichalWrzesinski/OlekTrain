@@ -272,9 +272,11 @@ function diesel(m: ModelBuilder) {
   m.box(-0.093, -0.04, -0.034, 0.034, 0.246, 0.28, "#383c37");
 }
 
+/** Painted like the blue electric locomotive (owner request 2026-12-06): blue body, navy
+ * underframe, grey roof, a white stripe low on the side and windows in a dark band. */
 function passenger(m: ModelBuilder) {
-  m.chassis([-0.134, 0.134], "#205979");
-  m.box(-0.201, 0.201, -0.123, 0.123, 0.119, 0.263, "#286fa8");
+  m.chassis([-0.134, 0.134], "#1c4868");
+  m.box(-0.201, 0.201, -0.123, 0.123, 0.119, 0.263, "#287ec3");
   m.prism(
     [
       [-0.206, 0.256],
@@ -284,14 +286,15 @@ function passenger(m: ModelBuilder) {
     ],
     -0.134,
     0.134,
-    "#c4d2d7",
+    "#c3d8df",
   );
-  m.sideAccent(-0.199, 0.199, 0.126, 0.151, 0.164, "#e5bd5b");
+  m.sideAccent(-0.199, 0.199, 0.126, 0.143, 0.164, "#dceef6");
+  m.sideAccent(-0.17, 0.145, 0.125, 0.184, 0.246, "#23475b");
   for (const x of [-0.16, -0.08, 0, 0.08]) {
-    m.sideAccent(x, x + 0.059, 0.126, 0.188, 0.24, "#a7dae6");
-    m.sideAccent(x + 0.005, x + 0.05, 0.13, 0.227, 0.238, "#e0f6ef");
+    m.sideAccent(x, x + 0.059, 0.128, 0.19, 0.24, "#6aadc8");
+    m.sideAccent(x + 0.005, x + 0.05, 0.131, 0.228, 0.237, "#c6e6f0");
   }
-  m.sideAccent(0.149, 0.189, 0.125, 0.165, 0.248, "#224e75");
+  m.sideAccent(0.149, 0.189, 0.125, 0.165, 0.248, "#243f54");
 }
 
 function tank(m: ModelBuilder) {
