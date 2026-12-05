@@ -1,6 +1,6 @@
 # TASK-037 Track symbols on the turnout buttons
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-036
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-036
 
 ## Goal and scope
 

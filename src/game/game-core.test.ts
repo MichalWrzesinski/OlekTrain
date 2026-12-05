@@ -344,6 +344,19 @@ describe("Losuj maps", () => {
       const layout = map.make();
       const network = buildNetwork(layout);
       expect(network.ports.filter((port) => !network.neighbour(port))).toEqual([]);
+      // One piece of track: every track is reached from the first through its joints.
+      const reached = new Set([network.ports[0]?.track]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const port of network.ports) {
+          const next = network.neighbour(port)?.track;
+          if (reached.has(port.track) && next && !reached.has(next)) {
+            reached.add(next);
+            grew = true;
+          }
+        }
+      }
+      expect(reached.size).toBe(new Set(network.ports.map((port) => port.track)).size);
       expect(selectRoute(network, new Map())?.closed).toBe(true);
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
@@ -354,12 +367,33 @@ describe("Losuj maps", () => {
     });
   }
 
-  it("includes very advanced maps with many turnouts", () => {
-    const turnouts = RANDOM_MAPS.map(
-      (map) => map.make().items.filter((item) => item.defId.startsWith("turnout-")).length,
+  it("offers exactly the owner's three maps (2026-12-05)", () => {
+    expect(RANDOM_MAPS.map(({ name }) => name)).toEqual([
+      "Serpentyny",
+      "Dwie pętle",
+      "Mijanki z łącznikami",
+    ]);
+  });
+
+  it("Mijanki z łącznikami joins its two passing loops by two C-shaped links", () => {
+    const map = RANDOM_MAPS.find(({ name }) => name === "Mijanki z łącznikami");
+    if (!map) throw new Error("map expected");
+    const layout = map.make();
+    const turnouts = layout.items.filter((item) => item.defId.startsWith("turnout-"));
+    expect(turnouts).toHaveLength(8);
+    // In each link the branch of an upper turnout meets the branch of a lower one.
+    const network = buildNetwork(layout);
+    const links = network.ports.filter(
+      (port) =>
+        port.name === "branch" &&
+        (port.track.item.y === 3 || port.track.item.y === 5) &&
+        network.neighbour(port)?.name === "branch",
     );
-    expect(Math.max(...turnouts)).toBeGreaterThanOrEqual(12);
-    expect(turnouts.filter((n) => n >= 8)).toHaveLength(2);
+    expect(
+      links.map((port) => `${String(port.track.item.x)},${String(port.track.item.y)}`).sort(),
+    ).toEqual(["11,3", "11,5", "7,3", "7,5"]);
+    expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(2);
+    expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(7);
   });
 
   it("Serpentyny is one winding line with no turnouts, as in the owner's picture", () => {
@@ -375,7 +409,9 @@ describe("Losuj maps", () => {
     expect(tracks).toHaveLength(35);
     expect(route?.steps).toHaveLength(35);
     expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
-    expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(42);
+    expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(36);
+    expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);
+    expect(layout.items.filter((item) => item.defId === "leaf")).toHaveLength(6);
   });
 
   it("Dwie pętle joins two 8 × 8 loops by one link, as in the owner's sketch", () => {
@@ -393,7 +429,8 @@ describe("Losuj maps", () => {
       (port) => port.track.item.defId === "straight-h" && port.track.item.y === 5,
     );
     expect(link.map((port) => network.neighbour(port)?.name)).toEqual(["branch", "branch"]);
-    expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(4);
+    expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(2);
+    expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);
   });
 
   it("recognises an unchanged ready map, but not an edited one", () => {
