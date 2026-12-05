@@ -203,9 +203,14 @@ button {
   cursor: default;
   filter: saturate(0.4) opacity(0.7);
 }
-/* The sound toggle (#sound) keeps the plain wood look; its icon shows on or off. */
-.wood[aria-pressed="true"]:not(#sound),
-.wood[aria-expanded="true"] {
+/* An opener with its list open looks as it does under the pointer (owner change 2026-12-05, was
+   the orange chosen look). */
+.wood[aria-expanded="true"]:not(:disabled) {
+  filter: brightness(1.09);
+}
+/* The chosen option or tool is orange. The sound toggle (#sound) keeps the plain wood look; its
+   icon shows on or off. */
+.wood[aria-pressed="true"]:not(#sound) {
   background: linear-gradient(#ffdf7b, #f4a731);
   box-shadow:
     inset 0 0 0 2px #ffe4a0,
