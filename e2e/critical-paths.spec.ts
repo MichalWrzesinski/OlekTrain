@@ -50,7 +50,16 @@ test.describe("CP-001 Start, edit and drive", () => {
     await choose(page, "Drzewa i dworce", "Drzewo liściaste");
     await straights.click();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /^Drzewa i dworce/ }).click();
+    const scenery = page.getByRole("button", { name: /^Drzewa i dworce/ });
+    await scenery.click();
+    await expect(scenery).toHaveAccessibleName(/^Drzewa i dworce · Drzewo liściaste/);
+    await expect(scenery).toHaveAttribute("aria-pressed", "true");
+    // The list opens with the chosen item focused, so Enter keeps it.
+    await expect(
+      page.getByRole("group", { name: "Drzewa i dworce" }).getByRole("button", {
+        name: /^Drzewo liściaste/,
+      }),
+    ).toBeFocused();
     await page.keyboard.press("Escape");
     await clickCell(page, 8, 2);
     expect((await items(page)).map((item) => item.defId)).toEqual(["straight-h", "leaf"]);
