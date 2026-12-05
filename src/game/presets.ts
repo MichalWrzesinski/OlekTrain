@@ -97,7 +97,8 @@ const grove = (x: number): Entry[] => [
 
 /**
  * Medium (owner's sketch, 2026-12-05): two 8 × 8 loops at the ends of the board joined by a
- * link between their inner sides, a station above and below each loop and a grove in each.
+ * link between their inner sides, a station above the right loop and below the left one, a grove
+ * in each loop, and houses and trees along the link.
  */
 const TWIN_LOOPS: readonly Entry[] = [
   ...without(loopEntries(0, 1, 8, 8), [["straight-v", 7, 5]]),

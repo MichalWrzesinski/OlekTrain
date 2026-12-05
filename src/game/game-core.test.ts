@@ -344,6 +344,19 @@ describe("Losuj maps", () => {
       const layout = map.make();
       const network = buildNetwork(layout);
       expect(network.ports.filter((port) => !network.neighbour(port))).toEqual([]);
+      // One piece of track: every track is reached from the first through its joints.
+      const reached = new Set([network.ports[0]?.track]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const port of network.ports) {
+          const next = network.neighbour(port)?.track;
+          if (reached.has(port.track) && next && !reached.has(next)) {
+            reached.add(next);
+            grew = true;
+          }
+        }
+      }
+      expect(reached.size).toBe(new Set(network.ports.map((port) => port.track)).size);
       expect(selectRoute(network, new Map())?.closed).toBe(true);
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
@@ -376,12 +389,9 @@ describe("Losuj maps", () => {
         (port.track.item.y === 3 || port.track.item.y === 5) &&
         network.neighbour(port)?.name === "branch",
     );
-    expect(links.map((port) => [port.track.item.x, port.track.item.y])).toEqual([
-      [7, 3],
-      [11, 3],
-      [7, 5],
-      [11, 5],
-    ]);
+    expect(
+      links.map((port) => `${String(port.track.item.x)},${String(port.track.item.y)}`).sort(),
+    ).toEqual(["11,3", "11,5", "7,3", "7,5"]);
     expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(7);
   });
