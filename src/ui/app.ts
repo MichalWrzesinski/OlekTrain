@@ -23,20 +23,20 @@ import {
   type WagonId,
 } from "../game/catalogue";
 import { chooseFigureCell, type Cell } from "../game/figure";
-import { PRESETS, RANDOM_MAPS, chooseMap, choosePreset } from "../game/presets";
+import { RANDOM_MAPS, chooseMap } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
 import { CAMERA_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
+import { loadLayout, saveLayout } from "../platform/saved-layout";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
 interface AppState {
   layout: Layout;
   consist: Consist;
   mode: ViewMode;
-  lastPreset: number | null;
   lastMap: number | null;
   cameraMode: CameraMode;
   /** Where the girl stands in the current Jedź session. */
@@ -82,7 +82,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     layout: EMPTY_LAYOUT,
     consist: DEFAULT_CONSIST,
     mode: "build",
-    lastPreset: null,
     lastMap: null,
     cameraMode: "follow",
     figure: null,
@@ -208,6 +207,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   function refreshLayout() {
     clearButton.disabled = state.layout.items.length === 0;
+    // Every change to the board (edit, Wyczyść, Losuj, Start) is remembered for the next run.
+    saveLayout(state.layout);
     stage?.setLayout(state.layout);
   }
 
@@ -592,11 +593,19 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   function start() {
     void requestLandscape();
-    const index = choosePreset(state.lastPreset, random);
-    const preset = PRESETS[index];
-    if (!preset) return;
-    state.lastPreset = index;
-    state.layout = preset();
+    // The last board the player used or built; without one, a ready map from Losuj.
+    const saved = loadLayout();
+    let message = "Twoja ostatnia trasa. Zmień ją albo wybierz Jedź.";
+    if (saved) {
+      state.layout = saved;
+    } else {
+      const index = chooseMap(state.lastMap, random);
+      const map = RANDOM_MAPS[index];
+      if (!map) return;
+      state.lastMap = index;
+      state.layout = map.make();
+      message = "Gotowa trasa. Zmień ją albo wybierz Jedź.";
+    }
     state.consist = DEFAULT_CONSIST;
     state.choice = 1;
     state.selected = null;
@@ -609,7 +618,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage?.resize();
     refreshLayout();
     setMode("build");
-    announce("Gotowa trasa. Zmień ją albo wybierz Jedź.");
+    announce(message);
     focusModeButton();
   }
 

@@ -87,7 +87,7 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect(page.getByRole("status")).toContainText("Wylosowana mapa");
     const first = await items(page);
     expect(first.length).toBeGreaterThan(40);
-    expect(first.filter((item) => item.defId.startsWith("turnout-")).length).toBeGreaterThan(3);
+    expect(first.filter((item) => item.defId.startsWith("turnout-")).length).toBeGreaterThan(1);
 
     await page.getByRole("button", { name: "Losuj" }).click();
     const second = await items(page);
@@ -97,6 +97,37 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect(page.getByRole("group", { name: "Zwrotnice na mapie" })).toBeVisible();
     await right(page).click();
     await expect(go(page)).toHaveClass(/is-lit/);
+  });
+
+  test("the last board is restored on the next Start, and a cleared board gives a ready map", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await buildLine(page, [2, 4, 6]);
+    await choose(page, "Drzewa i dworce", "Choinka");
+    await clickCell(page, 10, 7);
+    // Pieces and cells are kept; the internal ids are renumbered on load.
+    const pieces = async () => (await items(page)).map(({ defId, x, y }) => ({ defId, x, y }));
+    const built = await pieces();
+    // A new app run (reload) and Start bring back the same board.
+    await page.reload();
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Twoja ostatnia trasa. Zmień ją albo wybierz Jedź.",
+    );
+    expect(await pieces()).toEqual(built);
+    // Losuj is remembered too.
+    await page.getByRole("button", { name: "Losuj" }).click();
+    const drawn = await pieces();
+    await page.reload();
+    await page.getByRole("button", { name: "Start" }).click();
+    expect(await pieces()).toEqual(drawn);
+    // An empty board is not kept: Start loads one of the ready maps.
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await page.reload();
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.getByRole("status")).toHaveText("Gotowa trasa. Zmień ją albo wybierz Jedź.");
+    expect((await items(page)).length).toBeGreaterThan(20);
   });
 
   test("the girl stands on a different free cell on every entry into Jedź", async ({ page }) => {

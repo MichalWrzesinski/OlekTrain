@@ -255,10 +255,9 @@ button {
   gap: var(--gap);
 }
 .board-actions {
+  /* Same spacing as the rest of the row, so all icons sit evenly apart. */
   display: flex;
   gap: var(--gap);
-  /* A small break after the mode switch. */
-  margin-left: var(--gap);
 }
 
 .notice {

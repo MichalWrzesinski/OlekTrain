@@ -11,7 +11,7 @@ import {
 } from "./board";
 import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, definition, trackDefinition } from "./catalogue";
 import { buildNetwork, traversal, type PlacedTrack } from "./network";
-import { PRESETS, RANDOM_MAPS, chooseMap, choosePreset, loopLayout, seededRandom } from "./presets";
+import { RANDOM_MAPS, chooseMap, loopLayout, seededRandom } from "./presets";
 import { exitName, selectRoute } from "./route";
 
 describe("catalogue", () => {
@@ -123,9 +123,9 @@ describe("track connectivity", () => {
     expect(network.ports.some((port) => network.neighbour(port))).toBe(false);
   });
 
-  it("closes every preset loop and matches the prototype footprints", () => {
-    const sizes = PRESETS.map((make) => {
-      const layout = make();
+  it("closes rectangular loops of the prototype footprints", () => {
+    const loops = [loopLayout(5, 2, 10, 6), loopLayout(3, 1, 14, 8), loopLayout(1, 0, 18, 10)];
+    const sizes = loops.map((layout) => {
       const boxes = layout.items.map(footprint);
       const left = Math.min(...boxes.map((b) => b.x));
       const top = Math.min(...boxes.map((b) => b.y));
@@ -263,23 +263,6 @@ describe("turnouts in a layout", () => {
   });
 });
 
-describe("preset choice", () => {
-  it("never repeats the previous preset and is reproducible with a seed", () => {
-    const random = seededRandom(42);
-    let previous: number | null = null;
-    const picks: number[] = [];
-    for (let i = 0; i < 50; i++) {
-      const pick = choosePreset(previous, random);
-      expect(pick).not.toBe(previous);
-      picks.push(pick);
-      previous = pick;
-    }
-    expect(new Set(picks).size).toBe(3);
-    const again = seededRandom(42);
-    expect(choosePreset(null, again)).toBe(picks[0]);
-  });
-});
-
 describe("one-cell straights", () => {
   it("close an odd gap between two-cell straights", () => {
     const layout = layoutFrom([
@@ -306,7 +289,7 @@ describe("Losuj maps", () => {
       expect(selectRoute(network, new Map())?.closed).toBe(true);
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
-      expect(count("turnout")).toBeGreaterThanOrEqual(4);
+      expect(count("turnout")).toBeGreaterThanOrEqual(2);
       expect(count("station")).toBeGreaterThanOrEqual(2);
       expect(count("pine") + count("leaf")).toBeGreaterThanOrEqual(10);
     });
@@ -318,6 +301,24 @@ describe("Losuj maps", () => {
     );
     expect(Math.max(...turnouts)).toBeGreaterThanOrEqual(12);
     expect(turnouts.filter((n) => n >= 8)).toHaveLength(2);
+  });
+
+  it("Dwie pętle joins two 8 × 8 loops by one link, as in the owner's sketch", () => {
+    const map = RANDOM_MAPS.find(({ name }) => name === "Dwie pętle");
+    if (!map) throw new Error("map expected");
+    const layout = map.make();
+    const turnouts = layout.items.filter((item) => item.defId.startsWith("turnout-"));
+    expect(turnouts.map(({ x, y }) => [x, y])).toEqual([
+      [7, 5],
+      [11, 5],
+    ]);
+    // The link runs from the branch of one turnout to the branch of the other.
+    const network = buildNetwork(layout);
+    const link = network.ports.filter(
+      (port) => port.track.item.defId === "straight-h" && port.track.item.y === 5,
+    );
+    expect(link.map((port) => network.neighbour(port)?.name)).toEqual(["branch", "branch"]);
+    expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(4);
   });
 
   it("never repeats the previous map", () => {
