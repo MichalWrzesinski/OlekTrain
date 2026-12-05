@@ -1,6 +1,6 @@
 # TASK-015 Winter girl: black tights, brown boots; two-hand wave
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-012
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-012
 
 ## Goal and scope
 

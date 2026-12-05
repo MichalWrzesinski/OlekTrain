@@ -3,6 +3,7 @@ import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
 import { FollowCamera, type BoardPoint } from "./follow-camera";
 import { createGirl } from "./girl";
+import { createSnowman } from "./snowman";
 import type { AmbientKind, Season } from "../game/ambient";
 import { AmbientView, type AmbientStart } from "./ambient";
 import { createIsland, setIslandWinter } from "./island";
@@ -51,6 +52,7 @@ export class Stage {
   private scenery: THREE.Group | null = null;
   readonly train = new TrainView();
   private readonly girl = createGirl();
+  private readonly snowman = createSnowman();
   private readonly island = createIsland();
   private readonly ambient = new AmbientView();
   private seasonNow: Season = "summer";
@@ -94,6 +96,8 @@ export class Stage {
     this.scene.add(this.train.group);
     this.girl.group.visible = false;
     this.scene.add(this.girl.group);
+    this.snowman.visible = false;
+    this.scene.add(this.snowman);
     this.scene.add(this.ambient.group);
 
     const { position, pitchDeg, fov } = COMPOSITION.drive;
@@ -128,6 +132,7 @@ export class Stage {
     if (mode === "build") {
       this.train.hide();
       this.girl.group.visible = false;
+      this.snowman.visible = false;
       // Buduj is calm: no random events.
       this.ambient.clear();
     }
@@ -159,9 +164,9 @@ export class Stage {
     this.ambient.start(event);
   }
 
-  /** Advance the ambient event; `locomotive` lets the hare run from the train. */
-  animateAmbient(seconds: number, locomotive: { x: number; y: number } | null): void {
-    this.ambient.update(seconds, locomotive);
+  /** Advance the ambient event by `seconds`. */
+  animateAmbient(seconds: number): void {
+    this.ambient.update(seconds);
   }
 
   clearAmbient(): void {
@@ -179,6 +184,19 @@ export class Stage {
     this.girl.rest();
     if (cell) this.girl.group.position.set(cell.x + 0.5, 0, cell.y + 0.5);
     this.requestRender();
+  }
+
+  /** The snowman stands on `cell` in a winter Jedź; null hides him. */
+  setSnowman(cell: { x: number; y: number } | null): void {
+    this.snowman.visible = cell !== null && this.mode === "drive";
+    if (cell) this.snowman.position.set(cell.x + 0.5, 0, cell.y + 0.5);
+    this.requestRender();
+  }
+
+  /** Where the snowman stands, or null when he is hidden; for tests. */
+  get snowmanCell(): { x: number; y: number } | null {
+    if (!this.snowman.visible) return null;
+    return { x: Math.floor(this.snowman.position.x), y: Math.floor(this.snowman.position.z) };
   }
 
   /** Turn the girl to face the locomotive (board point); she keeps her heading without one. */

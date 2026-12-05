@@ -14,6 +14,7 @@ interface Probe {
   figure(): { x: number; y: number } | null;
   figureYaw(): number;
   season(): "summer" | "winter";
+  snowman(): { x: number; y: number } | null;
   ambient(): string | null;
   free(x: number, y: number): boolean;
   toClient(x: number, y: number): { x: number; y: number; visible: boolean } | null;

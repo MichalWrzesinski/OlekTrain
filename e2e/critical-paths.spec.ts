@@ -147,9 +147,17 @@ test.describe("CP-001 Start, edit and drive", () => {
     );
     expect(await season()).toBe("winter");
     // The choice holds across Jedź and back, every time.
+    const snowman = () => page.evaluate(() => window.__olektrain.snowman());
     for (let entry = 0; entry < 2; entry++) {
       await drive(page).click();
       expect(await season()).toBe("winter");
+      // In winter a snowman stands on a free cell, never the girl's.
+      const cell = await snowman();
+      expect(cell).not.toBeNull();
+      expect(cell).not.toEqual(await page.evaluate(() => window.__olektrain.figure()));
+      expect(
+        await page.evaluate(({ x, y }) => window.__olektrain.free(x, y), cell ?? { x: 0, y: 0 }),
+      ).toBe(true);
       await page.getByRole("button", { name: "Buduj", exact: true }).click();
       expect(await season()).toBe("winter");
     }
@@ -160,8 +168,9 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect(page.getByRole("button", { name: /^Pora roku/ })).toHaveAccessibleName(
       "Pora roku · Lato",
     );
-    // The first event comes within a few seconds of entering Jedź.
+    // The first event comes within a few seconds of entering Jedź; no snowman in summer.
     await drive(page).click();
+    expect(await snowman()).toBeNull();
     await expect
       .poll(() => page.evaluate(() => window.__olektrain.ambient()), { timeout: 30_000 })
       .not.toBeNull();

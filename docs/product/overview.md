@@ -61,13 +61,12 @@ The first release has one local player with full access to the board. The agreed
 
 - a striped hot-air balloon drifting across the far sky;
 - a flock of birds flying over in a V;
-- a hare sitting on a free cell next to a track, which bounds away when the train comes near (white in winter);
 - a small plane towing a „Brawo maszynisto!” banner;
 - butterflies fluttering round a broadleaf tree (summer only).
 
 Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
 
-**OT-14 — Summer and winter.** In **Buduj** the player chooses the season with the **Pora roku** slot, the first slot in the lower-left bar before the locomotive. It opens like the locomotive slot and offers **Lato** (a sun) and **Zima** (a snowflake); owner change 2026-12-05, replacing the random season. The choice shows at once in **Buduj** and holds in **Jedź**. In winter the meadow, the foliage of every tree and the build grid are white. Every **Start** begins in summer, like the consist starts at its default, and the season is not stored. The lower-left bar is announced as „Pora roku i skład pociągu”.
+**OT-14 — Summer and winter.** In **Buduj** the player chooses the season with the **Pora roku** slot, the first slot in the lower-left bar before the locomotive. It opens like the locomotive slot and offers **Lato** (a sun) and **Zima** (a snowflake); owner change 2026-12-05, replacing the random season. The choice shows at once in **Buduj** and holds in **Jedź**. In winter the meadow, the foliage of every tree and the build grid are white, and in **Jedź** a snowman (coal eyes and buttons, a carrot nose, twig arms, a red scarf and a black top hat) stands on a random free cell other than the girl's, chosen anew on every entry (owner request 2026-12-05, replacing the hare among the events). Every **Start** begins in summer, like the consist starts at its default, and the season is not stored. The lower-left bar is announced as „Pora roku i skład pociągu”.
 
 ## Delivery targets
 
