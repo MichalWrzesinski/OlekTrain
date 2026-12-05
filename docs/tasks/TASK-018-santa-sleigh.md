@@ -13,7 +13,7 @@ Owner request (2026-12-05): a new flying object, Santa's sleigh pulled by reinde
   - a red sleigh with a curled front and gold runners;
   - Santa in a red coat and hat, with a white beard and trim, and a sack;
   - four reindeer in two pairs on reins, with antlers; the lead pair have red noses.
-- It crosses the sky like the plane in about 11 s, dipping gently, while the reindeer gallop.
+- It crosses the sky like the plane, entering and leaving beyond the edges of the view (x −16 → 34 in about 16 s), dipping gently, while the reindeer gallop.
 - The seasons of all events are kept in one table, `AMBIENT_SEASONS`.
 
 ## Verification

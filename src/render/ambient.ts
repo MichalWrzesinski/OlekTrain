@@ -319,7 +319,8 @@ function sleigh(random: () => number): Running {
   group.scale.setScalar(2.2);
   const z = 1 + random();
   const height = 2.3 + random() * 0.3;
-  const duration = 11;
+  // Enters and leaves beyond the edges of the overview, like the plane.
+  const duration = 16;
   let t = 0;
   return {
     kind: "sleigh",
@@ -327,7 +328,7 @@ function sleigh(random: () => number): Running {
     update(seconds) {
       t += seconds;
       // Flies across like the plane, rising and dipping gently.
-      group.position.set(-4 + 28 * (t / duration), height + Math.sin(t * 1.6) * 0.08, z);
+      group.position.set(-16 + 50 * (t / duration), height + Math.sin(t * 1.6) * 0.08, z);
       group.rotation.z = Math.cos(t * 1.6) * 0.05;
       // Gallop: front and back legs swing in opposite phase, each deer a little out of step.
       team.forEach(({ group: deer, legs }, index) => {
