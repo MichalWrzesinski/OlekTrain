@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { layoutFrom, EMPTY_LAYOUT } from "./board";
 import { loopLayout } from "./presets";
-import { CAR_SPACING, DriveSession, LOCOMOTIVE_LENGTH, SPEED, type Projector } from "./simulation";
+import {
+  CAR_SPACING,
+  DriveSession,
+  LOCOMOTIVE_LENGTH,
+  SPEED,
+  TURNOUT_LOOKAHEAD,
+  type Projector,
+} from "./simulation";
 
 /** Top-down projection: screen x = board x, screen y = board y. */
 const topDown: Projector = (x, y) => [x, y];
@@ -197,6 +204,61 @@ describe("turnouts while driving", () => {
     drive.setTurnout(uid, "branch");
     run(drive, 2);
     for (const pose of drive.poses()) expect(pose.y).toBeCloseTo(4.5, 3);
+  });
+
+  it("offers a facing turnout ahead, with the branch on the driver's right", () => {
+    const drive = session(yard);
+    drive.pressArrow(1);
+    let seen = drive.upcomingTurnout();
+    while (!seen) {
+      drive.advance(1 / 60);
+      seen = drive.upcomingTurnout();
+    }
+    expect(seen.uid).toBe(uid);
+    expect(seen.distance).toBeLessThanOrEqual(TURNOUT_LOOKAHEAD);
+    expect(seen.distance).toBeGreaterThan(0);
+    // Heading right (east) with the branch curving down (south): the branch is on the right.
+    expect(seen).toMatchObject({ left: "straight", right: "branch", setting: "straight" });
+    drive.setTurnout(uid, seen.right);
+    expect(drive.upcomingTurnout()?.setting).toBe("branch");
+    // Once the locomotive is on the turnout, it is no longer offered.
+    while ((drive.poses()[0]?.x ?? 0) < 4.3) drive.advance(1 / 60);
+    expect(drive.upcomingTurnout()).toBeNull();
+    run(drive, 6);
+    expect(drive.poses()[0]?.y).toBeGreaterThan(6.5);
+  });
+
+  it("puts the branch on the driver's left when it curves that way", () => {
+    // The same yard driven westwards with the branch curving down: down is the driver's left.
+    const west: [string, number, number][] = [
+      ["straight-h", 8, 4],
+      ["straight-h", 10, 4],
+      ["turnout-h-rn", 6, 4],
+      ["straight-h", 4, 4],
+      ["straight-h", 2, 4],
+      ["straight-h", 0, 4],
+      ["straight-v", 6, 6],
+    ];
+    const drive = session(west, -1);
+    drive.pressArrow(-1);
+    let seen = drive.upcomingTurnout();
+    for (let t = 0; t < 10 && !seen; t += 1 / 60) {
+      drive.advance(1 / 60);
+      seen = drive.upcomingTurnout();
+    }
+    expect(seen).toMatchObject({ left: "branch", right: "straight" });
+  });
+
+  it("never offers a trailing turnout", () => {
+    const drive = session(yard);
+    drive.pressArrow(1);
+    run(drive, 6);
+    // Now reversing towards the turnout from its straight leg: it trails, nothing to choose.
+    drive.pressArrow(-1);
+    for (let t = 0; t < 3; t += 1 / 60) {
+      drive.advance(1 / 60);
+      expect(drive.upcomingTurnout()).toBeNull();
+    }
   });
 
   it("aligns a trailing turnout when entering from the straight leg in reverse", () => {
