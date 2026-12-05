@@ -55,7 +55,19 @@ The first release has one local player with full access to the board. The agreed
 
 **OT-11 — Rolling stock and smoke.** Render actual three-dimensional models of all six rolling-stock choices. Orient bodies to the route and keep wheel positions, wagon spacing and front direction consistent on straights, curves, switches and reversals. The green diesel's long hood leads in the intended direction, with the corrected orientation as shown by the latest prototype. Give the red steam locomotive abundant white smoke from the chimney, the green diesel a small amount of black smoke from its exhaust, and the blue electric locomotive no smoke. Keep smoke attached to the appropriate model's emitter at creation and allow it to rise and drift in world space. Smoke settings or other effects must never change route timing.
 
-**OT-12 — Girl figure.** In **Jedź**, a full 3D figure of a little girl (head, torso, arms and legs) stands on a random free cell — one with no track, tree or station — and greets the player with a raised hand, waving while the scene animates (train running, camera moving or steam). She always turns to face the locomotive. Every entry into **Jedź** picks a different free cell when another exists; with a full board she is not shown, and she is hidden in **Buduj**. Her look follows the toy style of the title-screen boy and the owner's reference photos (2026-12-05): long loose wavy fair hair parted in the middle, a big smile, and a cream dress with small pink, orange and green flowers, puffed short sleeves and a flared skirt. She is drawn at about half the height of a spruce (40% smaller than first shipped). She does not affect driving or placement.
+**OT-12 — Girl figure.** In **Jedź**, a full 3D figure of a little girl (head, torso, arms and legs) stands on a random free cell — one with no track, tree or station — and greets the player with a raised hand, waving while the scene animates (train running, camera moving or steam). She always turns to face the locomotive. Every entry into **Jedź** picks a different free cell when another exists; with a full board she is not shown, and she is hidden in **Buduj**. Her look follows the toy style of the title-screen boy and the owner's reference photos (2026-12-05): long loose wavy fair hair parted in the middle, a big smile, and a cream dress with small pink, orange and green flowers, puffed short sleeves and a flared skirt. She is drawn at about half the height of a spruce (40% smaller than first shipped). She does not affect driving or placement. In winter she wears a blue coat with gold buttons and a red knitted hat with a white pompom.
+
+**OT-13 — Random events in Jedź.** While in **Jedź**, purely visual events happen at random, one at a time (owner request 2026-12-05). The first comes a few seconds after entering **Jedź**, and the next follows 6–14 s after the previous one ends. The same event never comes twice in a row. The events are:
+
+- a striped hot-air balloon drifting across the far sky;
+- a flock of birds flying over in a V;
+- a hare sitting on a free cell next to a track, which bounds away when the train comes near (white in winter);
+- a small plane towing a „Brawo maszynisto!” banner;
+- butterflies fluttering round a broadleaf tree (summer only).
+
+Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
+
+**OT-14 — Summer and winter.** Every entry into **Jedź** is summer or winter with equal chance. In winter the meadow and the foliage of every tree are white. **Buduj** is always summer.
 
 ## Delivery targets
 
