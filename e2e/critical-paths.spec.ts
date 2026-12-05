@@ -31,6 +31,35 @@ const right = (page: Page) => page.getByRole("button", { name: "Kierunek w prawo
 const left = (page: Page) => page.getByRole("button", { name: "Kierunek w lewo" });
 
 test.describe("CP-001 Start, edit and drive", () => {
+  test("an open slot's button looks like it does under the pointer (TASK-034)", async ({
+    page,
+  }) => {
+    await startGame(page);
+    const opener = page.getByRole("button", { name: /^Lokomotywa/ });
+    const look = () =>
+      opener.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return { filter: style.filter, background: style.backgroundImage };
+      });
+    const closed = await look();
+    await opener.click();
+    await expect(opener).toHaveAttribute("aria-expanded", "true");
+    // Off the button, so :hover itself plays no part.
+    await page.mouse.move(0, 0);
+    // Same wood as when closed, only brightened like :hover; not the orange chosen look.
+    expect(await look()).toEqual({ filter: "brightness(1.09)", background: closed.background });
+    await page.keyboard.press("Escape");
+    // A palette button picks its item (orange once closed) yet looks the same while open.
+    const palette = page.getByRole("button", { name: /^Drzewa i dworce/ });
+    const idle = await palette.evaluate((button) => getComputedStyle(button).backgroundImage);
+    await palette.click();
+    await page.mouse.move(0, 0);
+    await expect(palette).toHaveAttribute("aria-pressed", "true");
+    expect(await palette.evaluate((button) => getComputedStyle(button).backgroundImage)).toBe(idle);
+    await page.keyboard.press("Escape");
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("a palette button picks the item it shows at once and opens its list (TASK-027)", async ({
     page,
   }) => {

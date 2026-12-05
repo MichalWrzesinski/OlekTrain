@@ -1,6 +1,6 @@
 # TASK-033 One icon style across the interface
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-032
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-032
 
 ## Goal and scope
 
