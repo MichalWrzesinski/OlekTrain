@@ -1,6 +1,6 @@
 # TASK-012 Random events in Jedź, summer and winter
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-010
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-010
 
 ## Goal and scope
 
