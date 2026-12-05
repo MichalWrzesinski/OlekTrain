@@ -10,9 +10,13 @@ import { freeCells, type Cell } from "./figure";
 export type AmbientKind = "balloon" | "birds" | "plane" | "butterflies" | "sleigh";
 export type Season = "summer" | "winter";
 
-/** The seasons in which each event can happen. */
+/**
+ * The seasons in which each event can happen. The owner's list of 2026-12-05 sets the balloon
+ * to summer, the sleigh to winter and the birds to both; the plane and the butterflies, which
+ * the list does not mention, keep their earlier seasons.
+ */
 export const AMBIENT_SEASONS: Readonly<Record<AmbientKind, readonly Season[]>> = {
-  balloon: ["summer", "winter"],
+  balloon: ["summer"],
   birds: ["summer", "winter"],
   plane: ["summer", "winter"],
   butterflies: ["summer"],
