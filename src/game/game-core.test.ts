@@ -88,8 +88,9 @@ describe("board editing", () => {
     expect(placed.outcome).toMatchObject({ kind: "placed", item: { x: 18, y: 0 } });
     // A curve from (17, 0) would cover columns 17–18, overlapping the straight.
     const overlap = editAt(placed.layout, 17.5, 0.5, "curve-ne");
-    expect(overlap.outcome.kind).toBe("rejected");
-    expect(overlap.layout).toBe(placed.layout);
+    // ...so it slides to the fitting footprint that still covers the clicked cell.
+    expect(overlap.outcome.kind).toBe("placed");
+    expect(overlap.layout.items.at(-1)).toMatchObject({ defId: "curve-ne", x: 16, y: 0 });
     const curve = editAt(placed.layout, 16.5, 1.5, "curve-ne");
     expect(curve.outcome).toMatchObject({ kind: "placed", item: { x: 16, y: 1 } });
     const removed = editAt(curve.layout, 18.2, 0.7, "pine");
