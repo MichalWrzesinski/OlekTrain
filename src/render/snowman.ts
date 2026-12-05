@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * A snowman for winter in Jedź (owner request 2026-12-05): three snowballs, coal eyes, buttons
  * and smile, a carrot nose, twig arms, a red scarf and a black top hat. Built from primitives,
- * facing +Z. Short and stout (owner change 2026-12-05, was tall and thin): about 0.43 board units
+ * facing +Z. Short and stout (owner change 2026-12-05, was tall and thin): about 0.46 board units
  * tall and 0.27 wide, squat snowballs pressed into each other.
  */
 
@@ -83,7 +83,8 @@ export function createSnowman(): THREE.Group {
   scarf.rotation.x = Math.PI / 2;
   scarf.position.y = neck;
   const tail = mesh(new THREE.BoxGeometry(0.03, 0.08, 0.012), MATERIALS.scarf);
-  tail.position.set(0.03, neck - 0.045, middle.r * 0.72);
+  // On the chest surface, its lower end tipped out over the bulge of the ball.
+  tail.position.set(0.03, neck - 0.045, middle.r);
   tail.rotation.set(-0.35, 0, 0.12);
   group.add(scarf, tail);
   // A black top hat with a red band, tipped slightly.

@@ -8,7 +8,7 @@ Owner request (2026-12-05): the 3D snowman is thin and tall. Make it lower and g
 
 ## Acceptance
 
-- The snowman is about 0.43 board units tall (was about 0.51) and about 0.27 wide (was 0.22): wider snowballs, squashed vertically and pressed into each other.
+- The snowman is about 0.46 board units tall with its hat (was about 0.51) and about 0.27 wide (was 0.22): wider snowballs, squashed vertically and pressed into each other.
 - Scarf, arms, face and hat follow the new proportions; materials and placement rules are unchanged.
 
 ## Verification
