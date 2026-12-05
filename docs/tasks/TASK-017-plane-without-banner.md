@@ -1,6 +1,6 @@
 # TASK-017 Plane without the banner
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-016
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-016
 
 ## Goal and scope
 
