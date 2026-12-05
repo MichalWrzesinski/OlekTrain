@@ -130,15 +130,15 @@ export const CAMERA_ICONS = {
   ),
 } as const;
 
-/** Sound on (a speaker with waves) and off (the speaker crossed out). */
-const SPEAKER = `<path d="M7 15h6l9-7v24l-9-7H7z" fill="#f4d58d" stroke="#5b381d" stroke-width="2.4" stroke-linejoin="round"/>`;
+/** Sound on (a speaker with waves) and off (the speaker crossed out), in the vehicle icons' style. */
+const SPEAKER = `<path d="M6.5 15h6.5l9-7v24l-9-7H6.5z" fill="#eba62c" stroke="#69431c" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 15h6.5v10H6.5z" fill="#c98320" stroke="#69431c" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 15.5l5-4" stroke="#ffe0a2" stroke-width="1.6" stroke-linecap="round"/>`;
+const layered = (d: string, outline: string, color: string) =>
+  `<path d="${d}" fill="none" stroke="${outline}" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
 export const SOUND_ICONS = {
   on: icon(
-    `${SPEAKER}<path d="M27 14.5c2 3 2 8 0 11M31 11c3.6 5 3.6 13 0 18" fill="none" stroke="#5b381d" stroke-width="2.4" stroke-linecap="round"/>`,
+    `${SPEAKER}${layered("M27 14.5c2 3 2 8 0 11M31.5 10.5c3.6 5 3.6 14 0 19", "#163349", "#8bd6fa")}`,
   ),
-  off: icon(
-    `${SPEAKER}<path d="M26 15l9 10M35 15l-9 10" stroke="#5b381d" stroke-width="2.6" stroke-linecap="round"/><path d="M5 33 35 6" stroke="#d93623" stroke-width="3.2" stroke-linecap="round"/>`,
-  ),
+  off: icon(`${SPEAKER}${layered("M26.5 15.5l8 9M34.5 15.5l-8 9", "#512812", "#d93623")}`),
 } as const;
 
 /** Seasons in Buduj: a sun (Lato) and a snowflake (Zima). */
@@ -147,6 +147,6 @@ export const SEASON_ICONS = {
     `<g stroke="#e58a12" stroke-width="2.6" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5 32 32M8 32l3.5-3.5M28.5 11.5 32 8"/></g><circle cx="20" cy="20" r="8.5" fill="#ffd23f" stroke="#e58a12" stroke-width="2"/><path d="M16 18.5c1-2 3-3 5-3" fill="none" stroke="#fff4b8" stroke-width="1.6" stroke-linecap="round"/>`,
   ),
   winter: icon(
-    `<g stroke="#2676c4" stroke-width="2.8" stroke-linecap="round"><path d="M20 4v32M6.1 12l27.8 16M6.1 28l27.8-16"/><path d="M15.5 6.5 20 10l4.5-3.5M15.5 33.5 20 30l4.5 3.5M6.5 18l4.2-2.2-.6-5M33.5 18l-4.2-2.2.6-5M6.5 22l4.2 2.2-.6 5M33.5 22l-4.2 2.2.6 5" fill="none"/></g><circle cx="20" cy="20" r="2.6" fill="#c6efff" stroke="#2676c4" stroke-width="1.4"/>`,
+    `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v32M6.1 12l27.8 16M6.1 28l27.8-16M15.5 6.5 20 10l4.5-3.5M15.5 33.5 20 30l4.5 3.5M6.5 18l4.2-2.2-.6-5M33.5 18l-4.2-2.2.6-5M6.5 22l4.2 2.2-.6 5M33.5 22l-4.2 2.2.6 5" stroke="#163349" stroke-width="5"/><path d="M20 4v32M6.1 12l27.8 16M6.1 28l27.8-16M15.5 6.5 20 10l4.5-3.5M15.5 33.5 20 30l4.5 3.5M6.5 18l4.2-2.2-.6-5M33.5 18l-4.2-2.2.6-5M6.5 22l4.2 2.2-.6 5M33.5 22l-4.2 2.2.6 5" stroke="#6fc0ef" stroke-width="2.4"/></g><circle cx="20" cy="20" r="3" fill="#c6efff" stroke="#163349" stroke-width="1.6"/>`,
   ),
 } as const;
