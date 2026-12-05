@@ -345,48 +345,51 @@ button {
   }
 }
 
+/*
+ * Driving controls (owner change 2026-12-05): GO is 115% of the base lamp, the arrows 80%, and
+ * the two turnout buttons the size of the arrows. The turnout buttons sit on an arc round GO,
+ * 60° up to the left and right, so every button is the same gap away from GO's edge.
+ */
 #driving {
   --lamp-size: clamp(52px, 11vh, 78px);
   --lamp-gap: clamp(7px, 1.4vmin, 14px);
+  --go-size: calc(var(--lamp-size) * 1.15);
+  --arrow-size: calc(var(--lamp-size) * 0.8);
+  /* Centre-to-centre distance from GO to any other button. */
+  --reach: calc(var(--go-size) / 2 + var(--lamp-gap) + var(--arrow-size) / 2);
+  --go-x: calc(var(--arrow-size) + var(--lamp-gap) + var(--go-size) / 2);
   position: relative;
   margin-left: auto;
   gap: var(--lamp-gap);
 }
-.lamp.square,
-.lamp.go {
-  width: var(--lamp-size);
-  height: var(--lamp-size);
+.lamp.square {
+  width: var(--arrow-size);
+  height: var(--arrow-size);
 }
-/* Turnout buttons: 70% of a lamp, centred over the gaps between ← and Jedź, Jedź and →. */
+.lamp.go {
+  width: var(--go-size);
+  height: var(--go-size);
+}
 .lamp.switch {
   position: absolute;
-  bottom: calc(100% + var(--lamp-gap));
-  width: calc(var(--lamp-size) * 0.7);
-  height: calc(var(--lamp-size) * 0.7);
-  translate: -50% 0;
-  --lens-top: #4a4f3c;
-  --lens-bottom: #262a1d;
-  --lit-core: #fff6c2;
-  --lit-mid: #ffd64a;
-  --lit-edge: #c48a12;
-  --lamp-glow: #ffe06a88;
+  bottom: calc(var(--go-size) / 2 + var(--reach) * 0.866);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  translate: -50% 50%;
 }
 .lamp.switch[data-side="left"] {
-  left: calc(var(--lamp-size) + var(--lamp-gap) / 2);
+  left: calc(var(--go-x) - var(--reach) / 2);
 }
 .lamp.switch[data-side="right"] {
-  left: calc(var(--lamp-size) * 2 + var(--lamp-gap) * 1.5);
+  left: calc(var(--go-x) + var(--reach) / 2);
 }
-/* The way the turnout is set now: a white ring round the lit button. */
-.lamp.switch.is-lit[aria-pressed="true"] {
-  box-shadow:
-    inset 0 0 0 1px #fff3d174,
-    0 0 0 3px #fff,
-    0 3px 0 #322b26,
-    0 6px 10px #16283a75;
-}
+/* Like the arrows the buttons stay fully opaque; with no turnout to choose only the white
+   arrow fades. */
 .lamp.switch:disabled {
-  opacity: 0.55;
+  opacity: 1;
+}
+.lamp.switch:disabled svg {
+  opacity: 0.5;
 }
 .lamp {
   --lens-top: #564226;
@@ -418,6 +421,10 @@ button {
   font:
     800 clamp(12px, 2.8vh, 17px) / 1 system-ui,
     sans-serif;
+}
+.lamp.go {
+  font-size: clamp(16px, 3.8vh, 24px);
+  letter-spacing: 0.04em;
 }
 .lamp.go {
   --lens-top: #31574b;
