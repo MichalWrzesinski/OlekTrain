@@ -504,6 +504,8 @@ test.describe("CP-002 Route and controls", () => {
     const orange = "rgb(245, 165, 58)";
     await expect(turnLeft).toHaveCSS("color", orange);
     await expect(left(page)).toHaveCSS("color", orange);
+    // GO keeps its own pale symbol.
+    await expect(go(page)).toHaveCSS("color", "rgb(236, 255, 244)");
     await right(page).click();
     // The train takes the branch down; once past the turnout the buttons go dark.
     await expect
