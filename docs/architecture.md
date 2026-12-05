@@ -24,4 +24,4 @@ Static single-page game; the same `dist/` build is served on the web, cached by 
 
 ## Data
 
-No personal data, no network calls, no persistent storage in the first release. Board state lives in memory for the session.
+No personal data and no network calls in the first release. Board state lives in memory; the last board is also written to `localStorage` (`src/platform/saved-layout.ts`, key `olektrain.layout`) and rebuilt on Start through the normal placement rules (`src/game/saved-layout.ts`), so an invalid entry is ignored.
