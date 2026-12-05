@@ -38,7 +38,7 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** Outer 18 × 10 ring without its top and bottom runs (those carry each map's turnouts). */
+/** Outer 18 × 10 ring without its top and bottom runs (those carry the passing loops). */
 const RING_CORNERS: readonly Entry[] = [
   ["curve-es", 1, 0],
   ["curve-sw", 17, 0],
@@ -76,132 +76,6 @@ const PASSING_LOOPS: readonly Entry[] = [
   ["curve-sw", 14, 6],
 ];
 
-/** Medium: ring with two passing loops, stations along the lines and trees. */
-const TWO_PASSING_LOOPS: readonly Entry[] = [
-  ...RING_CORNERS,
-  ...RING_SIDES,
-  ...PASSING_LOOPS,
-  ["straight-h", 6, 3],
-  ["straight-h", 8, 3],
-  ["straight-h", 10, 3],
-  ["straight-h", 12, 3],
-  ["straight-h", 6, 6],
-  ["straight-h", 8, 6],
-  ["straight-h", 10, 6],
-  ["straight-h", 12, 6],
-  ["station-h", 7, 1],
-  ["station-h", 10, 8],
-  ["station-v", 2, 4],
-  ["station-v", 17, 3],
-  ["pine", 6, 4],
-  ["leaf", 7, 5],
-  ["pine", 9, 4],
-  ["leaf", 11, 5],
-  ["pine", 12, 4],
-  ["leaf", 13, 4],
-  ["leaf", 3, 4],
-  ["pine", 3, 6],
-  ["pine", 2, 2],
-  ["leaf", 16, 2],
-  ["pine", 16, 4],
-  ["leaf", 16, 7],
-  ["pine", 11, 1],
-  ["leaf", 12, 2],
-  ["pine", 6, 8],
-  ["leaf", 13, 8],
-];
-
-/** Very advanced: the passing loops joined by two crossovers, with one-cell straights. */
-const CROSSOVER_JUNCTION: readonly Entry[] = [
-  ...RING_CORNERS,
-  ...RING_SIDES,
-  ...PASSING_LOOPS,
-  ["straight-h", 6, 3],
-  ["turnout-h-fn", 8, 3],
-  ["straight-h1", 10, 3],
-  ["turnout-h-rn", 11, 3],
-  ["straight-h1", 13, 3],
-  ["straight-h", 6, 6],
-  ["turnout-h-fm", 8, 5],
-  ["straight-h1", 10, 6],
-  ["turnout-h-rm", 11, 5],
-  ["straight-h1", 13, 6],
-  ["station-h", 7, 1],
-  ["station-h", 10, 8],
-  ["station-v", 2, 4],
-  ["station-v", 17, 3],
-  ["pine", 6, 4],
-  ["leaf", 7, 5],
-  ["pine", 10, 4],
-  ["leaf", 10, 5],
-  ["pine", 13, 5],
-  ["leaf", 3, 4],
-  ["pine", 3, 6],
-  ["pine", 2, 2],
-  ["leaf", 16, 2],
-  ["pine", 16, 4],
-  ["leaf", 16, 7],
-  ["pine", 11, 1],
-  ["leaf", 13, 1],
-  ["pine", 6, 8],
-  ["leaf", 13, 8],
-];
-
-/** Ring sides with a bypass on the inner side of each, built from vertical turnouts. */
-const SIDE_BYPASSES: readonly Entry[] = [
-  ["turnout-v-fn", 1, 2],
-  ["straight-v", 1, 4],
-  ["turnout-v-rn", 1, 6],
-  ["curve-sw", 3, 3],
-  ["curve-wn", 3, 5],
-  ["turnout-v-fm", 17, 2],
-  ["straight-v", 18, 4],
-  ["turnout-v-rm", 17, 6],
-  ["curve-es", 15, 3],
-  ["curve-ne", 15, 5],
-];
-
-/** Very advanced: side bypasses, inner passing loops and a double crossover in the middle. */
-const GRAND_JUNCTION: readonly Entry[] = [
-  ...RING_CORNERS,
-  ...SIDE_BYPASSES,
-  ["straight-h", 3, 0],
-  ["turnout-h-fn", 5, 0],
-  ["straight-h", 7, 0],
-  ["straight-h", 9, 0],
-  ["straight-h", 11, 0],
-  ["turnout-h-rn", 13, 0],
-  ["straight-h", 15, 0],
-  ["curve-ne", 6, 2],
-  ["turnout-h-fn", 8, 3],
-  ["turnout-h-rn", 10, 3],
-  ["curve-wn", 12, 2],
-  ["straight-h", 3, 9],
-  ["turnout-h-fm", 5, 8],
-  ["straight-h", 7, 9],
-  ["straight-h", 9, 9],
-  ["straight-h", 11, 9],
-  ["turnout-h-rm", 13, 8],
-  ["straight-h", 15, 9],
-  ["curve-es", 6, 6],
-  ["turnout-h-fm", 8, 5],
-  ["turnout-h-rm", 10, 5],
-  ["curve-sw", 12, 6],
-  ["station-h", 8, 1],
-  ["station-h", 9, 8],
-  ["pine", 5, 3],
-  ["leaf", 6, 4],
-  ["pine", 7, 5],
-  ["leaf", 13, 4],
-  ["pine", 12, 5],
-  ["leaf", 14, 6],
-  ["pine", 11, 2],
-  ["leaf", 8, 7],
-  ["pine", 11, 7],
-  ["leaf", 3, 2],
-  ["pine", 16, 7],
-];
-
 const without = (entries: readonly Entry[], drop: readonly Entry[]) =>
   entries.filter(([id, x, y]) => !drop.some(([d, dx, dy]) => d === id && dx === x && dy === y));
 
@@ -232,12 +106,31 @@ const TWIN_LOOPS: readonly Entry[] = [
   ["turnout-v-rn", 7, 5],
   ["straight-h", 9, 5],
   ["turnout-v-rm", 11, 5],
-  ["station-h", 2, 0],
   ["station-h", 15, 0],
   ["station-h", 2, 9],
-  ["station-h", 15, 9],
   ...grove(2),
   ...grove(14),
+  // Owner's picture of 2026-12-05: houses and trees round the loops and along the link.
+  ["pine", 2, 0],
+  ["house", 3, 0],
+  ["house", 4, 0],
+  ["pine", 5, 0],
+  ["pine", 10, 0],
+  ["pine", 14, 0],
+  ["pine", 9, 1],
+  ["pine", 10, 2],
+  ["pine", 9, 3],
+  ["pine", 10, 3],
+  ["house", 9, 4],
+  ["house", 10, 4],
+  ["leaf", 9, 7],
+  ["leaf", 10, 8],
+  ["pine", 5, 9],
+  ["leaf", 8, 9],
+  ["pine", 14, 9],
+  ["house", 15, 9],
+  ["house", 16, 9],
+  ["pine", 17, 9],
 ];
 
 /**
@@ -287,8 +180,6 @@ const SERPENTINES: readonly Entry[] = [
       [2, 0],
       [3, 0],
       [4, 0],
-      [9, 0],
-      [10, 0],
       [15, 0],
       [16, 0],
       [17, 0],
@@ -298,8 +189,6 @@ const SERPENTINES: readonly Entry[] = [
       [1, 1],
       [2, 1],
       [3, 1],
-      [9, 1],
-      [10, 1],
       [16, 1],
       [17, 1],
       [18, 1],
@@ -322,19 +211,106 @@ const SERPENTINES: readonly Entry[] = [
       [7, 6],
       [12, 6],
       [13, 6],
+    ] as const
+  ).map(([x, y]): Entry => ["pine", x, y]),
+  // Owner's picture of 2026-12-05: houses in the upper corners and between the hairpins, oaks
+  // at the top, above the bottom straight and in the bottom corners.
+  ...(
+    [
+      [2, 2],
+      [3, 2],
+      [9, 1],
+      [10, 1],
+      [16, 2],
+      [17, 2],
+    ] as const
+  ).map(([x, y]): Entry => ["house", x, y]),
+  ...(
+    [
+      [9, 0],
+      [10, 0],
+      [9, 8],
+      [10, 8],
       [0, 9],
       [19, 9],
     ] as const
+  ).map(([x, y]): Entry => ["leaf", x, y]),
+];
+
+/**
+ * Advanced (owner's picture, 2026-12-05): the outer ring with a passing loop along its top and
+ * bottom, the two loops joined by a C-shaped link on each side of the middle. Each link is a pair
+ * of turnouts whose branches meet, so a train can swap between the upper and lower loop.
+ */
+const LINKED_PASSING_LOOPS: readonly Entry[] = [
+  ...RING_CORNERS,
+  ...RING_SIDES,
+  ...PASSING_LOOPS,
+  ["straight-h1", 6, 3],
+  ["turnout-h-fn", 7, 3],
+  ["straight-h", 9, 3],
+  ["turnout-h-rn", 11, 3],
+  ["straight-h1", 13, 3],
+  ["straight-h1", 6, 6],
+  ["turnout-h-fm", 7, 5],
+  ["straight-h", 9, 6],
+  ["turnout-h-rm", 11, 5],
+  ["straight-h1", 13, 6],
+  ["station-h", 5, 1],
+  ["station-h", 12, 8],
+  ...(
+    [
+      [19, 0],
+      [0, 1],
+      [8, 1],
+      [11, 1],
+      [2, 2],
+      [19, 2],
+      [6, 4],
+      [10, 4],
+      [16, 4],
+      [13, 5],
+      [0, 6],
+      [3, 6],
+      [0, 7],
+      [6, 8],
+      [11, 8],
+    ] as const
   ).map(([x, y]): Entry => ["pine", x, y]),
+  ...(
+    [
+      [13, 1],
+      [19, 1],
+      [6, 2],
+      [7, 2],
+      [16, 2],
+      [3, 4],
+      [19, 4],
+      [5, 5],
+      [10, 5],
+      [16, 7],
+      [5, 8],
+      [7, 8],
+    ] as const
+  ).map(([x, y]): Entry => ["leaf", x, y]),
+  ...(
+    [
+      [0, 2],
+      [0, 3],
+      [13, 4],
+      [14, 4],
+      [6, 7],
+      [7, 7],
+      [8, 7],
+    ] as const
+  ).map(([x, y]): Entry => ["house", x, y]),
 ];
 
 /** Ready-made maps offered by Losuj (and by Start without a saved layout). */
 export const RANDOM_MAPS: readonly { readonly name: string; readonly make: () => Layout }[] = [
-  { name: "Dwie mijanki", make: () => layoutFrom(TWO_PASSING_LOOPS) },
   { name: "Serpentyny", make: () => layoutFrom(SERPENTINES) },
-  { name: "Węzeł z przejazdami", make: () => layoutFrom(CROSSOVER_JUNCTION) },
-  { name: "Wielki węzeł", make: () => layoutFrom(GRAND_JUNCTION) },
   { name: "Dwie pętle", make: () => layoutFrom(TWIN_LOOPS) },
+  { name: "Mijanki z łącznikami", make: () => layoutFrom(LINKED_PASSING_LOOPS) },
 ];
 
 /** Index of the ready map that `layout` is, unchanged; null for any other board. */
