@@ -50,3 +50,27 @@ test("Start opens Build with a preset and Drive switches the view (CP-001 smoke)
   await expect(page.getByRole("button", { name: "Start" })).toBeFocused();
   expect(errors).toEqual([]);
 });
+
+test("The ? button opens the dedication page and comes back (TASK-023)", async ({ page }) => {
+  await page.goto("/");
+  const info = page.getByRole("button", { name: "O grze" });
+  const box = await info.boundingBox();
+  const viewport = page.viewportSize();
+  if (!box || !viewport) throw new Error("not laid out");
+  // Top right corner of the title screen.
+  expect(box.x + box.width).toBeGreaterThan(viewport.width - 40);
+  expect(box.y).toBeLessThan(40);
+  await info.click();
+  const page2 = page.getByRole("region", { name: "O grze" });
+  await expect(page2).toBeVisible();
+  await expect(page2).toContainText("Dla kochanego Olka, prawdziwego małego wojownika.");
+  await expect(page2).toContainText("Agata i Michał Wrzesińscy");
+  await expect(page2).toContainText("© 2026 webhome");
+  await expect(page.getByRole("button", { name: "Start" })).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page2).toBeHidden();
+  await expect(info).toBeFocused();
+  await info.click();
+  await page.getByRole("button", { name: "Menu główne" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+});

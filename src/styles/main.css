@@ -503,3 +503,60 @@ button {
   font-size: clamp(14px, 3vh, 20px);
   z-index: 1;
 }
+
+/* Title-screen corner buttons and the dedication page (owner request 2026-12-06). */
+.corner-right,
+.corner-left {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  z-index: 2;
+}
+.corner-right {
+  right: max(var(--edge), env(safe-area-inset-right));
+}
+.corner-left {
+  left: max(var(--edge), env(safe-area-inset-left));
+}
+.dedication {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(78vw, 150vh);
+  height: fit-content;
+  max-height: 88dvh;
+  overflow: auto;
+  display: grid;
+  justify-items: center;
+  gap: clamp(6px, 2.2vh, 18px);
+  padding: clamp(14px, 4vh, 36px) clamp(18px, 5vw, 56px);
+  border: 3px solid #783910;
+  border-radius: clamp(12px, 3vmin, 26px);
+  background: linear-gradient(#fff6dc, #ffe2a6);
+  box-shadow:
+    inset 0 0 0 3px #ffd887,
+    0 5px 0 #793c20,
+    0 12px 24px #1a356c55;
+  color: var(--wood);
+  font-family: Georgia, serif;
+  text-align: center;
+}
+.dedication img {
+  width: min(34vw, 46vh);
+}
+.dedication p {
+  margin: 0;
+}
+.dedication-text {
+  max-width: 34em;
+  font-size: clamp(15px, 4.4vh, 30px);
+  font-style: italic;
+  line-height: 1.35;
+}
+.dedication-signature {
+  font-size: clamp(15px, 4.2vh, 28px);
+  font-weight: 900;
+}
+.dedication-copyright {
+  font-size: clamp(11px, 2.6vh, 17px);
+  opacity: 0.8;
+}
