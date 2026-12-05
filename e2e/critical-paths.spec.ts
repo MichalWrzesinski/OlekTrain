@@ -130,6 +130,43 @@ test.describe("CP-001 Start, edit and drive", () => {
     expect((await items(page)).length).toBeGreaterThan(20);
   });
 
+  test("Jedź is summer or winter, Buduj is summer, and random events appear", async ({ page }) => {
+    // Up to 12 mode switches plus the wait for the first event on software WebGL.
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
+    await startGame(page);
+    const season = () => page.evaluate(() => window.__olektrain.season());
+    const seen = new Set<string>();
+    for (let entry = 0; entry < 6 && seen.size < 2; entry++) {
+      await drive(page).click();
+      const now = await season();
+      expect(["summer", "winter"]).toContain(now);
+      seen.add(now);
+      await page.getByRole("button", { name: "Buduj", exact: true }).click();
+      expect(await season()).toBe("summer");
+    }
+    // The first event comes within a few seconds of entering Jedź.
+    await drive(page).click();
+    await expect
+      .poll(() => page.evaluate(() => window.__olektrain.ambient()), { timeout: 30_000 })
+      .not.toBeNull();
+    // Leaving Jedź clears it.
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    expect(await page.evaluate(() => window.__olektrain.ambient())).toBeNull();
+  });
+
+  test("with a smokeless locomotive at rest, events still come between still frames", async ({
+    page,
+  }) => {
+    // The electric locomotive does not smoke, so the loop stops between events and a timer
+    // wakes it for the next one.
+    await startGame(page);
+    await choose(page, "Lokomotywa", "Niebieski elektrowóz");
+    await drive(page).click();
+    const ambient = () => page.evaluate(() => window.__olektrain.ambient());
+    await expect.poll(ambient, { timeout: 20_000 }).not.toBeNull();
+  });
+
   test("the girl stands on a different free cell on every entry into Jedź", async ({ page }) => {
     await startGame(page);
     await page.getByRole("button", { name: "Losuj" }).click();
@@ -256,7 +293,8 @@ test.describe("CP-002 Route and controls", () => {
 
   test("first-person view from the locomotive looks along the line", async ({ page }) => {
     // Two camera switches and two zooms on software WebGL can pass 30 s when workers share a CPU.
-    test.setTimeout(60_000);
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
     await drive(page).click();
@@ -314,6 +352,9 @@ test.describe("CP-002 Route and controls", () => {
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
+    // Building seven pieces and driving on software WebGL can pass 30 s when workers share a CPU.
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);

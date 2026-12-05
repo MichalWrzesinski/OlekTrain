@@ -22,6 +22,7 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
+import { AmbientDirector, butterflyCell, chooseSeason, hareCell } from "../game/ambient";
 import { chooseFigureCell, type Cell } from "../game/figure";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
@@ -41,6 +42,8 @@ interface AppState {
   cameraMode: CameraMode;
   /** Where the girl stands in the current Jedź session. */
   figure: Cell | null;
+  /** Ambient events in Jedź; null in Buduj or with reduced motion. */
+  ambient: AmbientDirector | null;
   selected: string | null;
   cursor: { x: number; y: number };
   choice: ScreenDirection;
@@ -85,6 +88,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     lastMap: null,
     cameraMode: "follow",
     figure: null,
+    ambient: null,
     selected: null,
     cursor: { x: 0, y: 0 },
     choice: 1,
@@ -93,6 +97,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
   let stage: Stage | null = null;
   let frame = 0;
   let lastTime = 0;
+  let ambientTimer = 0;
+  /** Seconds of ambient wait that passed while the loop was stopped. */
+  let ambientCredit = 0;
   const turnoutButtons = new Map<number, HTMLButtonElement>();
 
   const announce = (message: string) => {
@@ -382,11 +389,16 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
     // Long gaps (stalls, resume) are capped for both the simulation and the smoke.
     const seconds = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0;
+    // Ambient events follow the clock more closely than the train (a looser cap), so they keep
+    // their pace on slow devices; they never affect the simulation.
+    const ambientSeconds = (lastTime ? Math.min((now - lastTime) / 1000, 0.5) : 0) + ambientCredit;
+    ambientCredit = 0;
     lastTime = now;
     state.drive.advance(seconds);
     drawTrain();
     stage.train.animateSmoke(seconds, state.drive.lamps.running);
     stage.animateFigure(seconds);
+    animateAmbient(ambientSeconds);
     handleEvents();
     updateLamps();
     const running = state.drive.lamps.running;
@@ -405,13 +417,50 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (wasEngaged || stage.cameraEngaged) positionTurnoutControls();
     stage.renderNow();
     // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
-    if (running || zooming || stage.train.smokes) frame = requestAnimationFrame(tick);
-    else {
+    // Ambient events keep the scene alive in Jedź (they never start with reduced motion).
+    if (running || zooming || stage.train.smokes || stage.ambientActive) {
+      frame = requestAnimationFrame(tick);
+    } else {
       lastTime = 0;
       // The loop stops: the girl holds her greeting pose instead of freezing mid-wave.
       stage.restFigure();
       stage.requestRender();
+      // A still scene costs no frames between events: wake up when the next one is due.
+      window.clearTimeout(ambientTimer);
+      if (state.ambient) {
+        const due = state.ambient.remaining;
+        ambientTimer = window.setTimeout(() => {
+          ambientTimer = 0;
+          // The first frame after a restart has no elapsed time: credit the wait that passed.
+          ambientCredit = due;
+          startLoop();
+        }, due * 1000);
+      }
     }
+  }
+
+  /** Start the next random event when due and advance the one showing. */
+  function animateAmbient(seconds: number) {
+    if (!stage || !state.drive) return;
+    // Reduced motion switched on mid-session: events stop at once.
+    if (state.ambient && reducedMotion.matches) {
+      state.ambient = null;
+      stage.clearAmbient();
+    }
+    const locomotive = state.drive.poses()[0] ?? null;
+    const kind = state.ambient?.update(seconds, stage.ambientActive !== null) ?? null;
+    if (kind) {
+      const cell =
+        kind === "hare"
+          ? hareCell(state.layout, random, state.figure, locomotive)
+          : kind === "butterflies"
+            ? butterflyCell(state.layout, random, state.figure)
+            : null;
+      // No room for the hare (dense board or train nearby): another event comes instead.
+      if (kind === "hare" && !cell) state.ambient?.skip();
+      else stage.startAmbient({ kind, cell, season: stage.season });
+    }
+    stage.animateAmbient(seconds, locomotive);
   }
 
   function startLoop() {
@@ -421,6 +470,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
   }
 
   function stopLoop() {
+    window.clearTimeout(ambientTimer);
+    ambientTimer = 0;
+    ambientCredit = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
@@ -548,6 +600,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stopLoop();
     state.mode = mode;
     state.drive = null;
+    state.ambient = null;
     game.dataset.view = mode;
     // Only the button for the other mode is shown.
     for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
@@ -577,7 +630,11 @@ export function createApp(root: Document, random: () => number = Math.random): v
       });
       // A new spot for the girl on every entry into Jedź.
       state.figure = chooseFigureCell(state.layout, random, state.figure);
+      // Summer or winter at random on every entry, then the random events of the day.
+      const season = chooseSeason(random);
+      stage.setSeason(season);
       stage.setFigure(state.figure);
+      state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, season);
     }
     showTurnoutControls();
     drawTrain();
@@ -634,6 +691,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stopLoop();
     closeSlots();
     state.drive = null;
+    state.ambient = null;
+    stage?.clearAmbient();
     game.hidden = true;
     home.hidden = false;
     startButton.focus();
@@ -798,6 +857,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
         cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
         figure: () => (stage?.figureVisible ? state.figure : null),
         figureYaw: () => stage?.figureYaw ?? 0,
+        season: () => stage?.season ?? "summer",
+        ambient: () => stage?.ambientActive ?? null,
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
       }),

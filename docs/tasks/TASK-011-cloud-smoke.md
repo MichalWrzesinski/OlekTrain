@@ -1,6 +1,6 @@
 # TASK-011 Smoke as solid, round, uneven puffs
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-010
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-010
 
 ## Goal and scope
 

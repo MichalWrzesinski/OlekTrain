@@ -3,8 +3,10 @@ import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
 import { FollowCamera, type BoardPoint } from "./follow-camera";
 import { createGirl } from "./girl";
-import { createIsland } from "./island";
-import { createSceneryMeshes } from "./scenery";
+import type { AmbientKind, Season } from "../game/ambient";
+import { AmbientView, type AmbientStart } from "./ambient";
+import { createIsland, setIslandWinter } from "./island";
+import { createSceneryMeshes, setSceneryWinter } from "./scenery";
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 
@@ -49,6 +51,9 @@ export class Stage {
   private scenery: THREE.Group | null = null;
   readonly train = new TrainView();
   private readonly girl = createGirl();
+  private readonly island = createIsland();
+  private readonly ambient = new AmbientView();
+  private seasonNow: Season = "summer";
   private readonly highlight = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
@@ -79,7 +84,7 @@ export class Stage {
     const sun = new THREE.DirectionalLight(0xfff2d6, 1.9);
     sun.position.set(-6, 14, 10);
     this.scene.add(sun);
-    this.scene.add(createIsland());
+    this.scene.add(this.island);
     this.grid = createGrid();
     this.scene.add(this.grid);
     this.highlight.visible = false;
@@ -89,6 +94,7 @@ export class Stage {
     this.scene.add(this.train.group);
     this.girl.group.visible = false;
     this.scene.add(this.girl.group);
+    this.scene.add(this.ambient.group);
 
     const { position, pitchDeg, fov } = COMPOSITION.drive;
     this.driveCamera.fov = fov;
@@ -122,11 +128,49 @@ export class Stage {
     if (mode === "build") {
       this.train.hide();
       this.girl.group.visible = false;
+      // Buduj is always summer and calm.
+      this.ambient.clear();
+      this.setSeason("summer");
     }
     this.follow.reset();
     this.cab.reset();
     this.placeDriveCamera();
     this.requestRender();
+  }
+
+  /** Summer (green) or winter (snowy meadow and trees, the girl in a coat and hat). */
+  setSeason(season: Season): void {
+    if (season === this.seasonNow) return;
+    this.seasonNow = season;
+    const winter = season === "winter";
+    setIslandWinter(this.island, winter);
+    setSceneryWinter(winter);
+    this.girl.setWinter(winter);
+    this.requestRender();
+  }
+
+  get season(): Season {
+    return this.seasonNow;
+  }
+
+  /** Start an ambient event in Jedź (replaces any event still showing). */
+  startAmbient(event: AmbientStart): void {
+    if (this.mode !== "drive") return;
+    this.ambient.start(event);
+  }
+
+  /** Advance the ambient event; `locomotive` lets the hare run from the train. */
+  animateAmbient(seconds: number, locomotive: { x: number; y: number } | null): void {
+    this.ambient.update(seconds, locomotive);
+  }
+
+  clearAmbient(): void {
+    this.ambient.clear();
+  }
+
+  /** The ambient event now showing, or null. */
+  get ambientActive(): AmbientKind | null {
+    return this.ambient.active;
   }
 
   /** The girl stands on `cell` in Jedź; null hides her (board full). */
