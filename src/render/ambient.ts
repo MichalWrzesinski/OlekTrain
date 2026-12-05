@@ -89,6 +89,8 @@ function balloon(random: () => number): Running {
       const progress = t / duration;
       group.position.set(-3 + 26 * progress, height + Math.sin(t * 0.9) * 0.08, z);
       group.rotation.y = t * 0.15;
+      // Grows in and shrinks out so it never pops at the edge of a zoomed-in view.
+      group.scale.setScalar(1.25 * presence(t, duration, 1.5));
       return t < duration;
     },
   };

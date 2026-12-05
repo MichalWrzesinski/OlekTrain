@@ -97,6 +97,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
   let stage: Stage | null = null;
   let frame = 0;
   let lastTime = 0;
+  let ambientTimer = 0;
+  /** Seconds of ambient wait that passed while the loop was stopped. */
+  let ambientCredit = 0;
   const turnoutButtons = new Map<number, HTMLButtonElement>();
 
   const announce = (message: string) => {
@@ -388,7 +391,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const seconds = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0;
     // Ambient events follow the clock more closely than the train (a looser cap), so they keep
     // their pace on slow devices; they never affect the simulation.
-    const ambientSeconds = lastTime ? Math.min((now - lastTime) / 1000, 0.5) : 0;
+    const ambientSeconds = (lastTime ? Math.min((now - lastTime) / 1000, 0.5) : 0) + ambientCredit;
+    ambientCredit = 0;
     lastTime = now;
     state.drive.advance(seconds);
     drawTrain();
@@ -414,30 +418,49 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.renderNow();
     // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
     // Ambient events keep the scene alive in Jedź (they never start with reduced motion).
-    if (running || zooming || stage.train.smokes || state.ambient) {
+    if (running || zooming || stage.train.smokes || stage.ambientActive) {
       frame = requestAnimationFrame(tick);
     } else {
       lastTime = 0;
       // The loop stops: the girl holds her greeting pose instead of freezing mid-wave.
       stage.restFigure();
       stage.requestRender();
+      // A still scene costs no frames between events: wake up when the next one is due.
+      window.clearTimeout(ambientTimer);
+      if (state.ambient) {
+        const due = state.ambient.remaining;
+        ambientTimer = window.setTimeout(() => {
+          ambientTimer = 0;
+          // The first frame after a restart has no elapsed time: credit the wait that passed.
+          ambientCredit = due;
+          startLoop();
+        }, due * 1000);
+      }
     }
   }
 
   /** Start the next random event when due and advance the one showing. */
   function animateAmbient(seconds: number) {
     if (!stage || !state.drive) return;
+    // Reduced motion switched on mid-session: events stop at once.
+    if (state.ambient && reducedMotion.matches) {
+      state.ambient = null;
+      stage.clearAmbient();
+    }
+    const locomotive = state.drive.poses()[0] ?? null;
     const kind = state.ambient?.update(seconds, stage.ambientActive !== null) ?? null;
     if (kind) {
       const cell =
         kind === "hare"
-          ? hareCell(state.layout, random, state.figure)
+          ? hareCell(state.layout, random, state.figure, locomotive)
           : kind === "butterflies"
-            ? butterflyCell(state.layout, random)
+            ? butterflyCell(state.layout, random, state.figure)
             : null;
-      stage.startAmbient({ kind, cell, season: stage.season });
+      // No room for the hare (dense board or train nearby): another event comes instead.
+      if (kind === "hare" && !cell) state.ambient?.skip();
+      else stage.startAmbient({ kind, cell, season: stage.season });
     }
-    stage.animateAmbient(seconds, state.drive.poses()[0] ?? null);
+    stage.animateAmbient(seconds, locomotive);
   }
 
   function startLoop() {
@@ -447,6 +470,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
   }
 
   function stopLoop() {
+    window.clearTimeout(ambientTimer);
+    ambientTimer = 0;
+    ambientCredit = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;

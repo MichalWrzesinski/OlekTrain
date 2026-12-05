@@ -5,6 +5,7 @@ import {
   AmbientDirector,
   butterflyCell,
   chooseSeason,
+  HARE_CLEARANCE,
   hareCell,
   type AmbientKind,
 } from "./ambient";
@@ -87,6 +88,31 @@ describe("ambient events", () => {
     expect(hareCell(EMPTY_LAYOUT, random, null)).toBeNull();
   });
 
+  it("keeps the hare away from the locomotive", () => {
+    const random = seededRandom(7);
+    const layout = RANDOM_MAPS[0]?.make() ?? EMPTY_LAYOUT;
+    const locomotive = { x: 10, y: 5 };
+    for (let i = 0; i < 50; i++) {
+      const cell = hareCell(layout, random, null, locomotive);
+      if (!cell) throw new Error("cell expected");
+      const distance = Math.hypot(cell.x + 0.5 - locomotive.x, cell.y + 0.5 - locomotive.y);
+      expect(distance).toBeGreaterThanOrEqual(HARE_CLEARANCE);
+    }
+  });
+
+  it("picks another event straight away when one is skipped, never the skipped kind", () => {
+    const director = new AmbientDirector(seededRandom(8), "summer");
+    let kind: AmbientKind | null = null;
+    for (let t = 0; t < 10 && !kind; t += 0.1) kind = director.update(0.1, false);
+    if (!kind) throw new Error("event expected");
+    expect(director.remaining).toBeGreaterThanOrEqual(AMBIENT_TIMING.gapMin);
+    director.skip();
+    expect(director.remaining).toBe(0);
+    const next = director.update(0.1, false);
+    expect(next).not.toBeNull();
+    expect(next).not.toBe(kind);
+  });
+
   it("gathers butterflies round a broadleaf tree when there is one", () => {
     const random = seededRandom(6);
     const layout = layoutFrom([
@@ -95,5 +121,9 @@ describe("ambient events", () => {
     ]);
     expect(butterflyCell(layout, random)).toEqual({ x: 7, y: 3 });
     expect(butterflyCell(EMPTY_LAYOUT, random)).not.toBeNull();
+    // Without a broadleaf tree they keep off the girl's cell.
+    const girl = { x: 4, y: 4 };
+    for (let i = 0; i < 50; i++)
+      expect(butterflyCell(EMPTY_LAYOUT, random, girl)).not.toEqual(girl);
   });
 });

@@ -64,6 +64,16 @@ export class AmbientDirector {
     return kind;
   }
 
+  /** Seconds until the next event may start (while none is showing). */
+  get remaining(): number {
+    return Math.max(0, this.wait);
+  }
+
+  /** The event just returned could not be placed: pick another one straight away. */
+  skip(): void {
+    this.wait = 0;
+  }
+
   private between(min: number, max: number): number {
     return min + this.random() * (max - min);
   }
@@ -74,11 +84,27 @@ const isTrack = (layout: Layout, x: number, y: number) => {
   return item !== undefined && definition(item.defId).category === "track";
 };
 
-/** A free cell next to a track (sharing an edge), where the hare sits; null if none. */
-export function hareCell(layout: Layout, random: () => number, avoid: Cell | null): Cell | null {
+/** How far from the locomotive (board units) the hare sits, so it does not pop up beside it. */
+export const HARE_CLEARANCE = 2.5;
+
+const same = (cell: Cell | null, x: number, y: number) => cell?.x === x && cell.y === y;
+
+/**
+ * A free cell next to a track (sharing an edge), where the hare sits; null if none. It skips
+ * `avoid` (the girl's cell) and cells within `HARE_CLEARANCE` of `locomotive` (board point).
+ */
+export function hareCell(
+  layout: Layout,
+  random: () => number,
+  avoid: Cell | null,
+  locomotive: { readonly x: number; readonly y: number } | null = null,
+): Cell | null {
   const near = freeCells(layout).filter(
     ({ x, y }) =>
-      !(avoid && avoid.x === x && avoid.y === y) &&
+      !same(avoid, x, y) &&
+      !(
+        locomotive && Math.hypot(x + 0.5 - locomotive.x, y + 0.5 - locomotive.y) < HARE_CLEARANCE
+      ) &&
       [
         [1, 0],
         [-1, 0],
@@ -89,11 +115,18 @@ export function hareCell(layout: Layout, random: () => number, avoid: Cell | nul
   return pick(near, random) ?? null;
 }
 
-/** Where butterflies gather: a broadleaf tree if there is one, otherwise a free cell. */
-export function butterflyCell(layout: Layout, random: () => number): Cell | null {
+/**
+ * Where butterflies gather: a broadleaf tree if there is one, otherwise a free cell other than
+ * `avoid` (the girl's cell).
+ */
+export function butterflyCell(
+  layout: Layout,
+  random: () => number,
+  avoid: Cell | null = null,
+): Cell | null {
   const trees = layout.items.filter((item) => item.defId === "leaf");
   const tree = pick(trees, random);
   if (tree) return { x: tree.x, y: tree.y };
-  const free = freeCells(layout);
+  const free = freeCells(layout).filter(({ x, y }) => !same(avoid, x, y));
   return pick(free, random) ?? { x: Math.floor(BOARD_COLUMNS / 2), y: Math.floor(BOARD_ROWS / 2) };
 }

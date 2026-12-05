@@ -131,6 +131,8 @@ test.describe("CP-001 Start, edit and drive", () => {
   });
 
   test("Jedź is summer or winter, Buduj is summer, and random events appear", async ({ page }) => {
+    // Up to 12 mode switches plus the wait for the first event on software WebGL.
+    test.setTimeout(60_000);
     await startGame(page);
     const season = () => page.evaluate(() => window.__olektrain.season());
     const seen = new Set<string>();
@@ -145,11 +147,23 @@ test.describe("CP-001 Start, edit and drive", () => {
     // The first event comes within a few seconds of entering Jedź.
     await drive(page).click();
     await expect
-      .poll(() => page.evaluate(() => window.__olektrain.ambient()), { timeout: 45_000 })
+      .poll(() => page.evaluate(() => window.__olektrain.ambient()), { timeout: 30_000 })
       .not.toBeNull();
     // Leaving Jedź clears it.
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
     expect(await page.evaluate(() => window.__olektrain.ambient())).toBeNull();
+  });
+
+  test("with a smokeless locomotive at rest, events still come between still frames", async ({
+    page,
+  }) => {
+    // The electric locomotive does not smoke, so the loop stops between events and a timer
+    // wakes it for the next one.
+    await startGame(page);
+    await choose(page, "Lokomotywa", "Niebieski elektrowóz");
+    await drive(page).click();
+    const ambient = () => page.evaluate(() => window.__olektrain.ambient());
+    await expect.poll(ambient, { timeout: 20_000 }).not.toBeNull();
   });
 
   test("the girl stands on a different free cell on every entry into Jedź", async ({ page }) => {
