@@ -23,7 +23,7 @@ import {
   type WagonId,
 } from "../game/catalogue";
 import { chooseFigureCell, type Cell } from "../game/figure";
-import { RANDOM_MAPS, chooseMap } from "../game/presets";
+import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
@@ -598,6 +598,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     let message = "Twoja ostatnia trasa. Zmień ją albo wybierz Jedź.";
     if (saved) {
       state.layout = saved;
+      // A restored ready map counts as the last one drawn, so Losuj offers a different one.
+      state.lastMap = readyMapIndex(saved);
     } else {
       const index = chooseMap(state.lastMap, random);
       const map = RANDOM_MAPS[index];

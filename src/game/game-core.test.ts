@@ -11,7 +11,7 @@ import {
 } from "./board";
 import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, definition, trackDefinition } from "./catalogue";
 import { buildNetwork, traversal, type PlacedTrack } from "./network";
-import { RANDOM_MAPS, chooseMap, loopLayout, seededRandom } from "./presets";
+import { RANDOM_MAPS, chooseMap, loopLayout, readyMapIndex, seededRandom } from "./presets";
 import { exitName, selectRoute } from "./route";
 
 describe("catalogue", () => {
@@ -319,6 +319,15 @@ describe("Losuj maps", () => {
     );
     expect(link.map((port) => network.neighbour(port)?.name)).toEqual(["branch", "branch"]);
     expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(4);
+  });
+
+  it("recognises an unchanged ready map, but not an edited one", () => {
+    RANDOM_MAPS.forEach((map, index) => {
+      expect(readyMapIndex(map.make())).toBe(index);
+    });
+    const edited = RANDOM_MAPS[0]?.make();
+    if (!edited) throw new Error("map expected");
+    expect(readyMapIndex({ ...edited, items: edited.items.slice(1) })).toBeNull();
   });
 
   it("never repeats the previous map", () => {

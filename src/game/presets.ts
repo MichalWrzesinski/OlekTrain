@@ -286,6 +286,15 @@ export const RANDOM_MAPS: readonly { readonly name: string; readonly make: () =>
   { name: "Dwie pętle", make: () => layoutFrom(TWIN_LOOPS) },
 ];
 
+/** Index of the ready map that `layout` is, unchanged; null for any other board. */
+export function readyMapIndex(layout: Layout): number | null {
+  const key = (items: Layout["items"]) =>
+    items.map(({ defId, x, y }) => `${defId}@${String(x)},${String(y)}`).join(";");
+  const wanted = key(layout.items);
+  const index = RANDOM_MAPS.findIndex((map) => key(map.make().items) === wanted);
+  return index < 0 ? null : index;
+}
+
 /** Choose a map index different from `previous`. */
 export function chooseMap(previous: number | null, random: () => number): number {
   const available = RANDOM_MAPS.map((_, index) => index).filter((index) => index !== previous);
