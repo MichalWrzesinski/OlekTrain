@@ -153,7 +153,7 @@ function birds(random: () => number): Running {
   };
 }
 
-// ---- 4. Plane -------------------------------------------------------------------------
+// ---- 3. Plane -------------------------------------------------------------------------
 
 function plane(random: () => number): Running {
   const group = new THREE.Group();
@@ -198,7 +198,7 @@ function plane(random: () => number): Running {
   };
 }
 
-// ---- 6. Santa's sleigh with reindeer (winter) ----------------------------------------------
+// ---- 4. Santa's sleigh with reindeer (winter) ----------------------------------------------
 
 /** One reindeer, nose +X; returns the group and its legs for the gallop. */
 function reindeer(lead: boolean) {
