@@ -12,36 +12,71 @@ export const FOLLOW = {
   zoomSeconds: 0.9,
   /** Time constant of the lag behind the train, so speed changes and turns stay smooth. */
   lagSeconds: 0.3,
+  /** Time constant of the locomotive's velocity estimate (steadies the lead compensation). */
+  velocitySeconds: 0.15,
+  /**
+   * The aim never strays further than this from the locomotive (board units), so the locomotive
+   * stays near the middle of the close-up even when it reverses or turns sharply.
+   */
+  maxOffset: 0.35,
 } as const;
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
 /**
  * Jedź camera rig, kept free of Three.js so it can be tested on its own. While the train runs
- * the camera zooms in on the consist and follows it; at rest it returns to the whole board.
+ * the camera zooms in on the locomotive and follows it; at rest it returns to the whole board.
  * Only the aim point and the distance change: the viewing angle stays the prototype's, so
  * screen directions (and the screen-relative arrows) keep their meaning.
+ *
+ * The locomotive is the subject (owner change 2026-12-05): the aim point is the middle of the
+ * screen and follows the locomotive, with the smoothing lag compensated by leading along its
+ * velocity, so the locomotive stays in the middle and the half of the screen ahead of it shows
+ * where it is going, whichever way it runs (also down the board, towards the viewer).
  */
 export class FollowCamera {
   private blend = 0;
   private focus: BoardPoint | null = null;
+  private last: BoardPoint | null = null;
+  private velocity: BoardPoint = { x: 0, y: 0 };
 
   constructor(private readonly overview: BoardPoint) {}
 
   /**
-   * Advance by `seconds`. `train` is the consist centre (null without a train); `follow` asks
-   * for the close-up. Returns true while the camera still has to move without the train moving.
+   * Advance by `seconds`. `locomotive` is the locomotive's board position (null without a train);
+   * `follow` asks for the close-up. Returns true while the camera still has to move without the
+   * train moving.
    */
-  update(seconds: number, train: BoardPoint | null, follow: boolean): boolean {
-    if (train) {
-      if (!this.focus || this.blend === 0) {
-        this.focus = { ...train };
-      } else {
-        const k = 1 - Math.exp(-Math.max(0, seconds) / FOLLOW.lagSeconds);
-        this.focus = {
-          x: this.focus.x + (train.x - this.focus.x) * k,
-          y: this.focus.y + (train.y - this.focus.y) * k,
+  update(seconds: number, locomotive: BoardPoint | null, follow: boolean): boolean {
+    const dt = Math.max(0, seconds);
+    if (locomotive) {
+      if (this.last && dt > 0) {
+        const k = 1 - Math.exp(-dt / FOLLOW.velocitySeconds);
+        this.velocity = {
+          x: this.velocity.x + ((locomotive.x - this.last.x) / dt - this.velocity.x) * k,
+          y: this.velocity.y + ((locomotive.y - this.last.y) / dt - this.velocity.y) * k,
         };
+      }
+      this.last = { ...locomotive };
+      if (!this.focus || this.blend === 0) {
+        this.focus = { ...locomotive };
+      } else {
+        // A lagging filter on a point moving at constant velocity trails it by velocity × lag;
+        // aiming that far ahead keeps the locomotive itself in the middle.
+        const goal = {
+          x: locomotive.x + this.velocity.x * FOLLOW.lagSeconds,
+          y: locomotive.y + this.velocity.y * FOLLOW.lagSeconds,
+        };
+        const k = 1 - Math.exp(-dt / FOLLOW.lagSeconds);
+        const next = {
+          x: this.focus.x + (goal.x - this.focus.x) * k,
+          y: this.focus.y + (goal.y - this.focus.y) * k,
+        };
+        const dx = next.x - locomotive.x;
+        const dy = next.y - locomotive.y;
+        const away = Math.hypot(dx, dy);
+        const scale = away > FOLLOW.maxOffset ? FOLLOW.maxOffset / away : 1;
+        this.focus = { x: locomotive.x + dx * scale, y: locomotive.y + dy * scale };
       }
     }
     const goal = follow && this.focus ? 1 : 0;
@@ -73,15 +108,7 @@ export class FollowCamera {
   reset(): void {
     this.blend = 0;
     this.focus = null;
+    this.last = null;
+    this.velocity = { x: 0, y: 0 };
   }
-}
-
-/** Centre of the consist from its car poses; null without cars. */
-export function consistCentre(poses: readonly BoardPoint[]): BoardPoint | null {
-  if (poses.length === 0) return null;
-  const sum = poses.reduce((total, pose) => ({ x: total.x + pose.x, y: total.y + pose.y }), {
-    x: 0,
-    y: 0,
-  });
-  return { x: sum.x / poses.length, y: sum.y / poses.length };
 }

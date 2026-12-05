@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOLLOW, FollowCamera, consistCentre } from "./follow-camera";
+import { FOLLOW, FollowCamera } from "./follow-camera";
 
 const overview = { x: 10, y: 10 };
 
@@ -60,21 +60,53 @@ describe("FollowCamera", () => {
     expect(camera.view).toEqual({ target: overview, distance: 1 });
   });
 
+  it("keeps a moving locomotive in the middle of the close-up, whichever way it runs", () => {
+    for (const [vx, vy] of [
+      [1.2, 0],
+      [-1.2, 0],
+      [0, 1.2],
+      [0, -1.2],
+      [0.85, 0.85],
+    ] as const) {
+      const camera = new FollowCamera(overview);
+      let loco = { x: 10, y: 5 };
+      for (let t = 0; t < 4; t += 1 / 60) {
+        loco = { x: loco.x + vx / 60, y: loco.y + vy / 60 };
+        camera.update(1 / 60, loco, true);
+        // Never further than the allowed offset once following.
+        const { target } = camera.view;
+        if (t > FOLLOW.zoomSeconds) {
+          expect(Math.hypot(target.x - loco.x, target.y - loco.y)).toBeLessThanOrEqual(
+            FOLLOW.maxOffset + 1e-9,
+          );
+        }
+      }
+      // Steady motion: the aim sits on the locomotive (it does not trail behind it).
+      const { target } = camera.view;
+      expect(Math.hypot(target.x - loco.x, target.y - loco.y)).toBeLessThan(0.03);
+    }
+  });
+
+  it("keeps the locomotive within reach when it reverses", () => {
+    const camera = new FollowCamera(overview);
+    let loco = { x: 10, y: 5 };
+    for (let t = 0; t < 2; t += 1 / 60) {
+      loco = { x: loco.x, y: loco.y + 1.2 / 60 };
+      camera.update(1 / 60, loco, true);
+    }
+    for (let t = 0; t < 1; t += 1 / 60) {
+      loco = { x: loco.x, y: loco.y - 1.2 / 60 };
+      camera.update(1 / 60, loco, true);
+      const { target } = camera.view;
+      expect(Math.hypot(target.x - loco.x, target.y - loco.y)).toBeLessThanOrEqual(
+        FOLLOW.maxOffset + 1e-9,
+      );
+    }
+  });
+
   it("stays at the overview without a train", () => {
     const camera = new FollowCamera(overview);
     expect(camera.update(0.5, null, true)).toBe(false);
     expect(camera.view.distance).toBe(1);
-  });
-});
-
-describe("consistCentre", () => {
-  it("averages the car positions", () => {
-    expect(consistCentre([])).toBeNull();
-    expect(
-      consistCentre([
-        { x: 4, y: 2 },
-        { x: 2, y: 2 },
-      ]),
-    ).toEqual({ x: 3, y: 2 });
   });
 });

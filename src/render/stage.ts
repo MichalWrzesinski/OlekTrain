@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { definition } from "../game/catalogue";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
-import { FollowCamera, type BoardPoint } from "./follow-camera";
+import { FollowCamera } from "./follow-camera";
 import { createGirl } from "./girl";
 import { createSnowman } from "./snowman";
 import type { AmbientKind, Season } from "../game/ambient";
@@ -256,20 +256,15 @@ export class Stage {
   }
 
   /**
-   * Jedź camera. Follow: close-up on the consist while it runs, the whole board at rest. Cab:
+   * Jedź camera. Follow: close-up on the locomotive while it runs, the whole board at rest. Cab:
    * first person from the locomotive, moving or not. Returns true while the camera still moves
    * on its own (zooming or turning).
    */
-  updateDriveCamera(
-    seconds: number,
-    train: BoardPoint | null,
-    locomotive: LocomotivePose | null,
-    follow: boolean,
-  ): boolean {
+  updateDriveCamera(seconds: number, locomotive: LocomotivePose | null, follow: boolean): boolean {
     const moving =
       this.cameraMode === "cab"
         ? this.cab.update(seconds, locomotive)
-        : this.follow.update(seconds, train, follow);
+        : this.follow.update(seconds, locomotive, follow);
     this.placeDriveCamera();
     return moving;
   }

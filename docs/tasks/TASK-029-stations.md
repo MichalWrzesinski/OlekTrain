@@ -1,6 +1,6 @@
 # TASK-029 Nicer stations; platform safety lines removed
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-028
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-028
 
 ## Goal and scope
 
