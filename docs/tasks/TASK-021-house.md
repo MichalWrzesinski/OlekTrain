@@ -1,6 +1,6 @@
 # TASK-021 House scenery item
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-020
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-020
 
 ## Goal and scope
 
