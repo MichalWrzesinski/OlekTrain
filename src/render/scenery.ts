@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Layout } from "../game/board";
 import { definition } from "../game/catalogue";
-import { stationEdges, type PlatformEdge } from "../game/platforms";
 
 const bark = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
 const SUMMER_NEEDLES = [0x2f5a2a, 0x4f8a2e, 0x86ad3c] as const;
@@ -36,6 +35,8 @@ const chimneyBrick = new THREE.MeshStandardMaterial({ color: 0x9c4a32, roughness
 /** Green foliage in summer, white in winter (shared materials, so every tree follows). */
 export function setSceneryWinter(winter: boolean): void {
   houseRoof.color.set(winter ? HOUSE_ROOF.winter : HOUSE_ROOF.summer);
+  roof.color.set(winter ? STATION_ROOF.winter : STATION_ROOF.summer);
+  canopy.color.set(winter ? CANOPY.winter : CANOPY.summer);
   needleShades.forEach((material, i) => {
     material.color.set((winter ? WINTER_NEEDLES : SUMMER_NEEDLES)[i] ?? 0xffffff);
   });
@@ -43,18 +44,26 @@ export function setSceneryWinter(winter: boolean): void {
     material.color.set((winter ? WINTER_LEAVES : SUMMER_LEAVES)[i] ?? 0xffffff);
   });
 }
+// Station (owner change 2026-12-05): a small hall with a clock tower and canopies on the platform.
 const sandstone = new THREE.MeshStandardMaterial({ color: 0xe2bd85, roughness: 0.9 });
 const sandstoneSide = new THREE.MeshStandardMaterial({ color: 0x9a6d4b, roughness: 0.9 });
-const walls = new THREE.MeshStandardMaterial({ color: 0xe1b284, roughness: 0.85 });
-const windows = new THREE.MeshStandardMaterial({ color: 0x4e7982, roughness: 0.4 });
-const door = new THREE.MeshStandardMaterial({ color: 0x775136, roughness: 0.8 });
+const paving = new THREE.MeshStandardMaterial({ color: 0xcfa572, roughness: 0.9 });
+const STATION_ROOF = { summer: 0xb65c36, winter: 0xf4f8fb } as const;
 const roof = new THREE.MeshStandardMaterial({
-  color: 0xb65c36,
+  color: STATION_ROOF.summer,
   roughness: 0.75,
   flatShading: true,
 });
-const ridgeCap = new THREE.MeshStandardMaterial({ color: 0xf0ac70, roughness: 0.7 });
-const safetyLine = new THREE.MeshStandardMaterial({ color: 0xfffdf3, roughness: 0.6 });
+const CANOPY = { summer: 0x3f7a55, winter: 0xeef4f8 } as const;
+const canopy = new THREE.MeshStandardMaterial({ color: CANOPY.summer, roughness: 0.7 });
+const iron = new THREE.MeshStandardMaterial({ color: 0x2f3b33, roughness: 0.6 });
+const clockFace = new THREE.MeshStandardMaterial({ color: 0xfffbef, roughness: 0.5 });
+const lampGlow = new THREE.MeshStandardMaterial({
+  color: 0xffe39a,
+  emissive: 0x8a6a1a,
+  roughness: 0.4,
+});
+const bench = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.85 });
 
 /** Spruce with three layered tiers of needles. */
 function pine(): THREE.Group {
@@ -99,7 +108,7 @@ function leaf(): THREE.Group {
 }
 
 /**
- * A small cottage on one cell, door and windows facing the viewer (+Z): white walls on a brown
+ * A small cottage on one cell, door and windows facing the viewer (+Z): cream walls on a brown
  * plinth, a steep gable roof with eaves, glowing windows with frames, and a brick chimney.
  */
 function house(): THREE.Group {
@@ -159,66 +168,107 @@ function house(): THREE.Group {
 }
 
 /**
- * Station on a 3 × 1 sandstone platform along local X (north is local -Z). White safety lines
- * mark long edges with an adjoining track (OT-05).
+ * Station on a 3 × 1 sandstone platform along local X, built like the house: a cream hall with
+ * lit windows and doors on both long sides, a terracotta gable roof, a clock tower on the ridge,
+ * green canopies on iron posts over both ends of the platform with benches under them, and a
+ * lamp at each end. Roofs and canopies turn white in winter.
  */
-function station(edges: ReadonlySet<PlatformEdge>, vertical: boolean): THREE.Group {
+function station(): THREE.Group {
   const group = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.055, 0.86), sandstoneSide);
-  base.position.y = 0.0275;
-  group.add(base);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.01, 0.8), sandstone);
-  deck.position.y = 0.06;
-  group.add(deck);
+  const add = (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const deckTop = 0.065;
+  add(new THREE.BoxGeometry(2.86, 0.055, 0.86), sandstoneSide, 0, 0.0275, 0);
+  add(new THREE.BoxGeometry(2.8, 0.01, 0.8), sandstone, 0, 0.06, 0);
+  // A paved band round the hall.
+  add(new THREE.BoxGeometry(1.4, 0.006, 0.5), paving, 0, deckTop + 0.003, 0);
 
-  // Local -Z is north for a horizontal station; for the vertical one (rotated +90° about Y)
-  // local -Z faces west (world -X) and +Z faces east.
-  const sides: [PlatformEdge, number][] = vertical
-    ? [
-        ["west", -1],
-        ["east", 1],
-      ]
-    : [
-        ["north", -1],
-        ["south", 1],
-      ];
-  for (const [edge, sign] of sides) {
-    if (!edges.has(edge)) continue;
-    const line = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.006, 0.066), safetyLine);
-    line.position.set(0, 0.068, sign * 0.35);
-    line.name = `platform-edge-${edge}`;
-    group.add(line);
-  }
-
-  const house = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.27, 0.34), walls);
-  house.position.y = 0.055 + 0.135;
-  group.add(house);
-  for (const [x, w, h, material] of [
-    [-0.55, 0.25, 0.09, windows],
-    [0, 0.24, 0.19, door],
-    [0.55, 0.25, 0.09, windows],
-  ] as const) {
-    for (const z of [-0.171, 0.171]) {
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.004), material);
-      pane.position.set(x, material === door ? 0.055 + h / 2 : 0.24, z);
-      group.add(pane);
-    }
-  }
+  // Hall: plinth, cream walls, terracotta gable roof with cream gable ends.
+  const wallTop = deckTop + 0.03 + 0.28;
+  add(new THREE.BoxGeometry(1.16, 0.03, 0.38), houseTrim, 0, deckTop + 0.015, 0);
+  add(new THREE.BoxGeometry(1.1, 0.28, 0.34), houseWalls, 0, deckTop + 0.03 + 0.14, 0);
   const gable = new THREE.Shape([
-    new THREE.Vector2(-0.24, 0),
-    new THREE.Vector2(0.24, 0),
-    new THREE.Vector2(0, 0.18),
+    new THREE.Vector2(-0.26, 0),
+    new THREE.Vector2(0.26, 0),
+    new THREE.Vector2(0, 0.17),
   ]);
-  const top = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(gable, { depth: 1.74, bevelEnabled: false }),
+  const top = add(
+    new THREE.ExtrudeGeometry(gable, { depth: 1.24, bevelEnabled: false }),
     roof,
+    -0.62,
+    wallTop,
+    0,
   );
   top.rotation.y = Math.PI / 2;
-  top.position.set(-0.87, 0.325, 0);
-  group.add(top);
-  const ridge = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.02, 0.03), ridgeCap);
-  ridge.position.y = 0.51;
-  group.add(ridge);
+  const end = new THREE.Shape([
+    new THREE.Vector2(-0.21, 0.012),
+    new THREE.Vector2(0.21, 0.012),
+    new THREE.Vector2(0, 0.14),
+  ]);
+  for (const side of [-1, 1]) {
+    const wall = add(new THREE.ShapeGeometry(end), houseWalls, side * 0.624, wallTop, 0);
+    wall.rotation.y = (side * Math.PI) / 2;
+  }
+  // Windows and a door on both long sides.
+  for (const z of [-1, 1]) {
+    const face = z * 0.171;
+    for (const x of [-0.42, -0.21, 0.21, 0.42]) {
+      add(new THREE.BoxGeometry(0.12, 0.12, 0.01), houseTrim, x, deckTop + 0.2, face);
+      add(new THREE.BoxGeometry(0.09, 0.09, 0.012), houseWindow, x, deckTop + 0.2, face);
+    }
+    add(new THREE.BoxGeometry(0.13, 0.2, 0.012), houseTrim, 0, deckTop + 0.03 + 0.1, face);
+  }
+  // Clock tower on the ridge with a pyramid roof and a clock on both faces.
+  const towerBase = wallTop + 0.08;
+  add(new THREE.BoxGeometry(0.2, 0.22, 0.2), houseWalls, 0, towerBase + 0.11, 0);
+  const cap = add(new THREE.ConeGeometry(0.17, 0.16, 4), roof, 0, towerBase + 0.22 + 0.08, 0);
+  cap.rotation.y = Math.PI / 4;
+  for (const z of [-1, 1]) {
+    const dial = add(
+      new THREE.CylinderGeometry(0.065, 0.065, 0.01, 20),
+      clockFace,
+      0,
+      towerBase + 0.12,
+      z * 0.104,
+    );
+    dial.rotation.x = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.01, 0.05, 0.006), iron, 0, towerBase + 0.14, z * 0.11);
+    const hour = add(
+      new THREE.BoxGeometry(0.035, 0.01, 0.006),
+      iron,
+      0.014,
+      towerBase + 0.12,
+      z * 0.11,
+    );
+    hour.rotation.z = 0.3;
+  }
+  // Canopies over both ends of the platform, on iron posts along the middle, benches under them.
+  for (const side of [-1, 1]) {
+    const middle = side * 0.98;
+    add(new THREE.BoxGeometry(0.66, 0.025, 0.64), canopy, middle, deckTop + 0.33, 0);
+    add(new THREE.BoxGeometry(0.66, 0.02, 0.02), iron, middle, deckTop + 0.31, 0.31);
+    add(new THREE.BoxGeometry(0.66, 0.02, 0.02), iron, middle, deckTop + 0.31, -0.31);
+    for (const x of [middle - 0.22, middle + 0.22]) {
+      add(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 6), iron, x, deckTop + 0.16, 0);
+    }
+    for (const z of [-0.17, 0.17]) {
+      add(new THREE.BoxGeometry(0.2, 0.02, 0.06), bench, middle, deckTop + 0.06, z);
+      add(new THREE.BoxGeometry(0.2, 0.06, 0.014), bench, middle, deckTop + 0.09, z * 0.82);
+    }
+    // A lamp at the platform end.
+    add(new THREE.CylinderGeometry(0.012, 0.016, 0.34, 6), iron, side * 1.36, deckTop + 0.17, 0);
+    add(new THREE.SphereGeometry(0.035, 10, 8), lampGlow, side * 1.36, deckTop + 0.36, 0);
+  }
   return group;
 }
 
@@ -228,8 +278,6 @@ type SceneryTemplate = "pine" | "leaf" | "house" | "station-h" | "station-v";
 interface Part {
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.Material;
-  /** Safety lines show only on platform edges with an adjoining track. */
-  readonly edge: PlatformEdge | null;
 }
 
 /**
@@ -247,29 +295,20 @@ function build(kind: SceneryTemplate): THREE.Group {
     case "house":
       return house();
     case "station-h":
-      return station(new Set(["north", "south"]), false);
     case "station-v":
-      return station(new Set(["west", "east"]), true);
+      return station();
   }
 }
 
-/**
- * The template's meshes merged per material (and per platform edge, so safety lines stay
- * optional), each baked into the template's frame.
- */
+/** The template's meshes merged per material, each baked into the template's frame. */
 function partsOf(kind: SceneryTemplate): readonly Part[] {
   let parts = templates.get(kind);
   if (!parts) {
     const root = build(kind);
     root.updateMatrixWorld(true);
-    const pieces: {
-      material: THREE.Material;
-      edge: PlatformEdge | null;
-      geometries: THREE.BufferGeometry[];
-    }[] = [];
+    const pieces: { material: THREE.Material; geometries: THREE.BufferGeometry[] }[] = [];
     root.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
-      const edge = (/^platform-edge-(\w+)$/.exec(object.name)?.[1] ?? null) as PlatformEdge | null;
       const material = object.material as THREE.Material;
       const source = object.geometry as THREE.BufferGeometry;
       const geometry = (source.index ? source.toNonIndexed() : source.clone()).applyMatrix4(
@@ -279,19 +318,19 @@ function partsOf(kind: SceneryTemplate): readonly Part[] {
       for (const name of Object.keys(geometry.attributes)) {
         if (name !== "position" && name !== "normal") geometry.deleteAttribute(name);
       }
-      let piece = pieces.find((other) => other.material === material && other.edge === edge);
+      let piece = pieces.find((other) => other.material === material);
       if (!piece) {
-        piece = { material, edge, geometries: [] };
+        piece = { material, geometries: [] };
         pieces.push(piece);
       }
       piece.geometries.push(geometry);
     });
-    parts = pieces.map(({ material, edge, geometries }) => {
+    parts = pieces.map(({ material, geometries }) => {
       const geometry = mergeGeometries(geometries);
       geometries.forEach((piece) => {
         piece.dispose();
       });
-      return { geometry, material, edge };
+      return { geometry, material };
     });
     templates.set(kind, parts);
   }
@@ -306,7 +345,6 @@ function partsOf(kind: SceneryTemplate): readonly Part[] {
 export function createSceneryMeshes(layout: Layout): THREE.Group {
   const group = new THREE.Group();
   group.name = "scenery";
-  const edges = stationEdges(layout);
   const placed = new Map<Part, THREE.Matrix4[]>();
   const order: Part[] = [];
   const placement = new THREE.Matrix4();
@@ -318,9 +356,7 @@ export function createSceneryMeshes(layout: Layout): THREE.Group {
       def.kind === "station" ? (vertical ? "station-v" : "station-h") : def.kind;
     placement.makeRotationY(vertical ? Math.PI / 2 : 0);
     placement.setPosition(item.x + def.w / 2, 0, item.y + def.h / 2);
-    const itemEdges = edges.get(item.uid);
     for (const part of partsOf(kind)) {
-      if (part.edge && !itemEdges?.has(part.edge)) continue;
       let matrices = placed.get(part);
       if (!matrices) {
         matrices = [];
