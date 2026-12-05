@@ -31,7 +31,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - **Arrows:** the `DriveSession` projector uses a fixed copy of the overview camera (`Stage.toReferenceClient`), never the moving camera, so arrows mean the same in every camera mode.
 - **Smoke** (`src/render/train.ts`, styles in `src/render/rolling-stock.ts` `SMOKE`): camera-facing sprites using four canvas textures, drawn once from a fixed seed. Each texture is a round, uneven puff (`puffLumps`): a central body and 6–8 bulges inside the inscribed circle, painted in the sky clouds' gradient with a rim and highlights. A puff picks a texture at random, is tinted per locomotive and is anchored by its bottom on the emitter. Each puff is fully opaque for the first 30% of its life and then fades out with a smoothstep (`cloudOpacity`). Steam emits 3.2 puffs/s over a 1.15 s life (about 3.7 in view), and at most 16 puffs exist at once.
 - **Random events** (`src/game/ambient.ts`, `src/render/ambient.ts`):
-  - `AmbientDirector` (pure) decides when each event starts and which one, and `butterflyCell` chooses where the butterflies gather.
+  - `AmbientDirector` (pure) decides when each event starts and which one, drawing only from the events of the season (`AMBIENT_SEASONS`), and `butterflyCell` chooses where the butterflies gather.
   - `AmbientView` builds each event from primitives, animates it and disposes of it when it ends.
   - The events run on real elapsed time capped at 0.5 s per frame, not the train's 0.1 s cap, so they keep their pace on slow devices.
   - The Jedź loop renders only while an event is showing (or the train, camera or smoke needs it). Between events it stops and a timer restarts it when the next one is due, so a still scene costs no frames.

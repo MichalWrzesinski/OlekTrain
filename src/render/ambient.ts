@@ -153,7 +153,7 @@ function birds(random: () => number): Running {
   };
 }
 
-// ---- 4. Plane -------------------------------------------------------------------------
+// ---- 3. Plane -------------------------------------------------------------------------
 
 function plane(random: () => number): Running {
   const group = new THREE.Group();
@@ -193,6 +193,149 @@ function plane(random: () => number): Running {
       // A gentle rock of the wings.
       aircraft.rotation.x = Math.sin(t * 1.3) * 0.08;
       propeller.rotation.x = t * 40;
+      return t < duration;
+    },
+  };
+}
+
+// ---- 4. Santa's sleigh with reindeer (winter) ----------------------------------------------
+
+/** One reindeer, nose +X; returns the group and its legs for the gallop. */
+function reindeer(lead: boolean) {
+  const group = new THREE.Group();
+  const fur = toy(0x8a5a33, 0.8);
+  const pale = toy(0xe9d6b8, 0.85);
+  const antler = toy(0x5b3a1e, 0.8);
+  const body = mesh(new THREE.CapsuleGeometry(0.05, 0.14, 4, 10), fur);
+  body.rotation.z = Math.PI / 2;
+  const neck = mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.09, 8), fur);
+  neck.position.set(0.1, 0.06, 0);
+  neck.rotation.z = -0.6;
+  const head = mesh(new THREE.SphereGeometry(0.038, 10, 8), fur);
+  head.scale.set(1.35, 0.9, 0.9);
+  head.position.set(0.14, 0.11, 0);
+  const nose = mesh(
+    new THREE.SphereGeometry(lead ? 0.017 : 0.012, 8, 6),
+    lead ? toy(0xff2a1f, 0.3) : toy(0x2a211c, 0.4),
+  );
+  nose.position.set(0.19, 0.105, 0);
+  const tail = mesh(new THREE.SphereGeometry(0.02, 6, 5), pale);
+  tail.position.set(-0.12, 0.02, 0);
+  group.add(body, neck, head, nose, tail);
+  for (const side of [-1, 1]) {
+    const beam = mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.08, 5), antler);
+    beam.position.set(0.12, 0.17, side * 0.025);
+    beam.rotation.set(side * 0.5, 0, 0.3);
+    const tine = mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.04, 5), antler);
+    tine.position.set(0.14, 0.19, side * 0.04);
+    tine.rotation.set(side * 0.2, 0, -0.6);
+    group.add(beam, tine);
+  }
+  const legs = [-1, 1].flatMap((end) =>
+    [-1, 1].map((side) => {
+      const hip = new THREE.Group();
+      hip.position.set(end * 0.07, -0.03, side * 0.03);
+      const leg = mesh(new THREE.CylinderGeometry(0.009, 0.008, 0.09, 6), fur);
+      leg.position.y = -0.045;
+      hip.add(leg);
+      group.add(hip);
+      return { hip, end };
+    }),
+  );
+  return { group, legs };
+}
+
+function sleigh(random: () => number): Running {
+  const group = new THREE.Group();
+  const red = toy(0xd93623, 0.5);
+  const gold = toy(0xf4c542, 0.4);
+  const white = toy(0xfffaf0, 0.9);
+  const skin = toy(0xf4c7a1, 0.7);
+  const sack = toy(0x8a6a3e, 0.85);
+  const harness = toy(0x5b3a1e, 0.8);
+  // The sleigh: a red body with a curled front, gold runners.
+  const ride = new THREE.Group();
+  const box = mesh(new THREE.BoxGeometry(0.3, 0.1, 0.18), red);
+  box.position.y = 0.08;
+  const back = mesh(new THREE.BoxGeometry(0.05, 0.12, 0.18), red);
+  back.position.set(-0.14, 0.17, 0);
+  const curl = mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 12, Math.PI), red);
+  curl.position.set(0.16, 0.1, 0);
+  curl.rotation.z = -Math.PI / 2;
+  ride.add(box, back, curl);
+  for (const side of [-1, 1]) {
+    const runner = mesh(new THREE.BoxGeometry(0.36, 0.012, 0.012), gold);
+    runner.position.set(0.01, 0.005, side * 0.08);
+    const tip = mesh(new THREE.TorusGeometry(0.03, 0.006, 5, 10, Math.PI), gold);
+    tip.position.set(0.19, 0.035, side * 0.08);
+    tip.rotation.z = -Math.PI / 2;
+    const post = mesh(new THREE.BoxGeometry(0.01, 0.05, 0.01), gold);
+    post.position.set(-0.08, 0.03, side * 0.08);
+    const post2 = post.clone();
+    post2.position.x = 0.08;
+    ride.add(runner, tip, post, post2);
+  }
+  // Santa: red coat, white beard and trim, a red hat with a white bobble.
+  const santa = new THREE.Group();
+  const coat = mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.12, 12), red);
+  coat.position.y = 0.19;
+  const trim = mesh(new THREE.TorusGeometry(0.063, 0.01, 6, 14), white);
+  trim.rotation.x = Math.PI / 2;
+  trim.position.y = 0.135;
+  const face = mesh(new THREE.SphereGeometry(0.04, 12, 10), skin);
+  face.position.y = 0.285;
+  const beard = mesh(new THREE.SphereGeometry(0.038, 10, 8), white);
+  beard.scale.set(0.8, 1, 1);
+  beard.position.set(0.022, 0.26, 0);
+  const hat = mesh(new THREE.ConeGeometry(0.038, 0.08, 12), red);
+  hat.position.set(-0.005, 0.345, 0);
+  hat.rotation.z = 0.35;
+  const brim = mesh(new THREE.TorusGeometry(0.036, 0.01, 6, 14), white);
+  brim.rotation.x = Math.PI / 2;
+  brim.position.y = 0.31;
+  const bobble = mesh(new THREE.SphereGeometry(0.014, 8, 6), white);
+  bobble.position.set(-0.02, 0.385, 0);
+  santa.add(coat, trim, face, beard, hat, brim, bobble);
+  santa.position.x = -0.03;
+  const bag = mesh(new THREE.SphereGeometry(0.06, 10, 8), sack);
+  bag.scale.set(0.9, 1.1, 0.9);
+  bag.position.set(-0.1, 0.18, 0);
+  ride.add(santa, bag);
+  // Two pairs of reindeer ahead, the lead pair with red noses, on reins.
+  const team = [
+    { x: 0.5, z: -0.06, lead: false },
+    { x: 0.5, z: 0.06, lead: false },
+    { x: 0.82, z: -0.06, lead: true },
+    { x: 0.82, z: 0.06, lead: true },
+  ].map(({ x, z, lead }) => {
+    const deer = reindeer(lead);
+    deer.group.position.set(x, 0.12, z);
+    return deer;
+  });
+  const reins = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.7, 4), harness);
+  reins.rotation.z = Math.PI / 2;
+  reins.position.set(0.52, 0.17, 0);
+  group.add(ride, reins, ...team.map((deer) => deer.group));
+  group.scale.setScalar(2.2);
+  const z = 1 + random();
+  const height = 2.3 + random() * 0.3;
+  // Enters and leaves beyond the edges of the overview, like the plane.
+  const duration = 16;
+  let t = 0;
+  return {
+    kind: "sleigh",
+    object: group,
+    update(seconds) {
+      t += seconds;
+      // Flies across like the plane, rising and dipping gently.
+      group.position.set(-16 + 50 * (t / duration), height + Math.sin(t * 1.6) * 0.08, z);
+      group.rotation.z = Math.cos(t * 1.6) * 0.05;
+      // Gallop: front and back legs swing in opposite phase, each deer a little out of step.
+      team.forEach(({ group: deer, legs }, index) => {
+        const phase = t * 11 + index * 0.9;
+        deer.position.y = 0.12 + Math.abs(Math.sin(phase)) * 0.02;
+        for (const { hip, end } of legs) hip.rotation.z = Math.sin(phase) * 0.7 * end;
+      });
       return t < duration;
     },
   };
@@ -313,6 +456,7 @@ export class AmbientView {
     if (kind === "balloon") running = balloon(r);
     else if (kind === "birds") running = birds(r);
     else if (kind === "plane") running = plane(r);
+    else if (kind === "sleigh") running = sleigh(r);
     else if (cell) running = butterflies(cell, r);
     if (!running) return;
     this.current = running;
