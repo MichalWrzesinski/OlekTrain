@@ -39,6 +39,8 @@ export function createSlot(
   initial: string,
   choices: readonly SlotOption[],
   commit: (index: number) => void,
+  /** Called when the opener opens the options (not when it closes them). */
+  onOpen?: () => void,
 ): Slot {
   const group = document.createElement("div");
   group.className = "slot";
@@ -68,6 +70,7 @@ export function createSlot(
     openSlot = slot;
     opener.setAttribute("aria-expanded", "true");
     options.hidden = false;
+    onOpen?.();
     buttons[0]?.focus();
   });
   group.append(opener, options);
