@@ -94,7 +94,7 @@ function legs(summer: THREE.Object3D[], winter: THREE.Object3D[]): THREE.Group {
     cuff.position.y = 0.08;
     const foot = mesh(new THREE.SphereGeometry(0.04, 16, 10), MATERIALS.boot);
     foot.scale.set(0.92, 0.62, 1.38);
-    foot.position.set(0, 0.022, 0.014);
+    foot.position.set(0, 0.025, 0.014);
     boot.add(shaft, cuff, foot);
     boot.position.x = side * 0.042;
     group.add(tights, boot);
@@ -227,8 +227,9 @@ function arm(side: -1 | 1, winter: THREE.Object3D[]): Arm {
 }
 
 /**
- * The greeting: both arms up and out, forearms upright, and both hands waving together
- * (mirrored) from the elbow, with a slight sway at the shoulder. `phase` 0 is the rest pose.
+ * The greeting: both arms up and out, forearms raised and leaning outwards, and both hands
+ * waving together (mirrored) from the elbow, with a slight sway at the shoulder. `poseArm` at
+ * time 0 is the rest pose.
  */
 const WAVE = {
   shoulder: 2.25,
@@ -445,9 +446,12 @@ export interface GirlFigure {
   readonly group: THREE.Group;
   /** Advance the wave by `seconds`. */
   animate(seconds: number): void;
-  /** Hold the greeting pose (hand raised) while nothing animates. */
+  /** Hold the greeting pose (both hands raised) while nothing animates. */
   rest(): void;
-  /** Dress for winter (coat and hat) or summer (the floral dress). */
+  /**
+   * Dress for winter (coat, hat, black tights and brown boots) or summer (the floral dress, bare
+   * legs and pink shoes). Every winter part has a summer counterpart that is hidden, and back.
+   */
   setWinter(winter: boolean): void;
 }
 
