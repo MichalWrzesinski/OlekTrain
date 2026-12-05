@@ -11,6 +11,7 @@ interface Probe {
   poses(): Pose[];
   items(): { uid: number; defId: string; x: number; y: number }[];
   cellCenter(x: number, y: number): { x: number; y: number } | null;
+  figure(): { x: number; y: number } | null;
   toClient(x: number, y: number): { x: number; y: number; visible: boolean } | null;
 }
 

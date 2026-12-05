@@ -29,6 +29,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - **Jedź follow camera** (`src/render/follow-camera.ts`): while the train runs the aim point moves from the overview aim (10, 9.98) to the consist centre and the distance shrinks to 0.189 of the overview (11.21 → 2.12 units). Pitch, yaw and FOV stay unchanged. Zoom in/out takes 0.9 s (smoothstep); the aim lags the train with a 0.3 s time constant. `prefers-reduced-motion: reduce` keeps the overview. Turnout controls follow the camera every frame and hide while their turnout is off-screen.
 - **Jedź first-person camera** (`src/render/cab-camera.ts`): eye 0.3 ahead of the locomotive centre at height 0.3, aimed at a ground point 2.6 ahead along the heading; the heading follows the track tangent with a 0.08 s time constant and snaps on reversal. Near plane 0.03 in this mode (0.2 otherwise). Off-screen and behind-camera turnouts have no control.
 - **Arrows:** the `DriveSession` projector uses a fixed copy of the overview camera (`Stage.toReferenceClient`), never the moving camera, so arrows mean the same in every camera mode.
+- **Girl figure** (`src/render/girl.ts`, placement `src/game/figure.ts`): built from Three.js primitives (no texture or model file), modelled 0.62 units tall and drawn at 1.4× so she reads from the overview; she waves while the Jedź loop runs.
 - The island outline comes from `docs/design/prototype/assets/wyspa-z-gory.svg` mapped into board units, so both cameras show one shape.
 
 ## Frame time
