@@ -20,4 +20,4 @@ Owner request (2026-12-05): the driving controls have too many arrows and it is 
 ## Report
 
 - Met locally on 2026-12-05.
-- Gaps filled by the agent: the palette icon was redrawn as a one-colour silhouette (the window cut out, wheels apart from the body) so it reads in a single colour.
+- Gaps filled by the agent: the palette icon was redrawn as a one-colour silhouette (the window cut out, wheels apart from the body) so it reads in a single colour, and a third, smaller middle wheel was added (the palette icon has two).
