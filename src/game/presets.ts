@@ -1,10 +1,12 @@
 import { layoutFrom, type Layout } from "./board";
 
-/** A rectangular loop of four curves joined by straights; footprint w × h cells. */
-export function loopLayout(x: number, y: number, w: number, h: number): Layout {
+type Entry = readonly [string, number, number];
+
+/** Entries of a rectangular loop of four curves joined by straights; footprint w × h cells. */
+export function loopEntries(x: number, y: number, w: number, h: number): Entry[] {
   const right = x + w - 2;
   const bottom = y + h - 2;
-  const entries: [string, number, number][] = [
+  const entries: Entry[] = [
     ["curve-es", x, y],
     ["curve-sw", right, y],
     ["curve-wn", right, bottom],
@@ -16,22 +18,12 @@ export function loopLayout(x: number, y: number, w: number, h: number): Layout {
   for (let row = y + 2; row < bottom; row += 2) {
     entries.push(["straight-v", x, row], ["straight-v", right + 1, row]);
   }
-  return layoutFrom(entries);
+  return entries;
 }
 
-/** The three ready-to-drive loops offered by Start: 10 × 6, 14 × 8 and 18 × 10. */
-export const PRESETS: readonly (() => Layout)[] = [
-  () => loopLayout(5, 2, 10, 6),
-  () => loopLayout(3, 1, 14, 8),
-  () => loopLayout(1, 0, 18, 10),
-];
-
-/** Choose a preset index different from `previous` (null on the first Start of a run). */
-export function choosePreset(previous: number | null, random: () => number): number {
-  const available = PRESETS.map((_, index) => index).filter((index) => index !== previous);
-  const pick = available[Math.min(Math.floor(random() * available.length), available.length - 1)];
-  if (pick === undefined) throw new Error("No preset available");
-  return pick;
+/** A rectangular loop of four curves joined by straights; footprint w × h cells. */
+export function loopLayout(x: number, y: number, w: number, h: number): Layout {
+  return layoutFrom(loopEntries(x, y, w, h));
 }
 
 /** Small deterministic PRNG (mulberry32) for tests and reproducible sessions. */
@@ -45,8 +37,6 @@ export function seededRandom(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-type Entry = readonly [string, number, number];
 
 /** Outer 18 × 10 ring without its top and bottom runs (those carry each map's turnouts). */
 const RING_CORNERS: readonly Entry[] = [
@@ -249,13 +239,61 @@ const GRAND_JUNCTION: readonly Entry[] = [
   ["pine", 16, 7],
 ];
 
-/** Ready-made maps offered by Losuj: two medium and two very advanced networks. */
+const without = (entries: readonly Entry[], drop: readonly Entry[]) =>
+  entries.filter(([id, x, y]) => !drop.some(([d, dx, dy]) => d === id && dx === x && dy === y));
+
+/** A wooded square of trees inside each loop: oak, two pines across two rows, oak. */
+const grove = (x: number): Entry[] => [
+  ["leaf", x + 1, 3],
+  ["leaf", x + 2, 3],
+  ["leaf", x, 4],
+  ["pine", x + 1, 4],
+  ["pine", x + 2, 4],
+  ["leaf", x + 3, 4],
+  ["leaf", x, 5],
+  ["pine", x + 1, 5],
+  ["pine", x + 2, 5],
+  ["leaf", x + 3, 5],
+  ["leaf", x + 1, 6],
+  ["leaf", x + 2, 6],
+];
+
+/**
+ * Medium (owner's sketch, 2026-12-05): two 8 × 8 loops at the ends of the board joined by a
+ * link between their inner sides, a station above and below each loop and a grove in each.
+ */
+const TWIN_LOOPS: readonly Entry[] = [
+  ...without(loopEntries(0, 1, 8, 8), [["straight-v", 7, 5]]),
+  ...without(loopEntries(12, 1, 8, 8), [["straight-v", 12, 5]]),
+  // Each link turnout replaces the lower straight of a loop's inner side.
+  ["turnout-v-rn", 7, 5],
+  ["straight-h", 9, 5],
+  ["turnout-v-rm", 11, 5],
+  ["station-h", 2, 0],
+  ["station-h", 15, 0],
+  ["station-h", 2, 9],
+  ["station-h", 15, 9],
+  ...grove(2),
+  ...grove(14),
+];
+
+/** Ready-made maps offered by Losuj (and by Start without a saved layout). */
 export const RANDOM_MAPS: readonly { readonly name: string; readonly make: () => Layout }[] = [
   { name: "Dwie mijanki", make: () => layoutFrom(TWO_PASSING_LOOPS) },
   { name: "Boczne objazdy", make: () => layoutFrom(SIDE_BYPASS_RING) },
   { name: "Węzeł z przejazdami", make: () => layoutFrom(CROSSOVER_JUNCTION) },
   { name: "Wielki węzeł", make: () => layoutFrom(GRAND_JUNCTION) },
+  { name: "Dwie pętle", make: () => layoutFrom(TWIN_LOOPS) },
 ];
+
+/** Index of the ready map that `layout` is, unchanged; null for any other board. */
+export function readyMapIndex(layout: Layout): number | null {
+  const key = (items: Layout["items"]) =>
+    items.map(({ defId, x, y }) => `${defId}@${String(x)},${String(y)}`).join(";");
+  const wanted = key(layout.items);
+  const index = RANDOM_MAPS.findIndex((map) => key(map.make().items) === wanted);
+  return index < 0 ? null : index;
+}
 
 /** Choose a map index different from `previous`. */
 export function chooseMap(previous: number | null, random: () => number): number {

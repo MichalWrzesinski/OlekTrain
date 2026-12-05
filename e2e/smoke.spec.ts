@@ -23,11 +23,16 @@ test("Start opens Build with a preset and Drive switches the view (CP-001 smoke)
       page.getByRole("button", { name, exact: true }).boundingBox(),
     ),
   );
+  const gaps: number[] = [];
   for (let i = 1; i < row.length; i++) {
     const [left, right] = [row[i - 1], row[i]];
-    expect(left && right && right.x > left.x + left.width - 1).toBe(true);
-    expect(Math.abs((left?.y ?? 0) - (right?.y ?? 1))).toBeLessThan(2);
+    if (!left || !right) throw new Error("icon not laid out");
+    gaps.push(right.x - (left.x + left.width));
+    expect(Math.abs(left.y - right.y)).toBeLessThan(2);
   }
+  // Evenly spaced.
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+  expect(Math.min(...gaps)).toBeGreaterThan(0);
 
   await drive.click();
   await expect(drive).toBeHidden();

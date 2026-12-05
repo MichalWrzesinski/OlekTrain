@@ -1,6 +1,6 @@
 # TASK-009 Icon controls, camera slot, girl in a dress facing the locomotive
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-008
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-008
 
 ## Goal and scope
 
