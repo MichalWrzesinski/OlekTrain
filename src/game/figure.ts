@@ -30,3 +30,16 @@ export function chooseFigureCell(
   const pool = others.length > 0 ? others : free;
   return pool[Math.min(Math.floor(random() * pool.length), pool.length - 1)] ?? null;
 }
+
+/**
+ * Cell where the snowman stands in a winter Jedź: a random free cell other than the girl's.
+ * Null when there is no such cell.
+ */
+export function chooseSnowmanCell(
+  layout: Layout,
+  random: () => number,
+  girl: Cell | null,
+): Cell | null {
+  const pool = freeCells(layout).filter((cell) => !girl || cell.x !== girl.x || cell.y !== girl.y);
+  return pool[Math.min(Math.floor(random() * pool.length), pool.length - 1)] ?? null;
+}

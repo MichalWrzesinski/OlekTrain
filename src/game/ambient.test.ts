@@ -4,11 +4,10 @@ import {
   AMBIENT_TIMING,
   AmbientDirector,
   butterflyCell,
-  HARE_CLEARANCE,
-  hareCell,
   type AmbientKind,
 } from "./ambient";
 import { EMPTY_LAYOUT, layoutFrom, occupantAt } from "./board";
+import { chooseSnowmanCell } from "./figure";
 import { RANDOM_MAPS, seededRandom } from "./presets";
 
 /** Run a director for `seconds` in 0.1 s frames; each event "shows" for `show` seconds. */
@@ -54,53 +53,28 @@ describe("ambient events", () => {
     expect(events.some((e) => e.kind === "butterflies")).toBe(false);
   });
 
-  it("puts the hare on a free cell next to a track, away from the girl", () => {
+  it("never schedules the removed hare", () => {
+    const events = run(new AmbientDirector(seededRandom(9), "summer"), 1200);
+    expect(events.map((e) => e.kind)).not.toContain("hare");
+  });
+
+  it("stands the winter snowman on a free cell, never the girl's", () => {
     const random = seededRandom(5);
     for (const map of RANDOM_MAPS) {
       const layout = map.make();
       for (let i = 0; i < 20; i++) {
-        const avoid = { x: 0, y: 5 };
-        const cell = hareCell(layout, random, avoid);
+        const girl = { x: 0, y: 9 };
+        const cell = chooseSnowmanCell(layout, random, girl);
         if (!cell) throw new Error("cell expected");
         expect(occupantAt(layout, cell.x, cell.y)).toBeUndefined();
-        expect(cell).not.toEqual(avoid);
-        const neighbours = [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ].map(([dx = 0, dy = 0]) => occupantAt(layout, cell.x + dx, cell.y + dy));
-        expect(neighbours.some((item) => item && !["pine", "leaf"].includes(item.defId))).toBe(
-          true,
-        );
+        expect(cell).not.toEqual(girl);
       }
     }
-    expect(hareCell(EMPTY_LAYOUT, random, null)).toBeNull();
-  });
-
-  it("keeps the hare away from the locomotive", () => {
-    const random = seededRandom(7);
-    const layout = RANDOM_MAPS[0]?.make() ?? EMPTY_LAYOUT;
-    const locomotive = { x: 10, y: 5 };
-    for (let i = 0; i < 50; i++) {
-      const cell = hareCell(layout, random, null, locomotive);
-      if (!cell) throw new Error("cell expected");
-      const distance = Math.hypot(cell.x + 0.5 - locomotive.x, cell.y + 0.5 - locomotive.y);
-      expect(distance).toBeGreaterThanOrEqual(HARE_CLEARANCE);
-    }
-  });
-
-  it("picks another event straight away when one is skipped, never the skipped kind", () => {
-    const director = new AmbientDirector(seededRandom(8), "summer");
-    let kind: AmbientKind | null = null;
-    for (let t = 0; t < 10 && !kind; t += 0.1) kind = director.update(0.1, false);
-    if (!kind) throw new Error("event expected");
-    expect(director.remaining).toBeGreaterThanOrEqual(AMBIENT_TIMING.gapMin);
-    director.skip();
-    expect(director.remaining).toBe(0);
-    const next = director.update(0.1, false);
-    expect(next).not.toBeNull();
-    expect(next).not.toBe(kind);
+    // A full board leaves no room.
+    const full = layoutFrom(
+      Array.from({ length: 200 }, (_, i) => ["pine", i % 20, Math.floor(i / 20)] as const),
+    );
+    expect(chooseSnowmanCell(full, random, null)).toBeNull();
   });
 
   it("gathers butterflies round a broadleaf tree when there is one", () => {

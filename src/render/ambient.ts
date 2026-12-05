@@ -156,81 +156,6 @@ function birds(random: () => number): Running {
   };
 }
 
-// ---- 3. Hare by the line -----------------------------------------------------------------
-
-function hare(cell: Cell, season: Season, random: () => number): Running {
-  const group = new THREE.Group();
-  // A white hare in winter, brown in summer.
-  const fur = toy(season === "winter" ? 0xf3f1ec : 0xa47a55, 0.85);
-  const light = toy(0xf6efe4, 0.85);
-  const dark = toy(0x2a211c, 0.4);
-  const body = mesh(new THREE.SphereGeometry(0.09, 12, 10), fur);
-  body.scale.set(0.85, 0.85, 1.25);
-  body.position.set(0, 0.09, 0);
-  const head = mesh(new THREE.SphereGeometry(0.055, 12, 10), fur);
-  head.position.set(0, 0.17, 0.1);
-  const ears = [-1, 1].map((side) => {
-    const ear = mesh(new THREE.CapsuleGeometry(0.016, 0.1, 4, 8), fur);
-    ear.position.set(side * 0.025, 0.25, 0.08);
-    ear.rotation.set(-0.25, 0, side * -0.18);
-    return ear;
-  });
-  const tail = mesh(new THREE.SphereGeometry(0.03, 8, 6), light);
-  tail.position.set(0, 0.11, -0.12);
-  const eyes = [-1, 1].map((side) => {
-    const eye = mesh(new THREE.SphereGeometry(0.01, 6, 6), dark);
-    eye.position.set(side * 0.035, 0.185, 0.14);
-    return eye;
-  });
-  const nose = mesh(new THREE.SphereGeometry(0.009, 6, 6), toy(0xe98aa8, 0.5));
-  nose.position.set(0, 0.165, 0.155);
-  group.add(body, head, ...ears, tail, ...eyes, nose);
-  // Toy-sized, like the girl: big enough to spot from the overview.
-  const size = 1.8;
-  const home = { x: cell.x + 0.5, y: cell.y + 0.5 };
-  group.position.set(home.x, 0, home.y);
-  group.rotation.y = random() * Math.PI * 2;
-  const stay = 14;
-  let t = 0;
-  // Once the train comes near, the hare bounds away from it and disappears.
-  let fleeing: { t: number; dx: number; dy: number } | null = null;
-  return {
-    kind: "hare",
-    object: group,
-    update(seconds, locomotive) {
-      t += seconds;
-      if (!fleeing) {
-        const near = locomotive && Math.hypot(locomotive.x - home.x, locomotive.y - home.y) < 1.8;
-        if (near || t > stay) {
-          const awayX = locomotive ? home.x - locomotive.x : Math.cos(group.rotation.y);
-          const awayY = locomotive ? home.y - locomotive.y : Math.sin(group.rotation.y);
-          const length = Math.hypot(awayX, awayY) || 1;
-          fleeing = { t: 0, dx: awayX / length, dy: awayY / length };
-          group.rotation.y = Math.atan2(fleeing.dx, fleeing.dy);
-        } else {
-          // Sitting: an ear twitch and a little sniff.
-          const appear = Math.min(1, t / 0.4);
-          group.scale.setScalar(size * smooth(appear));
-          head.position.y = 0.17 + Math.sin(t * 9) * 0.004;
-          const [first] = ears;
-          if (first) first.rotation.x = -0.25 + Math.max(0, Math.sin(t * 2.3) - 0.85) * 1.6;
-          return true;
-        }
-      }
-      fleeing.t += seconds;
-      const hops = fleeing.t * 3.2;
-      const travel = fleeing.t * 1.6;
-      group.position.set(
-        home.x + fleeing.dx * travel,
-        Math.abs(Math.sin(hops * Math.PI)) * 0.25,
-        home.y + fleeing.dy * travel,
-      );
-      group.scale.setScalar(size * Math.max(0, 1 - Math.max(0, fleeing.t - 0.9) / 0.4));
-      return fleeing.t < 1.3;
-    },
-  };
-}
-
 // ---- 4. Plane towing a banner ------------------------------------------------------------
 
 function bannerTexture(text: string): THREE.Texture {
@@ -406,7 +331,7 @@ function disposeTree(object: THREE.Object3D): void {
 
 export interface AmbientStart {
   readonly kind: AmbientKind;
-  /** Board cell for the hare or the butterflies. */
+  /** Board cell for the butterflies. */
   readonly cell: Cell | null;
   readonly season: Season;
 }
@@ -424,15 +349,14 @@ export class AmbientView {
     return this.current?.kind ?? null;
   }
 
-  start({ kind, cell, season }: AmbientStart): void {
+  start({ kind, cell }: AmbientStart): void {
     this.clear();
     const r = this.random;
     let running: Running | null = null;
     if (kind === "balloon") running = balloon(r);
     else if (kind === "birds") running = birds(r);
     else if (kind === "plane") running = plane(r);
-    else if (kind === "hare" && cell) running = hare(cell, season, r);
-    else if (kind === "butterflies" && cell) running = butterflies(cell, r);
+    else if (cell) running = butterflies(cell, r);
     if (!running) return;
     this.current = running;
     this.group.add(running.object);

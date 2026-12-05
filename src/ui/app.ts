@@ -22,8 +22,8 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
-import { AmbientDirector, butterflyCell, hareCell, type Season } from "../game/ambient";
-import { chooseFigureCell, type Cell } from "../game/figure";
+import { AmbientDirector, butterflyCell, type Season } from "../game/ambient";
+import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
@@ -487,14 +487,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const kind = state.ambient?.update(seconds, stage.ambientActive !== null) ?? null;
     if (kind) {
       const cell =
-        kind === "hare"
-          ? hareCell(state.layout, random, state.figure, locomotive)
-          : kind === "butterflies"
-            ? butterflyCell(state.layout, random, state.figure)
-            : null;
-      // No room for the hare (dense board or train nearby): another event comes instead.
-      if (kind === "hare" && !cell) state.ambient?.skip();
-      else stage.startAmbient({ kind, cell, season: stage.season });
+        kind === "butterflies" ? butterflyCell(state.layout, random, state.figure) : null;
+      stage.startAmbient({ kind, cell, season: stage.season });
     }
     stage.animateAmbient(seconds, locomotive);
   }
@@ -666,8 +660,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
       });
       // A new spot for the girl on every entry into Jedź.
       state.figure = chooseFigureCell(state.layout, random, state.figure);
-      // The season chosen in Buduj decides the random events of the day.
+      // The season chosen in Buduj decides the random events of the day; in winter a snowman
+      // also stands on another free cell.
       stage.setFigure(state.figure);
+      stage.setSnowman(
+        state.season === "winter" ? chooseSnowmanCell(state.layout, random, state.figure) : null,
+      );
       state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, state.season);
     }
     showTurnoutControls();
@@ -896,6 +894,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         figure: () => (stage?.figureVisible ? state.figure : null),
         figureYaw: () => stage?.figureYaw ?? 0,
         season: () => stage?.season ?? "summer",
+        snowman: () => stage?.snowmanCell ?? null,
         ambient: () => stage?.ambientActive ?? null,
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,

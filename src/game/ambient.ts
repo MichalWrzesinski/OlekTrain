@@ -1,22 +1,15 @@
-import { BOARD_COLUMNS, BOARD_ROWS, occupantAt, type Layout } from "./board";
-import { definition } from "./catalogue";
+import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "./board";
 import { freeCells, type Cell } from "./figure";
 
 /**
  * Random ambient events in Jedź (owner request 2026-12-05): purely visual, they never touch the
  * simulation. A balloon or a plane with a banner crosses the sky, a flock of birds flies over,
- * a hare sits by the line until the train comes, butterflies flutter round a tree.
+ * butterflies flutter round a tree. (The hare was removed on 2026-12-05.)
  */
-export type AmbientKind = "balloon" | "birds" | "hare" | "plane" | "butterflies";
+export type AmbientKind = "balloon" | "birds" | "plane" | "butterflies";
 export type Season = "summer" | "winter";
 
-export const AMBIENT_KINDS: readonly AmbientKind[] = [
-  "balloon",
-  "birds",
-  "hare",
-  "plane",
-  "butterflies",
-];
+export const AMBIENT_KINDS: readonly AmbientKind[] = ["balloon", "birds", "plane", "butterflies"];
 
 /** Seconds before the first event after entering Jedź, and between events. */
 export const AMBIENT_TIMING = {
@@ -64,51 +57,12 @@ export class AmbientDirector {
     return Math.max(0, this.wait);
   }
 
-  /** The event just returned could not be placed: pick another one straight away. */
-  skip(): void {
-    this.wait = 0;
-  }
-
   private between(min: number, max: number): number {
     return min + this.random() * (max - min);
   }
 }
 
-const isTrack = (layout: Layout, x: number, y: number) => {
-  const item = occupantAt(layout, x, y);
-  return item !== undefined && definition(item.defId).category === "track";
-};
-
-/** How far from the locomotive (board units) the hare sits, so it does not pop up beside it. */
-export const HARE_CLEARANCE = 2.5;
-
 const same = (cell: Cell | null, x: number, y: number) => cell?.x === x && cell.y === y;
-
-/**
- * A free cell next to a track (sharing an edge), where the hare sits; null if none. It skips
- * `avoid` (the girl's cell) and cells within `HARE_CLEARANCE` of `locomotive` (board point).
- */
-export function hareCell(
-  layout: Layout,
-  random: () => number,
-  avoid: Cell | null,
-  locomotive: { readonly x: number; readonly y: number } | null = null,
-): Cell | null {
-  const near = freeCells(layout).filter(
-    ({ x, y }) =>
-      !same(avoid, x, y) &&
-      !(
-        locomotive && Math.hypot(x + 0.5 - locomotive.x, y + 0.5 - locomotive.y) < HARE_CLEARANCE
-      ) &&
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].some(([dx = 0, dy = 0]) => isTrack(layout, x + dx, y + dy)),
-  );
-  return pick(near, random) ?? null;
-}
 
 /**
  * Where butterflies gather: a broadleaf tree if there is one, otherwise a free cell other than
