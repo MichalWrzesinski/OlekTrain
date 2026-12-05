@@ -208,9 +208,10 @@ button {
 .wood[aria-expanded="true"]:not(:disabled) {
   filter: brightness(1.09);
 }
-/* The chosen option or tool is orange. The sound toggle (#sound) keeps the plain wood look; its
+/* The chosen option or tool is orange, except while its own list is open (a palette button
+   picks its item and opens at once). The sound toggle (#sound) keeps the plain wood look; its
    icon shows on or off. */
-.wood[aria-pressed="true"]:not(#sound) {
+.wood[aria-pressed="true"]:not(#sound):not([aria-expanded="true"]) {
   background: linear-gradient(#ffdf7b, #f4a731);
   box-shadow:
     inset 0 0 0 2px #ffe4a0,

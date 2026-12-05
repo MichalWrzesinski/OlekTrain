@@ -9,7 +9,7 @@ Owner request (2026-12-05): a clicked button (for example while its list of opti
 ## Acceptance
 
 - A wood button with its list open (`aria-expanded="true"`) keeps the plain wood face, brightened exactly like `:hover` (`brightness(1.09)`), instead of the orange chosen look.
-- The orange look stays for what is chosen (`aria-pressed="true"`): the chosen option in an open list and the chosen palette tool. The sound toggle is unchanged.
+- The orange look stays for what is chosen (`aria-pressed="true"`): the chosen option in an open list and the chosen palette tool once its list is closed. A palette button keeps the hover look while its own list is open, even though opening it picks its item. The sound toggle is unchanged.
 
 ## Verification
 
@@ -18,4 +18,4 @@ Owner request (2026-12-05): a clicked button (for example while its list of opti
 ## Report
 
 - Met locally on 2026-12-05.
-- Gaps filled by the agent: „clicked” is read as the opened state of a slot button; a chosen palette tool stays orange, because orange marks the item that will be placed.
+- Gaps filled by the agent: „clicked” is read as the opened state of a slot button; a chosen palette tool turns orange again once its list closes, because orange marks the item that will be placed.

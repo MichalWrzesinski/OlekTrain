@@ -44,8 +44,18 @@ test.describe("CP-001 Start, edit and drive", () => {
     const closed = await look();
     await opener.click();
     await expect(opener).toHaveAttribute("aria-expanded", "true");
+    // Off the button, so :hover itself plays no part.
+    await page.mouse.move(0, 0);
     // Same wood as when closed, only brightened like :hover; not the orange chosen look.
     expect(await look()).toEqual({ filter: "brightness(1.09)", background: closed.background });
+    await page.keyboard.press("Escape");
+    // A palette button picks its item (orange once closed) yet looks the same while open.
+    const palette = page.getByRole("button", { name: /^Drzewa i dworce/ });
+    const idle = await palette.evaluate((button) => getComputedStyle(button).backgroundImage);
+    await palette.click();
+    await page.mouse.move(0, 0);
+    await expect(palette).toHaveAttribute("aria-pressed", "true");
+    expect(await palette.evaluate((button) => getComputedStyle(button).backgroundImage)).toBe(idle);
     await page.keyboard.press("Escape");
     await expect(opener).toHaveAttribute("aria-expanded", "false");
   });
