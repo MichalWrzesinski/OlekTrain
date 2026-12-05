@@ -51,10 +51,15 @@ describe("ambient events", () => {
     });
   }
 
-  it("keeps butterflies for summer and Santa's sleigh for winter", () => {
+  it("follows the seasons: butterflies and the balloon in summer, the sleigh in winter", () => {
     expect(ambientKinds("winter")).not.toContain("butterflies");
     expect(ambientKinds("summer")).not.toContain("sleigh");
     expect(ambientKinds("winter")).toContain("sleigh");
+    // The owner's seasonal list: balloon in summer, birds in both.
+    expect(ambientKinds("winter")).not.toContain("balloon");
+    expect(ambientKinds("summer")).toContain("balloon");
+    expect(ambientKinds("summer")).toContain("birds");
+    expect(ambientKinds("winter")).toContain("birds");
     expect(new Set([...ambientKinds("summer"), ...ambientKinds("winter")])).toEqual(
       new Set(AMBIENT_KINDS),
     );

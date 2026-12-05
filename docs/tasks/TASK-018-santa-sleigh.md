@@ -1,6 +1,6 @@
 # TASK-018 Santa's sleigh with reindeer in winter
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-017
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-017
 
 ## Goal and scope
 
