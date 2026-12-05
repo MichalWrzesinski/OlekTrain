@@ -18,6 +18,8 @@ interface Probe {
   ambient(): string | null;
   free(x: number, y: number): boolean;
   toClient(x: number, y: number): { x: number; y: number; visible: boolean } | null;
+  /** Draw calls of the last rendered frame. */
+  drawCalls(): number;
 }
 
 declare global {
