@@ -1,6 +1,6 @@
 # TASK-019 Random effects follow the owner's seasonal list
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-018
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-018
 
 ## Goal and scope
 
