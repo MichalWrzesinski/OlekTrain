@@ -20,6 +20,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4k. Random events in Jedź, summer and winter                                       | TASK-012 | Done                                                                      |
 | 4l. Serpentyny map replaces Boczne objazdy                                         | TASK-013 | Done                                                                      |
 | 4m. Season chosen in Buduj                                                         | TASK-014 | Done                                                                      |
-| 4n. Winter girl: black tights, brown boots; two-hand wave                          | TASK-015 | In review                                                                 |
+| 4n. Winter girl: black tights, brown boots; two-hand wave                          | TASK-015 | Done                                                                      |
 | 4o. Hare removed, winter snowman                                                   | TASK-016 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
