@@ -246,13 +246,14 @@ function station(): THREE.Group {
     const hour = add(
       new THREE.BoxGeometry(0.035, 0.01, 0.006),
       iron,
-      0.014,
-      towerBase + 0.12,
+      // Centred half its length from the dial centre along its own angle, so it turns on the pivot.
+      0.0175 * Math.cos(0.3),
+      towerBase + 0.12 + 0.0175 * Math.sin(0.3),
       z * 0.11,
     );
     hour.rotation.z = 0.3;
   }
-  // Canopies over both ends of the platform, on iron posts along the middle, benches under them.
+  // Canopies over both ends of the platform, on iron posts along the middle, benches on iron legs under them.
   for (const side of [-1, 1]) {
     const middle = side * 0.98;
     add(new THREE.BoxGeometry(0.66, 0.025, 0.64), canopy, middle, deckTop + 0.33, 0);
@@ -263,6 +264,9 @@ function station(): THREE.Group {
     }
     for (const z of [-0.17, 0.17]) {
       add(new THREE.BoxGeometry(0.2, 0.02, 0.06), bench, middle, deckTop + 0.06, z);
+      for (const leg of [-0.08, 0.08]) {
+        add(new THREE.BoxGeometry(0.014, 0.05, 0.05), iron, middle + leg, deckTop + 0.025, z);
+      }
       add(new THREE.BoxGeometry(0.2, 0.06, 0.014), bench, middle, deckTop + 0.09, z * 0.82);
     }
     // A lamp at the platform end.
