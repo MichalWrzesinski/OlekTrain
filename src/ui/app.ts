@@ -29,7 +29,7 @@ import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type TurnoutSetting } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
-import { sceneryIcon, trackIcon, vehicleIcon } from "./icons";
+import { CAMERA_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
 interface AppState {
@@ -65,8 +65,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const clearButton = element(root, "#clear-layout", HTMLButtonElement);
   const randomButton = element(root, "#random-layout", HTMLButtonElement);
   const boardActions = element(root, "#board-actions", HTMLElement);
-  const cameraModes = element(root, "#camera-modes", HTMLElement);
-  const cameraButtons = [...cameraModes.querySelectorAll<HTMLButtonElement>("[data-camera]")];
+  const cameraBar = element(root, "#camera", HTMLElement);
   const cursorButton = element(root, "#board-cursor", HTMLButtonElement);
   const paletteBar = element(root, "#palette", HTMLElement);
   const consistBar = element(root, "#consist", HTMLElement);
@@ -355,7 +354,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
 
   function drawTrain() {
     if (!state.drive || !stage) return;
-    stage.train.update(vehicles(), state.drive.poses());
+    const poses = state.drive.poses();
+    stage.train.update(vehicles(), poses);
+    // The girl always turns to face the locomotive.
+    stage.faceFigureTowards(poses[0] ?? null);
   }
 
   function handleEvents() {
@@ -468,7 +470,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const canvasRect = stage.canvas.getBoundingClientRect();
     // Keep turnout controls off the game's own buttons (mode, board actions, home, driving lamps),
     // so a tap near them never toggles a turnout by mistake.
-    const keepOut = [...game.querySelectorAll<HTMLElement>(".top button, #driving")]
+    const keepOut = [...game.querySelectorAll<HTMLElement>(".top button, #driving, #camera button")]
       .filter((control) => !control.hidden && !control.closest("[hidden]"))
       .map((control) => control.getBoundingClientRect())
       .map((box) => ({
@@ -549,7 +551,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
     const building = mode === "build";
     boardActions.hidden = !building;
-    cameraModes.hidden = building;
+    cameraBar.hidden = building;
     paletteBar.hidden = !building;
     consistBar.hidden = !building;
     drivingBar.hidden = building;
@@ -643,12 +645,40 @@ export function createApp(root: Document, random: () => number = Math.random): v
     announce("Wyczyszczono planszę.");
     paletteSlots[0]?.slot.opener.focus();
   });
+  // ---- Camera mode selector (lower left in Jedź), chosen like a locomotive ----
+  const cameraChoices = [
+    { mode: "follow", label: "Śledzenie", spoken: "Kamera śledzi pociąg." },
+    { mode: "cab", label: "Z lokomotywy", spoken: "Widok z lokomotywy." },
+  ] as const satisfies readonly { mode: CameraMode; label: string; spoken: string }[];
+  const cameraSlot = createSlot(
+    cameraBar,
+    "camera-modes",
+    "Kamera",
+    "",
+    cameraChoices.map(({ mode, label }) => ({ label, picture: CAMERA_ICONS[mode] })),
+    (choice) => {
+      const picked = cameraChoices[choice];
+      if (!picked) return;
+      setCameraMode(picked.mode);
+      announce(picked.spoken);
+    },
+  );
+  function updateCameraSlot() {
+    const current = cameraChoices.findIndex(({ mode }) => mode === state.cameraMode);
+    const name = cameraChoices[current]?.label ?? "";
+    cameraSlot.opener.innerHTML = CAMERA_ICONS[state.cameraMode];
+    cameraSlot.opener.setAttribute("aria-label", `Kamera · ${name}`);
+    cameraSlot.opener.title = `Kamera · ${name}`;
+    cameraSlot.buttons.forEach((button, i) => {
+      button.setAttribute("aria-pressed", String(i === current));
+    });
+  }
+  updateCameraSlot();
+
   function setCameraMode(mode: CameraMode) {
     if (mode === state.cameraMode) return;
     state.cameraMode = mode;
-    for (const button of cameraButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.camera === mode));
-    }
+    updateCameraSlot();
     if (!stage) return;
     stage.setCameraMode(mode);
     const poses = state.drive?.poses() ?? [];
@@ -656,13 +686,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     positionTurnoutControls();
     stage.requestRender();
     startLoop();
-  }
-  for (const button of cameraButtons) {
-    button.addEventListener("click", () => {
-      const mode = button.dataset.camera === "cab" ? "cab" : "follow";
-      setCameraMode(mode);
-      announce(mode === "cab" ? "Widok z lokomotywy." : "Kamera śledzi pociąg.");
-    });
   }
 
   randomButton.addEventListener("click", () => {
@@ -755,6 +778,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         items: () => state.layout.items.map((item) => ({ ...item })),
         cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
         figure: () => (stage?.figureVisible ? state.figure : null),
+        figureYaw: () => stage?.figureYaw ?? 0,
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
       }),

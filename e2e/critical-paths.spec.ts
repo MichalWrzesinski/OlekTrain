@@ -112,6 +112,17 @@ test.describe("CP-001 Start, edit and drive", () => {
       expect(await page.evaluate(({ x, y }) => window.__olektrain.free(x, y), cell)).toBe(true);
       expect(cell).not.toEqual(previous);
       previous = cell;
+      // She faces the locomotive: the model's front (+Z) points at it.
+      const facing = await page.evaluate(() => {
+        const [loco] = window.__olektrain.poses();
+        const at = window.__olektrain.figure();
+        if (!loco || !at) return null;
+        const goal = Math.atan2(loco.x - at.x - 0.5, loco.y - at.y - 0.5);
+        const yaw = window.__olektrain.figureYaw();
+        return Math.abs(Math.atan2(Math.sin(yaw - goal), Math.cos(yaw - goal)));
+      });
+      expect(facing).not.toBeNull();
+      expect(facing ?? 1).toBeLessThan(0.01);
       await page.getByRole("button", { name: "Buduj", exact: true }).click();
       expect(await figure()).toBeNull();
     }
@@ -213,14 +224,21 @@ test.describe("CP-002 Route and controls", () => {
   });
 
   test("first-person view from the locomotive looks along the line", async ({ page }) => {
+    // Two camera switches and two zooms on software WebGL can pass 30 s when workers share a CPU.
+    test.setTimeout(60_000);
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
     await drive(page).click();
     const overview = await cellWidth(page);
-    const follow = page.getByRole("button", { name: "Śledzenie" });
-    const cab = page.getByRole("button", { name: "Z lokomotywy" });
+    // The camera mode is chosen like a locomotive: an icon slot with two icon options.
+    const camera = page.getByRole("button", { name: /^Kamera/ });
+    const follow = page.locator('#camera-modes [aria-label="Śledzenie"]');
+    const cab = page.locator('#camera-modes [aria-label="Z lokomotywy"]');
+    await expect(camera).toHaveAccessibleName("Kamera · Śledzenie");
     await expect(follow).toHaveAttribute("aria-pressed", "true");
-    await cab.click();
+    await choose(page, "Kamera", "Z lokomotywy");
+    await expect(camera).toHaveAccessibleName("Kamera · Z lokomotywy");
+    await expect(camera).toBeFocused();
     await expect(cab).toHaveAttribute("aria-pressed", "true");
     await expect(follow).toHaveAttribute("aria-pressed", "false");
 
@@ -246,11 +264,11 @@ test.describe("CP-002 Route and controls", () => {
 
     // Back to the follow camera: at rest it shows the whole board again.
     await go(page).click();
-    await follow.click();
+    await choose(page, "Kamera", "Śledzenie");
     await expect(follow).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
-    await expect(page.getByRole("group", { name: "Kamera" })).toBeHidden();
+    await expect(camera).toBeHidden();
   });
 
   test("turnout controls in the top-left corner stay available in the overview", async ({

@@ -137,6 +137,22 @@ export class Stage {
     this.requestRender();
   }
 
+  /** Turn the girl to face the locomotive (board point); she keeps her heading without one. */
+  faceFigureTowards(point: { x: number; y: number } | null): void {
+    if (!point) return;
+    const at = this.girl.group.position;
+    const dx = point.x - at.x;
+    const dz = point.y - at.z;
+    if (Math.hypot(dx, dz) < 1e-6) return;
+    // The model faces +Z; yaw θ turns +Z towards (sin θ, cos θ).
+    this.girl.group.rotation.y = Math.atan2(dx, dz);
+  }
+
+  /** Girl's heading (radians about the vertical axis); for tests. */
+  get figureYaw(): number {
+    return this.girl.group.rotation.y;
+  }
+
   animateFigure(seconds: number): void {
     if (this.girl.group.visible) this.girl.animate(seconds);
   }
