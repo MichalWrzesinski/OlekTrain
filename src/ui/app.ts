@@ -559,7 +559,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   });
 
   // ---- Turnout buttons (above the driving lamps) ----
-  // They light up while a facing turnout is ahead; each sends the train the way its arrow points.
+  // They light up while a facing turnout is ahead; each sends the train the way its symbol shows.
   const switches = [...root.querySelectorAll<HTMLButtonElement>("#driving [data-side]")];
   let upcoming: UpcomingTurnout | null = null;
   let switchesKey = "";
@@ -574,7 +574,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       const way = upcoming?.[side];
       const chosen = Boolean(upcoming && way === upcoming.setting);
       button.disabled = !upcoming;
-      // Like the arrows: the way that is set glows orange, the other stays dark.
+      // Like the direction lamps: the way that is set glows orange, the other stays dark.
       button.classList.toggle("is-lit", chosen);
       button.setAttribute("aria-pressed", String(chosen));
       const name = side === "left" ? "w lewo" : "w prawo";

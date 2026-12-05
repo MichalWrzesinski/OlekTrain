@@ -1,6 +1,6 @@
 # TASK-036 Locomotive symbols on the direction lamps
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-035
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-035
 
 ## Goal and scope
 

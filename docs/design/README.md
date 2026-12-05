@@ -6,7 +6,7 @@ The approved direction is the interactive HTML prototype in [`prototype/`](proto
 
 - Floating island: warm lime-green meadow, golden sandstone cliffs, soft stylised clouds on a blue sky gradient.
 - Compact wooden interface (`.wood` buttons with brass rivets), Georgia bold labels, minimum 44 px controls, safe-area insets.
-- Driving lamps: round metal-rimmed lenses — green **Jedź**, amber arrows, all dark at rest.
+- Driving lamps: round metal-rimmed lenses — green **Jedź**, amber direction lamps (a steam locomotive symbol, formerly arrows), all dark at rest.
 
 ## Assets
 
