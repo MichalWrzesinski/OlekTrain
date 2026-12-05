@@ -1,6 +1,6 @@
 # TASK-010 Dwie pętle map, last board saved locally, even icon spacing
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-009
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-009
 
 ## Goal and scope
 
