@@ -1,10 +1,112 @@
 import * as THREE from "three";
+import { seededRandom } from "../game/presets";
 import type { CarPose } from "../game/simulation";
-import { SMOKE, vehicleGeometry, vehicleMaterial, type VehicleId } from "./rolling-stock";
+import {
+  SMOKE,
+  vehicleGeometry,
+  vehicleMaterial,
+  type SmokeStyle,
+  type VehicleId,
+} from "./rolling-stock";
 
 /** Rail top height (sleeper + rail), where the wheels rest. */
 const RAIL_TOP = 0.075;
-const MAX_PUFFS = 96;
+const MAX_PUFFS = 16;
+/** Differently shaped puff pictures; each puff picks one at random. */
+const PUFF_SHAPES = 4;
+/** Texture size in pixels (square). */
+const PUFF_PIXELS = 128;
+/** Seed of the puff shapes players see. */
+export const PUFF_SEED = 11;
+/** How far the rim grows past the lumps, in the unit square. */
+export const PUFF_RIM = 0.016;
+/** Bottom of the puff picture (unit square, y up), anchored on the emitter. */
+const PUFF_BASE = 0.06;
+
+/** One round lump of a puff, in the unit square. */
+export interface Lump {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+/**
+ * An uneven, roughly round puff of smoke as overlapping lumps: a central body and a ring of
+ * bulges of varying size and spacing. Everything stays inside the circle inscribed in the unit
+ * square (centre 0.5, 0.5, radius 0.5 minus a small margin for the rim).
+ */
+export function puffLumps(random: () => number): Lump[] {
+  const lumps: Lump[] = [{ x: 0.5, y: 0.5, r: 0.27 + random() * 0.04 }];
+  const count = 6 + Math.floor(random() * 3);
+  const start = random() * Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const angle = start + ((i + (random() - 0.5) * 0.5) / count) * Math.PI * 2;
+    const r = 0.11 + random() * 0.09;
+    // Push each bulge out until it touches the bounding circle, sometimes a little short of it.
+    const distance = 0.46 - r - random() * 0.06;
+    lumps.push({ x: 0.5 + Math.cos(angle) * distance, y: 0.5 + Math.sin(angle) * distance, r });
+  }
+  return lumps;
+}
+
+/**
+ * A puff picture in the palette of the sky clouds: cream top, pale blue underside, a soft blue
+ * rim and a white highlight on the upper lumps.
+ */
+function puffTexture(random: () => number): THREE.Texture {
+  const size = PUFF_PIXELS;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (context) {
+    const lumps = puffLumps(random);
+    // Canvas y runs down; the lumps use y up.
+    const shape = (grow: number) => {
+      context.beginPath();
+      for (const { x, y, r } of lumps) {
+        context.moveTo((x + r + grow) * size, (1 - y) * size);
+        context.arc(x * size, (1 - y) * size, (r + grow) * size, 0, Math.PI * 2);
+      }
+    };
+    const rim = context.createLinearGradient(0, 0, 0, size);
+    rim.addColorStop(0, "rgba(255,254,250,0.9)");
+    rim.addColorStop(1, "rgba(107,154,209,0.75)");
+    shape(PUFF_RIM);
+    context.fillStyle = rim;
+    context.fill();
+    const body = context.createLinearGradient(0, 0, 0, size);
+    body.addColorStop(0, "#fffef2");
+    body.addColorStop(0.45, "#fff9ed");
+    body.addColorStop(0.75, "#e0eefc");
+    body.addColorStop(1, "#a7c7ed");
+    shape(0);
+    context.fillStyle = body;
+    context.fill();
+    // Highlights on the lumps facing up and to the left.
+    context.lineCap = "round";
+    context.lineWidth = size * 0.035;
+    context.strokeStyle = "rgba(255,255,252,0.95)";
+    for (const { x, y, r } of lumps) {
+      if (y < 0.55) continue;
+      context.beginPath();
+      context.arc(x * size, (1 - y) * size, r * size * 0.68, Math.PI * 1.08, Math.PI * 1.42);
+      context.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Fraction of a puff's life spent fully opaque before it fades away. */
+const HOLD = 0.3;
+
+/** Puff opacity over its life (0–1): fully opaque at first, then a smooth fade to nothing. */
+export function cloudOpacity(progress: number): number {
+  if (progress <= HOLD) return 1;
+  const t = Math.min(1, (progress - HOLD) / (1 - HOLD));
+  return 1 - t * t * (3 - 2 * t);
+}
 
 interface Puff {
   sprite: THREE.Sprite;
@@ -12,32 +114,8 @@ interface Puff {
   velocity: THREE.Vector3;
   age: number;
   life: number;
-  radius: number;
-}
-
-function puffTexture(): THREE.Texture {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (context) {
-    const gradient = context.createRadialGradient(
-      size / 2,
-      size / 2,
-      size * 0.06,
-      size / 2,
-      size / 2,
-      size / 2,
-    );
-    gradient.addColorStop(0, "rgba(255,255,255,1)");
-    gradient.addColorStop(0.59, "rgba(255,255,255,0.69)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, size, size);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  size: number;
+  growth: number;
 }
 
 /**
@@ -50,12 +128,15 @@ export class TrainView {
   private readonly cars = new THREE.Group();
   private readonly smoke = new THREE.Group();
   private readonly puffs: Puff[] = [];
-  private readonly texture = puffTexture();
+  private readonly textures: THREE.Texture[];
   private key = "";
   private types: readonly VehicleId[] = [];
   private emission = 0;
 
   constructor(private readonly random: () => number = Math.random) {
+    // Fixed shapes, so the look does not depend on the session's random source.
+    const shapes = seededRandom(PUFF_SEED);
+    this.textures = Array.from({ length: PUFF_SHAPES }, () => puffTexture(shapes));
     this.group.name = "train";
     this.group.add(this.cars, this.smoke);
   }
@@ -98,7 +179,7 @@ export class TrainView {
     while (this.emission >= 1) {
       this.emission -= 1;
       const origin = new THREE.Vector3(sx, sz, sy).applyMatrix4(car.matrixWorld);
-      this.emit(origin, style.life, style.radius, style.color, style.opacity);
+      this.emit(origin, style);
     }
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const puff = this.puffs[i];
@@ -112,20 +193,13 @@ export class TrainView {
       }
       const t = puff.age;
       puff.sprite.position.copy(puff.origin).addScaledVector(puff.velocity, t);
-      const size = 2 * (puff.radius + t * 0.14);
+      const size = puff.size + t * puff.growth;
       puff.sprite.scale.set(size, size, 1);
-      const fade = (1 - t / puff.life) ** 1.35;
-      puff.sprite.material.opacity = (puff.sprite.userData.opacity as number) * fade;
+      puff.sprite.material.opacity = cloudOpacity(t / puff.life);
     }
   }
 
-  private emit(
-    origin: THREE.Vector3,
-    life: number,
-    radius: number,
-    color: number,
-    opacity: number,
-  ) {
+  private emit(origin: THREE.Vector3, style: SmokeStyle) {
     if (this.puffs.length >= MAX_PUFFS) {
       const oldest = this.puffs.shift();
       if (oldest) {
@@ -133,27 +207,31 @@ export class TrainView {
         oldest.sprite.material.dispose();
       }
     }
+    const r = this.random;
     const material = new THREE.SpriteMaterial({
-      map: this.texture,
-      color,
+      map: this.textures[Math.floor(r() * this.textures.length)] ?? null,
+      color: style.color,
       transparent: true,
       depthWrite: false,
-      opacity,
+      opacity: 1,
+      // A slight tilt so consecutive puffs do not look stamped.
+      rotation: (r() - 0.5) * 0.4,
     });
     const sprite = new THREE.Sprite(material);
-    sprite.userData.opacity = opacity;
+    // Anchor the bottom of the puff on the emitter, so it rises out of the chimney.
+    sprite.center.set(0.5, PUFF_BASE);
     sprite.position.copy(origin);
-    sprite.scale.setScalar(radius * 2);
+    sprite.scale.set(style.size, style.size, 1);
     this.smoke.add(sprite);
-    const r = this.random;
-    // Prototype drift: board (vx, vy) and upward vz, mapped to world (x, z) and y.
+    // Rise and drift a little back over the train, in world space.
     this.puffs.push({
       sprite,
       origin,
-      velocity: new THREE.Vector3((r() - 0.28) * 0.32, 0.39 + r() * 0.5, (r() - 0.5) * 0.21),
+      velocity: new THREE.Vector3((r() - 0.5) * 0.16, 0.5 + r() * 0.16, (r() - 0.5) * 0.12),
       age: 0,
-      life: life * (0.8 + r() * 0.4),
-      radius: radius * (0.85 + r() * 0.45),
+      life: style.life * (0.9 + r() * 0.2),
+      size: style.size * (0.9 + r() * 0.25),
+      growth: style.growth,
     });
   }
 

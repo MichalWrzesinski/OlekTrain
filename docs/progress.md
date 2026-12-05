@@ -16,4 +16,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4g. Girl figure on a random free cell in Jedź                                      | TASK-008 | Done                                                                      |
 | 4h. Icon controls, camera slot, girl in a dress facing the locomotive              | TASK-009 | Done                                                                      |
 | 4i. Dwie pętle map, last board saved locally, even icon spacing                    | TASK-010 | Done                                                                      |
+| 4j. Smoke as solid, round, uneven puffs                                            | TASK-011 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
