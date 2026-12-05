@@ -272,7 +272,7 @@ function diesel(m: ModelBuilder) {
   m.box(-0.093, -0.04, -0.034, 0.034, 0.246, 0.28, "#383c37");
 }
 
-/** Painted like the blue electric locomotive (owner request 2026-12-06): blue body, navy
+/** Painted like the blue electric locomotive (owner request 2026-12-05): blue body, navy
  * underframe, grey roof, a white stripe low on the side and windows in a dark band. */
 function passenger(m: ModelBuilder) {
   m.chassis([-0.134, 0.134], "#1c4868");

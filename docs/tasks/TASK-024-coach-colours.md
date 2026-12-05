@@ -8,7 +8,7 @@ Owner request (2026-12-05): the passenger coach model gets the colours of the bl
 
 ## Acceptance
 
-- The coach in `src/render/rolling-stock.ts` uses the electric locomotive's palette: body `#287ec3`, underframe `#1c4868`, roof `#c3d8df`, a white stripe `#dceef6` low on the side, windows `#6aadc8` in a dark band `#23475b`, and a dark door `#243f54`. The gold stripe is gone.
+- The coach in `src/render/rolling-stock.ts` uses the electric locomotive's palette: body `#287ec3`, underframe `#1c4868`, roof `#c3d8df`, a white stripe `#dceef6` low on the side, windows `#6aadc8` in a dark band `#23475b` (with a light `#c6e6f0` glint near the top of each window, a coach-only detail), and a dark door `#243f54`. The gold stripe is gone.
 - Shape, size and the consist icon are unchanged (the icon already uses the electric's blue).
 
 ## Verification
