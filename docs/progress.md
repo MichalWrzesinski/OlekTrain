@@ -38,4 +38,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4ac. Follow camera keeps the locomotive in the middle                              | TASK-030 | Done                                                                      |
 | 4ad. Orange idle arrows and darker disabled turnout arrows                         | TASK-031 | Done                                                                      |
 | 4ae. A shorter, stouter snowman                                                    | TASK-032 | In review                                                                 |
+| 4af. One icon style across the interface                                           | TASK-033 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
