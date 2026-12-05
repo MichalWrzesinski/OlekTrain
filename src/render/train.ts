@@ -16,6 +16,10 @@ const MAX_PUFFS = 16;
 const PUFF_SHAPES = 4;
 /** Texture size in pixels (square). */
 const PUFF_PIXELS = 128;
+/** Seed of the puff shapes players see. */
+export const PUFF_SEED = 11;
+/** How far the rim grows past the lumps, in the unit square. */
+export const PUFF_RIM = 0.016;
 /** Bottom of the puff picture (unit square, y up), anchored on the emitter. */
 const PUFF_BASE = 0.06;
 
@@ -67,7 +71,7 @@ function puffTexture(random: () => number): THREE.Texture {
     const rim = context.createLinearGradient(0, 0, 0, size);
     rim.addColorStop(0, "rgba(255,254,250,0.9)");
     rim.addColorStop(1, "rgba(107,154,209,0.75)");
-    shape(0.016);
+    shape(PUFF_RIM);
     context.fillStyle = rim;
     context.fill();
     const body = context.createLinearGradient(0, 0, 0, size);
@@ -131,7 +135,7 @@ export class TrainView {
 
   constructor(private readonly random: () => number = Math.random) {
     // Fixed shapes, so the look does not depend on the session's random source.
-    const shapes = seededRandom(11);
+    const shapes = seededRandom(PUFF_SEED);
     this.textures = Array.from({ length: PUFF_SHAPES }, () => puffTexture(shapes));
     this.group.name = "train";
     this.group.add(this.cars, this.smoke);

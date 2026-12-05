@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SMOKE } from "./rolling-stock";
 import { seededRandom } from "../game/presets";
-import { cloudOpacity, puffLumps } from "./train";
+import { PUFF_RIM, PUFF_SEED, cloudOpacity, puffLumps } from "./train";
 
 describe("cloud smoke", () => {
   it("leaves the chimney fully opaque and fades to nothing", () => {
@@ -15,11 +15,13 @@ describe("cloud smoke", () => {
   });
 
   it("draws puffs that fit in a circle and are uneven, like smoke", () => {
-    const random = seededRandom(3);
-    for (let shape = 0; shape < 20; shape++) {
+    // The shipped shapes first, then many more from the same generator.
+    const random = seededRandom(PUFF_SEED);
+    for (let shape = 0; shape < 200; shape++) {
       const lumps = puffLumps(random);
       for (const { x, y, r } of lumps) {
-        expect(Math.hypot(x - 0.5, y - 0.5) + r).toBeLessThanOrEqual(0.48);
+        // Including the rim, nothing reaches the edge of the texture.
+        expect(Math.hypot(x - 0.5, y - 0.5) + r + PUFF_RIM).toBeLessThanOrEqual(0.5);
       }
       const rings = lumps.slice(1);
       expect(rings.length).toBeGreaterThanOrEqual(6);
