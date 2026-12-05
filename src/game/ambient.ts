@@ -26,11 +26,6 @@ export const AMBIENT_TIMING = {
   gapMax: 14,
 } as const;
 
-/** Each entry into Jedź is summer or winter with equal chance. */
-export function chooseSeason(random: () => number): Season {
-  return random() < 0.5 ? "summer" : "winter";
-}
-
 const pick = <T>(items: readonly T[], random: () => number): T | undefined =>
   items[Math.min(Math.floor(random() * items.length), items.length - 1)];
 

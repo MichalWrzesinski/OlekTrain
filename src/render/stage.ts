@@ -128,9 +128,8 @@ export class Stage {
     if (mode === "build") {
       this.train.hide();
       this.girl.group.visible = false;
-      // Buduj is always summer and calm.
+      // Buduj is calm: no random events.
       this.ambient.clear();
-      this.setSeason("summer");
     }
     this.follow.reset();
     this.cab.reset();
@@ -145,6 +144,7 @@ export class Stage {
     const winter = season === "winter";
     setIslandWinter(this.island, winter);
     setSceneryWinter(winter);
+    tintGrid(season);
     this.girl.setWinter(winter);
     this.requestRender();
   }
@@ -414,11 +414,28 @@ function project(
   };
 }
 
+/** Build-grid tints: light and dark cells and lines, for the green meadow and for snow. */
+const GRID_TINTS = {
+  summer: { light: 0xf1ff75, dark: 0x365e18, line: 0xf8ffac },
+  winter: { light: 0xffffff, dark: 0x5f7f9c, line: 0xffffff },
+} as const;
+const gridLight = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.17 });
+const gridDark = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12 });
+const gridLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.45 });
+
+function tintGrid(season: Season): void {
+  const tint = GRID_TINTS[season];
+  gridLight.color.setHex(tint.light);
+  gridDark.color.setHex(tint.dark);
+  gridLine.color.setHex(tint.line);
+}
+tintGrid("summer");
+
 function createGrid(): THREE.Group {
   const group = new THREE.Group();
   group.name = "grid";
-  const light = new THREE.MeshBasicMaterial({ color: 0xf1ff75, transparent: true, opacity: 0.17 });
-  const dark = new THREE.MeshBasicMaterial({ color: 0x365e18, transparent: true, opacity: 0.12 });
+  const light = gridLight;
+  const dark = gridDark;
   const cell = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   for (let y = 0; y < BOARD_ROWS; y++) {
     for (let x = 0; x < BOARD_COLUMNS; x++) {
@@ -434,11 +451,6 @@ function createGrid(): THREE.Group {
   for (let y = 0; y <= BOARD_ROWS; y++) {
     points.push(new THREE.Vector3(0, 0.006, y), new THREE.Vector3(BOARD_COLUMNS, 0.006, y));
   }
-  group.add(
-    new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(points),
-      new THREE.LineBasicMaterial({ color: 0xf8ffac, transparent: true, opacity: 0.45 }),
-    ),
-  );
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), gridLine));
   return group;
 }
