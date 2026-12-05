@@ -28,7 +28,6 @@ import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type UpcomingTurnout } from "../game/simulation";
-import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
 import {
   CAMERA_ICONS,
@@ -489,7 +488,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const poses = state.drive.poses();
     const zooming = stage.updateDriveCamera(
       seconds,
-      consistCentre(poses),
+      poses[0] ?? null,
       poses[0] ?? null,
       running && !reducedMotion.matches,
     );
@@ -791,7 +790,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (!stage) return;
     stage.setCameraMode(mode);
     const poses = state.drive?.poses() ?? [];
-    stage.updateDriveCamera(0, consistCentre(poses), poses[0] ?? null, false);
+    stage.updateDriveCamera(0, poses[0] ?? null, poses[0] ?? null, false);
     stage.requestRender();
     startLoop();
   }
