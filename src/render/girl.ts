@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
  * A little girl figure in the toy style of the title-screen boy (docs/design/prototype assets):
@@ -86,6 +87,9 @@ function torso(): THREE.Group {
   // Shirt radius at height y (the cone widens from 0.078 at the top to 0.1 at the hem).
   const shirtRadius = (y: number) => 0.078 + ((0.37 - y) / 0.19) * 0.022;
   const sequin = new THREE.CircleGeometry(0.011, 8);
+  // One merged mesh per colour keeps the 30 sequins to five draw calls.
+  const byColour = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const placer = new THREE.Object3D();
   for (let row = 0; row < 4; row++) {
     for (let column = 0; column < 9; column++) {
       const material = MATERIALS.sequins[(row * 3 + column * 2) % MATERIALS.sequins.length];
@@ -95,11 +99,16 @@ function torso(): THREE.Group {
       const angle = (column - 4) * 0.2;
       const y = 0.325 - row * 0.024;
       const radius = shirtRadius(y) + 0.002;
-      const dot = mesh(sequin, material);
-      dot.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
-      dot.rotation.set(-0.11, angle, 0);
-      group.add(dot);
+      placer.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
+      placer.rotation.set(-0.11, angle, 0);
+      placer.updateMatrix();
+      const dots = byColour.get(material) ?? [];
+      dots.push(sequin.clone().applyMatrix4(placer.matrix));
+      byColour.set(material, dots);
     }
+  }
+  for (const [material, dots] of byColour) {
+    group.add(mesh(mergeGeometries(dots), material));
   }
 
   const neck = mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.05, 12), MATERIALS.skin);
@@ -218,6 +227,8 @@ export interface GirlFigure {
   readonly group: THREE.Group;
   /** Advance the wave by `seconds`. */
   animate(seconds: number): void;
+  /** Hold the greeting pose (hand raised) while nothing animates. */
+  rest(): void;
 }
 
 export function createGirl(): GirlFigure {
@@ -236,6 +247,10 @@ export function createGirl(): GirlFigure {
     animate(seconds) {
       time += seconds;
       waving.rotation.z = 2.2 + 0.3 * Math.sin(time * 6);
+    },
+    rest() {
+      time = 0;
+      waving.rotation.z = 2.2;
     },
   };
 }

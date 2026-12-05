@@ -1,6 +1,6 @@
 # TASK-008 Girl figure on a random free cell in Jedź
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-007
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-007
 
 ## Goal and scope
 
@@ -21,4 +21,5 @@ Unit `src/game/figure.test.ts` (free cells on every map, no repeat, full board).
 
 - Met locally on 2026-12-05 (macOS, Chromium): 64 unit tests, 34 E2E.
 - Gap filled by the agent: legs and shoes are not in the photo — denim leggings and white trainers with pink soles.
+- Review round 1 (approved, fixes applied): she held a mid-wave pose when the Jedź loop stopped — now she returns to the greeting pose; the 30 sequins are merged into one mesh per colour (5 draw calls instead of 30; the figure adds about 45); the E2E asks the game whether her cell is free and whether she is actually shown instead of a hard-coded footprint table.
 - Scale: modelled 0.62 units tall (child-sized next to the trains) and drawn at 1.4× (about a spruce's height), because at 0.62 she was a few pixels tall in the overview.

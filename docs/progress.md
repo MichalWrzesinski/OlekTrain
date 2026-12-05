@@ -13,5 +13,5 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4d. Jedź follow camera (owner request)                                             | TASK-005 | Done                                                                      |
 | 4e. Single mode button, Losuj maps, 1 × 1 straights, closer camera                 | TASK-006 | Done                                                                      |
 | 4f. Jedź camera modes: follow and first person                                     | TASK-007 | Done                                                                      |
-| 4g. Girl figure on a random free cell in Jedź                                      | TASK-008 | In review                                                                 |
+| 4g. Girl figure on a random free cell in Jedź                                      | TASK-008 | Done                                                                      |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |

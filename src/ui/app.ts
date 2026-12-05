@@ -403,7 +403,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
     stage.renderNow();
     // Keep animating while moving, while the camera zooms, or at rest while the locomotive smokes.
     if (running || zooming || stage.train.smokes) frame = requestAnimationFrame(tick);
-    else lastTime = 0;
+    else {
+      lastTime = 0;
+      // The loop stops: the girl holds her greeting pose instead of freezing mid-wave.
+      stage.restFigure();
+      stage.requestRender();
+    }
   }
 
   function startLoop() {
@@ -749,7 +754,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
         poses: () => state.drive?.poses() ?? [],
         items: () => state.layout.items.map((item) => ({ ...item })),
         cellCenter: (x: number, y: number) => stage?.toClient(x + 0.5, y + 0.5) ?? null,
-        figure: () => (state.mode === "drive" ? state.figure : null),
+        figure: () => (stage?.figureVisible ? state.figure : null),
+        free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
       }),
     });

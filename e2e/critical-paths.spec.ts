@@ -102,24 +102,6 @@ test.describe("CP-001 Start, edit and drive", () => {
   test("the girl stands on a different free cell on every entry into Jedź", async ({ page }) => {
     await startGame(page);
     await page.getByRole("button", { name: "Losuj" }).click();
-    const occupied = new Set<string>();
-    const sizes: Record<string, readonly [number, number]> = {
-      "straight-h": [2, 1],
-      "straight-v": [1, 2],
-      "straight-h1": [1, 1],
-      "straight-v1": [1, 1],
-      "station-h": [3, 1],
-      "station-v": [1, 3],
-      pine: [1, 1],
-      leaf: [1, 1],
-    };
-    for (const item of await items(page)) {
-      // Curves and turnouts are 2 × 2.
-      const [w, h] = sizes[item.defId] ?? [2, 2];
-      for (let dy = 0; dy < h; dy++) {
-        for (let dx = 0; dx < w; dx++) occupied.add(`${item.x + dx},${item.y + dy}`);
-      }
-    }
     const figure = () => page.evaluate(() => window.__olektrain.figure());
     let previous: { x: number; y: number } | null = null;
     for (let entry = 0; entry < 3; entry++) {
@@ -127,7 +109,7 @@ test.describe("CP-001 Start, edit and drive", () => {
       const cell = await figure();
       expect(cell).not.toBeNull();
       if (!cell) return;
-      expect(occupied.has(`${cell.x},${cell.y}`)).toBe(false);
+      expect(await page.evaluate(({ x, y }) => window.__olektrain.free(x, y), cell)).toBe(true);
       expect(cell).not.toEqual(previous);
       previous = cell;
       await page.getByRole("button", { name: "Buduj", exact: true }).click();

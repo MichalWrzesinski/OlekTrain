@@ -132,12 +132,22 @@ export class Stage {
   /** The girl stands on `cell` in Jedź; null hides her (board full). */
   setFigure(cell: { x: number; y: number } | null): void {
     this.girl.group.visible = cell !== null && this.mode === "drive";
+    this.girl.rest();
     if (cell) this.girl.group.position.set(cell.x + 0.5, 0, cell.y + 0.5);
     this.requestRender();
   }
 
   animateFigure(seconds: number): void {
     if (this.girl.group.visible) this.girl.animate(seconds);
+  }
+
+  /** Greeting pose for when the Jedź loop stops (no mid-wave freeze). */
+  restFigure(): void {
+    this.girl.rest();
+  }
+
+  get figureVisible(): boolean {
+    return this.girl.group.visible;
   }
 
   setCameraMode(mode: CameraMode): void {
