@@ -30,7 +30,14 @@ import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type UpcomingTurnout } from "../game/simulation";
 import { consistCentre } from "../render/follow-camera";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
-import { CAMERA_ICONS, SEASON_ICONS, sceneryIcon, trackIcon, vehicleIcon } from "./icons";
+import {
+  CAMERA_ICONS,
+  SEASON_ICONS,
+  SOUND_ICONS,
+  sceneryIcon,
+  trackIcon,
+  vehicleIcon,
+} from "./icons";
 import { loadLayout, saveLayout } from "../platform/saved-layout";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
@@ -40,6 +47,8 @@ interface AppState {
   mode: ViewMode;
   lastMap: number | null;
   cameraMode: CameraMode;
+  /** Sound effects on (for the app run); nothing plays sound yet. */
+  sound: boolean;
   /** Chosen in Buduj and shown in both modes; not stored between runs. */
   season: Season;
   /** Where the girl stands in the current Jedź session. */
@@ -91,6 +100,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     mode: "build",
     lastMap: null,
     cameraMode: "follow",
+    sound: true,
     season: "summer",
     figure: null,
     ambient: null,
@@ -717,6 +727,28 @@ export function createApp(root: Document, random: () => number = Math.random): v
     });
   }
   updateCameraSlot();
+
+  // ---- Sound on/off next to the camera slot (owner request 2026-12-05) ----
+  // A plain toggle with no options. Nothing plays sound yet; effects will read `state.sound`.
+  const soundButton = root.createElement("button");
+  soundButton.type = "button";
+  soundButton.id = "sound";
+  soundButton.className = "wood square";
+  cameraBar.append(soundButton);
+  function updateSoundButton() {
+    soundButton.innerHTML = state.sound ? SOUND_ICONS.on : SOUND_ICONS.off;
+    soundButton.setAttribute("aria-pressed", String(state.sound));
+    const name = state.sound ? "Dźwięk włączony" : "Dźwięk wyłączony";
+    soundButton.setAttribute("aria-label", "Dźwięk");
+    soundButton.title = name;
+  }
+  soundButton.addEventListener("click", () => {
+    closeSlots();
+    state.sound = !state.sound;
+    updateSoundButton();
+    announce(state.sound ? "Dźwięk włączony." : "Dźwięk wyłączony.");
+  });
+  updateSoundButton();
 
   function setCameraMode(mode: CameraMode) {
     if (mode === state.cameraMode) return;

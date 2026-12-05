@@ -203,7 +203,8 @@ button {
   cursor: default;
   filter: saturate(0.4) opacity(0.7);
 }
-.wood[aria-pressed="true"],
+/* The sound toggle (#sound) keeps the plain wood look; its icon shows on or off. */
+.wood[aria-pressed="true"]:not(#sound),
 .wood[aria-expanded="true"] {
   background: linear-gradient(#ffdf7b, #f4a731);
   box-shadow:
