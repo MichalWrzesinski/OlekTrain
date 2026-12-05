@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
  * a big round head, rosy cheeks, round eyes and chunky limbs. Long, loose, wavy fair hair parted
  * in the middle, a cream dress with small pink, orange and green flowers, puffed short sleeves and
  * a flared skirt, bare legs and pink shoes. Built from primitives, about 0.62 board units tall,
- * facing +Z, and waving with one hand.
+ * facing +Z, and waving with both hands. In winter: a blue coat, a red hat, black tights and brown boots.
  */
 
 const toy = (color: number, roughness = 0.72) =>
@@ -44,6 +44,9 @@ const MATERIALS = {
   hat: toy(0xd93623, 0.8),
   hatCuff: toy(0xb52a1c, 0.85),
   pompom: toy(0xfffaf0, 0.95),
+  tights: toy(0x1d1d22, 0.7),
+  boot: toy(0x7a4a26, 0.6),
+  bootCuff: toy(0x5e3519, 0.7),
 } as const;
 
 /** Display scale of the model (TASK-009: 40% smaller than the first 1.4). */
@@ -68,7 +71,8 @@ function onHead(object: THREE.Object3D, lat: number, lon: number, lift = 0): THR
   return object;
 }
 
-function legs(): THREE.Group {
+/** Bare legs and pink shoes for summer; black tights and brown boots for winter. */
+function legs(summer: THREE.Object3D[], winter: THREE.Object3D[]): THREE.Group {
   const group = new THREE.Group();
   for (const side of [-1, 1]) {
     const leg = mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.13, 12), MATERIALS.skin);
@@ -78,6 +82,23 @@ function legs(): THREE.Group {
     shoe.scale.set(0.9, 0.6, 1.35);
     shoe.position.set(side * 0.042, 0.022, 0.014);
     group.add(leg, shoe);
+    summer.push(leg, shoe);
+    // Winter: the same leg in black tights, and an ankle boot with a rounded toe.
+    const tights = mesh(new THREE.CylinderGeometry(0.0245, 0.0225, 0.13, 12), MATERIALS.tights);
+    tights.position.copy(leg.position);
+    const boot = new THREE.Group();
+    const shaft = mesh(new THREE.CylinderGeometry(0.029, 0.031, 0.06, 14), MATERIALS.boot);
+    shaft.position.y = 0.05;
+    const cuff = mesh(new THREE.TorusGeometry(0.029, 0.007, 8, 18), MATERIALS.bootCuff);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.y = 0.08;
+    const foot = mesh(new THREE.SphereGeometry(0.04, 16, 10), MATERIALS.boot);
+    foot.scale.set(0.92, 0.62, 1.38);
+    foot.position.set(0, 0.022, 0.014);
+    boot.add(shaft, cuff, foot);
+    boot.position.x = side * 0.042;
+    group.add(tights, boot);
+    winter.push(tights, boot);
   }
   return group;
 }
@@ -164,32 +185,64 @@ function dress(): THREE.Group {
   return group;
 }
 
-/** An arm hanging from the shoulder; `raise` swings it outwards (radians). */
-function arm(side: -1 | 1, raise: number, winter: THREE.Object3D[]): THREE.Group {
+interface Arm {
+  readonly shoulder: THREE.Group;
+  readonly elbow: THREE.Group;
+}
+
+/**
+ * An arm from the shoulder with an elbow joint, so the forearm can wave. `side` is +1 for the
+ * figure's left (+X) and -1 for her right. The coat sleeve (winter) follows both joints.
+ */
+function arm(side: -1 | 1, winter: THREE.Object3D[]): Arm {
   const shoulder = new THREE.Group();
   shoulder.position.set(side * 0.085, 0.35, 0);
   // Puffed short sleeve.
   const sleeve = mesh(new THREE.SphereGeometry(0.04, 16, 12), MATERIALS.dress);
   sleeve.scale.set(1, 0.85, 1);
   sleeve.position.y = -0.018;
-  const upper = mesh(new THREE.CylinderGeometry(0.022, 0.021, 0.13, 12), MATERIALS.skin);
-  upper.position.y = -0.09;
+  const upper = mesh(new THREE.CylinderGeometry(0.022, 0.0215, 0.075, 12), MATERIALS.skin);
+  upper.position.y = -0.055;
+  const elbow = new THREE.Group();
+  elbow.position.y = -0.09;
+  const joint = mesh(new THREE.SphereGeometry(0.0215, 12, 8), MATERIALS.skin);
+  const fore = mesh(new THREE.CylinderGeometry(0.0215, 0.02, 0.065, 12), MATERIALS.skin);
+  fore.position.y = -0.0325;
   const hand = mesh(new THREE.SphereGeometry(0.028, 14, 10), MATERIALS.skin);
-  hand.position.y = -0.16;
-  shoulder.add(sleeve, upper, hand);
+  hand.position.y = -0.07;
+  elbow.add(joint, fore, hand);
+  shoulder.add(sleeve, upper, elbow);
   // Winter: a long coat sleeve over the puff sleeve and the arm, down to the wrist.
-  const coatSleeve = new THREE.Group();
   const coatShoulder = mesh(new THREE.SphereGeometry(0.044, 16, 12), MATERIALS.coat);
   coatShoulder.position.y = -0.015;
-  const coatArm = mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.13, 12), MATERIALS.coat);
-  coatArm.position.y = -0.075;
-  coatSleeve.add(coatShoulder, coatArm);
-  shoulder.add(coatSleeve);
-  winter.push(coatSleeve);
-  shoulder.rotation.z = side * raise;
-  // A raised arm also comes forward a little, so the wave shows in front of the head.
-  if (raise > 1) shoulder.rotation.x = 0.45;
-  return shoulder;
+  const coatUpper = mesh(new THREE.CylinderGeometry(0.03, 0.031, 0.08, 12), MATERIALS.coat);
+  coatUpper.position.y = -0.05;
+  const coatElbow = mesh(new THREE.SphereGeometry(0.031, 12, 8), MATERIALS.coat);
+  const coatFore = mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.05, 12), MATERIALS.coat);
+  coatFore.position.y = -0.025;
+  shoulder.add(coatShoulder, coatUpper);
+  elbow.add(coatElbow, coatFore);
+  winter.push(coatShoulder, coatUpper, coatElbow, coatFore);
+  return { shoulder, elbow };
+}
+
+/**
+ * The greeting: both arms up and out, forearms upright, and both hands waving together
+ * (mirrored) from the elbow, with a slight sway at the shoulder. `phase` 0 is the rest pose.
+ */
+const WAVE = {
+  shoulder: 2.25,
+  elbow: 0.3,
+  forward: 0.5,
+  swing: 0.42,
+  sway: 0.06,
+  speed: 9,
+} as const;
+
+function poseArm({ shoulder, elbow }: Arm, side: -1 | 1, time: number) {
+  const beat = Math.sin(time * WAVE.speed);
+  shoulder.rotation.set(WAVE.forward, 0, side * (WAVE.shoulder + WAVE.sway * beat));
+  elbow.rotation.z = side * (WAVE.elbow + WAVE.swing * beat);
 }
 
 /** A wavy tube of hair through the given points (head-local). */
@@ -401,14 +454,21 @@ export interface GirlFigure {
 export function createGirl(): GirlFigure {
   const group = new THREE.Group();
   group.name = "girl";
+  const summer: THREE.Object3D[] = [];
   const winter: THREE.Object3D[] = [];
-  const waving = arm(1, 2.2, winter);
+  const left = arm(1, winter);
+  const right = arm(-1, winter);
+  const pose = (time: number) => {
+    poseArm(left, 1, time);
+    poseArm(right, -1, time);
+  };
+  pose(0);
   // Modelled at child scale next to the trains (0.62 tall) and shown a little smaller, about
   // half the height of a spruce.
   const body = new THREE.Group();
   const outerwear = [coat(), hat()];
   winter.push(...outerwear);
-  body.add(legs(), dress(), arm(-1, 0.18, winter), waving, head(), ...outerwear);
+  body.add(legs(summer, winter), dress(), left.shoulder, right.shoulder, head(), ...outerwear);
   for (const part of winter) part.visible = false;
   body.scale.setScalar(GIRL_SCALE);
   group.add(body);
@@ -417,14 +477,15 @@ export function createGirl(): GirlFigure {
     group,
     animate(seconds) {
       time += seconds;
-      waving.rotation.z = 2.2 + 0.3 * Math.sin(time * 6);
+      pose(time);
     },
     rest() {
       time = 0;
-      waving.rotation.z = 2.2;
+      pose(0);
     },
     setWinter(on) {
       for (const part of winter) part.visible = on;
+      for (const part of summer) part.visible = !on;
     },
   };
 }
