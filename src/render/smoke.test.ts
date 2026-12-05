@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SMOKE } from "./rolling-stock";
-import { cloudOpacity } from "./train";
+import { seededRandom } from "../game/presets";
+import { cloudOpacity, puffLumps } from "./train";
 
 describe("cloud smoke", () => {
   it("leaves the chimney fully opaque and fades to nothing", () => {
@@ -10,6 +11,20 @@ describe("cloud smoke", () => {
     expect(cloudOpacity(1)).toBe(0);
     for (let p = 0; p < 1; p += 0.05) {
       expect(cloudOpacity(p + 0.05)).toBeLessThanOrEqual(cloudOpacity(p));
+    }
+  });
+
+  it("draws puffs that fit in a circle and are uneven, like smoke", () => {
+    const random = seededRandom(3);
+    for (let shape = 0; shape < 20; shape++) {
+      const lumps = puffLumps(random);
+      for (const { x, y, r } of lumps) {
+        expect(Math.hypot(x - 0.5, y - 0.5) + r).toBeLessThanOrEqual(0.48);
+      }
+      const rings = lumps.slice(1);
+      expect(rings.length).toBeGreaterThanOrEqual(6);
+      const radii = rings.map(({ r }) => r);
+      expect(Math.max(...radii) - Math.min(...radii)).toBeGreaterThan(0.02);
     }
   });
 

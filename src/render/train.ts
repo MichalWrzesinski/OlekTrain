@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { seededRandom } from "../game/presets";
 import type { CarPose } from "../game/simulation";
 import {
   SMOKE,
@@ -11,16 +12,88 @@ import {
 /** Rail top height (sleeper + rail), where the wheels rest. */
 const RAIL_TOP = 0.075;
 const MAX_PUFFS = 16;
-/** Cloud outline from src/assets/chmura.svg (viewBox 360 × 172), so smoke matches the sky. */
-const CLOUD_PATH =
-  "M56 151C29 151 11 136 11 115c0-22 18-39 42-39 5 0 10 1 14 2 7-24 29-39 54-39 11 0 20 2 28 7 " +
-  "12-24 36-36 61-36 34 0 59 20 66 46 6-2 14-3 20-2 28 2 46 18 51 39 5 20-3 36-16 46-14 11-27 " +
-  "12-55 12Z";
-const CLOUD_HIGHLIGHT =
-  "M29 111c3-10 12-16 24-17M83 70c9-13 22-18 37-18m47-13c11-12 30-18 46-17m72 44c21-3 39 7 47 20";
-const CLOUD_SHADE = "M57 132c18 6 46 7 65 7h158c21 0 35-3 45-10";
-/** Width-to-height ratio of the cloud picture. */
-const CLOUD_ASPECT = 360 / 172;
+/** Differently shaped puff pictures; each puff picks one at random. */
+const PUFF_SHAPES = 4;
+/** Texture size in pixels (square). */
+const PUFF_PIXELS = 128;
+/** Bottom of the puff picture (unit square, y up), anchored on the emitter. */
+const PUFF_BASE = 0.06;
+
+/** One round lump of a puff, in the unit square. */
+export interface Lump {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+/**
+ * An uneven, roughly round puff of smoke as overlapping lumps: a central body and a ring of
+ * bulges of varying size and spacing. Everything stays inside the circle inscribed in the unit
+ * square (centre 0.5, 0.5, radius 0.5 minus a small margin for the rim).
+ */
+export function puffLumps(random: () => number): Lump[] {
+  const lumps: Lump[] = [{ x: 0.5, y: 0.5, r: 0.27 + random() * 0.04 }];
+  const count = 6 + Math.floor(random() * 3);
+  const start = random() * Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const angle = start + ((i + (random() - 0.5) * 0.5) / count) * Math.PI * 2;
+    const r = 0.11 + random() * 0.09;
+    // Push each bulge out until it touches the bounding circle, sometimes a little short of it.
+    const distance = 0.46 - r - random() * 0.06;
+    lumps.push({ x: 0.5 + Math.cos(angle) * distance, y: 0.5 + Math.sin(angle) * distance, r });
+  }
+  return lumps;
+}
+
+/**
+ * A puff picture in the palette of the sky clouds: cream top, pale blue underside, a soft blue
+ * rim and a white highlight on the upper lumps.
+ */
+function puffTexture(random: () => number): THREE.Texture {
+  const size = PUFF_PIXELS;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (context) {
+    const lumps = puffLumps(random);
+    // Canvas y runs down; the lumps use y up.
+    const shape = (grow: number) => {
+      context.beginPath();
+      for (const { x, y, r } of lumps) {
+        context.moveTo((x + r + grow) * size, (1 - y) * size);
+        context.arc(x * size, (1 - y) * size, (r + grow) * size, 0, Math.PI * 2);
+      }
+    };
+    const rim = context.createLinearGradient(0, 0, 0, size);
+    rim.addColorStop(0, "rgba(255,254,250,0.9)");
+    rim.addColorStop(1, "rgba(107,154,209,0.75)");
+    shape(0.016);
+    context.fillStyle = rim;
+    context.fill();
+    const body = context.createLinearGradient(0, 0, 0, size);
+    body.addColorStop(0, "#fffef2");
+    body.addColorStop(0.45, "#fff9ed");
+    body.addColorStop(0.75, "#e0eefc");
+    body.addColorStop(1, "#a7c7ed");
+    shape(0);
+    context.fillStyle = body;
+    context.fill();
+    // Highlights on the lumps facing up and to the left.
+    context.lineCap = "round";
+    context.lineWidth = size * 0.035;
+    context.strokeStyle = "rgba(255,255,252,0.95)";
+    for (const { x, y, r } of lumps) {
+      if (y < 0.55) continue;
+      context.beginPath();
+      context.arc(x * size, (1 - y) * size, r * size * 0.68, Math.PI * 1.08, Math.PI * 1.42);
+      context.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /** Fraction of a puff's life spent fully opaque before it fades away. */
 const HOLD = 0.3;
 
@@ -41,43 +114,6 @@ interface Puff {
   growth: number;
 }
 
-/** The background cloud drawn into a canvas: cream top, pale blue underside, white highlights. */
-function cloudTexture(): THREE.Texture {
-  const width = 256;
-  const height = Math.round(width / CLOUD_ASPECT);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (context && typeof Path2D !== "undefined") {
-    context.scale(width / 360, height / 172);
-    const body = context.createLinearGradient(0, 3, 0, 151);
-    body.addColorStop(0, "#fffef2");
-    body.addColorStop(0.46, "#fff9ed");
-    body.addColorStop(0.76, "#e0eefc");
-    body.addColorStop(1, "#a7c7ed");
-    const outline = new Path2D(CLOUD_PATH);
-    context.fillStyle = body;
-    context.fill(outline);
-    const rim = context.createLinearGradient(0, 3, 0, 151);
-    rim.addColorStop(0, "rgba(255,254,250,0.85)");
-    rim.addColorStop(1, "rgba(107,154,209,0.6)");
-    context.lineWidth = 2.5;
-    context.strokeStyle = rim;
-    context.stroke(outline);
-    context.lineCap = "round";
-    context.lineWidth = 5;
-    context.strokeStyle = "rgba(255,254,250,0.92)";
-    context.stroke(new Path2D(CLOUD_HIGHLIGHT));
-    context.lineWidth = 3;
-    context.strokeStyle = "rgba(131,175,220,0.27)";
-    context.stroke(new Path2D(CLOUD_SHADE));
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
 /**
  * Rolling stock and smoke. Purely visual: it reads car poses from the simulation and never feeds
  * anything back, so smoke cannot change route timing (OT-11). Puffs are emitted at the
@@ -88,12 +124,15 @@ export class TrainView {
   private readonly cars = new THREE.Group();
   private readonly smoke = new THREE.Group();
   private readonly puffs: Puff[] = [];
-  private readonly texture = cloudTexture();
+  private readonly textures: THREE.Texture[];
   private key = "";
   private types: readonly VehicleId[] = [];
   private emission = 0;
 
   constructor(private readonly random: () => number = Math.random) {
+    // Fixed shapes, so the look does not depend on the session's random source.
+    const shapes = seededRandom(11);
+    this.textures = Array.from({ length: PUFF_SHAPES }, () => puffTexture(shapes));
     this.group.name = "train";
     this.group.add(this.cars, this.smoke);
   }
@@ -151,7 +190,7 @@ export class TrainView {
       const t = puff.age;
       puff.sprite.position.copy(puff.origin).addScaledVector(puff.velocity, t);
       const size = puff.size + t * puff.growth;
-      puff.sprite.scale.set(size * CLOUD_ASPECT, size, 1);
+      puff.sprite.scale.set(size, size, 1);
       puff.sprite.material.opacity = cloudOpacity(t / puff.life);
     }
   }
@@ -166,7 +205,7 @@ export class TrainView {
     }
     const r = this.random;
     const material = new THREE.SpriteMaterial({
-      map: this.texture,
+      map: this.textures[Math.floor(r() * this.textures.length)] ?? null,
       color: style.color,
       transparent: true,
       depthWrite: false,
@@ -175,11 +214,10 @@ export class TrainView {
       rotation: (r() - 0.5) * 0.4,
     });
     const sprite = new THREE.Sprite(material);
-    // Anchor the bottom of the outline (y 151 of 172) on the emitter, so the cloud rises out of
-    // the chimney instead of covering it.
-    sprite.center.set(0.5, (172 - 151) / 172);
+    // Anchor the bottom of the puff on the emitter, so it rises out of the chimney.
+    sprite.center.set(0.5, PUFF_BASE);
     sprite.position.copy(origin);
-    sprite.scale.set(style.size * CLOUD_ASPECT, style.size, 1);
+    sprite.scale.set(style.size, style.size, 1);
     this.smoke.add(sprite);
     // Rise and drift a little back over the train, in world space.
     this.puffs.push({
