@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
+import { CabCamera, type LocomotivePose } from "./cab-camera";
 import { FollowCamera, type BoardPoint } from "./follow-camera";
 import { createIsland } from "./island";
 import { createSceneryMeshes } from "./scenery";
@@ -7,6 +8,9 @@ import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 
 export type ViewMode = "build" | "drive";
+
+/** Jedź camera: following the train from above, or first person from the locomotive. */
+export type CameraMode = "follow" | "cab";
 
 /**
  * Reference composition from the prototype: a 1000 × 562.8 frame. Build shows the board at
@@ -55,6 +59,14 @@ export class Stage {
   private readonly driveBack: THREE.Vector3;
   private readonly driveDistance: number;
   private readonly follow: FollowCamera;
+  private readonly cab = new CabCamera();
+  private cameraMode: CameraMode = "follow";
+  /**
+   * The Jedź overview camera, never moved. Arrows are resolved against it, so the same arrow
+   * keeps the same meaning whichever camera mode is on screen (OT-08).
+   */
+  private readonly referenceCamera = new THREE.PerspectiveCamera();
+  private readonly drivePitch: number;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -79,12 +91,14 @@ export class Stage {
     this.driveCamera.position.copy(position);
     this.driveCamera.rotation.set(-THREE.MathUtils.degToRad(pitchDeg), 0, 0);
     const pitch = THREE.MathUtils.degToRad(pitchDeg);
+    this.drivePitch = pitch;
     this.driveBack = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
     this.driveDistance = position.y / Math.sin(pitch);
     const aim = position.clone().addScaledVector(this.driveBack, -this.driveDistance);
     this.follow = new FollowCamera({ x: aim.x, y: aim.z });
     this.driveCamera.near = 0.2;
     this.driveCamera.far = 100;
+    this.referenceCamera.copy(this.driveCamera);
 
     this.buildCamera.position.set(COMPOSITION.build.centre.x, 30, COMPOSITION.build.centre.z);
     this.buildCamera.up.set(0, 0, -1);
@@ -103,16 +117,33 @@ export class Stage {
     this.highlight.visible = false;
     if (mode === "build") this.train.hide();
     this.follow.reset();
+    this.cab.reset();
     this.placeDriveCamera();
     this.requestRender();
   }
 
+  setCameraMode(mode: CameraMode): void {
+    this.cameraMode = mode;
+    this.follow.reset();
+    this.cab.reset();
+    this.placeDriveCamera();
+  }
+
   /**
-   * Jedź camera: close-up following the consist while it runs, the whole board at rest.
-   * Returns true while the camera still moves on its own (zooming in or out).
+   * Jedź camera. Follow: close-up on the consist while it runs, the whole board at rest. Cab:
+   * first person from the locomotive, moving or not. Returns true while the camera still moves
+   * on its own (zooming or turning).
    */
-  updateDriveCamera(seconds: number, train: BoardPoint | null, follow: boolean): boolean {
-    const moving = this.follow.update(seconds, train, follow);
+  updateDriveCamera(
+    seconds: number,
+    train: BoardPoint | null,
+    locomotive: LocomotivePose | null,
+    follow: boolean,
+  ): boolean {
+    const moving =
+      this.cameraMode === "cab"
+        ? this.cab.update(seconds, locomotive)
+        : this.follow.update(seconds, train, follow);
     this.placeDriveCamera();
     return moving;
   }
@@ -125,14 +156,27 @@ export class Stage {
 
   /** True when the Jedź camera is away from the overview, so screen positions shift. */
   get cameraEngaged(): boolean {
-    return this.follow.engaged;
+    return this.cameraMode === "cab" ? this.cab.view !== null : this.follow.engaged;
   }
 
   private placeDriveCamera(): void {
-    const { target, distance } = this.follow.view;
-    this.driveCamera.position
-      .set(target.x, 0, target.y)
-      .addScaledVector(this.driveBack, this.driveDistance * distance);
+    const cab = this.cameraMode === "cab" ? this.cab.view : null;
+    // The cab eye sits a few centimetres above the rails, so it needs a much closer near plane.
+    const near = cab ? 0.03 : 0.2;
+    if (this.driveCamera.near !== near) {
+      this.driveCamera.near = near;
+      this.driveCamera.updateProjectionMatrix();
+    }
+    if (cab) {
+      this.driveCamera.position.set(...cab.eye);
+      this.driveCamera.lookAt(...cab.target);
+    } else {
+      const { target, distance } = this.follow.view;
+      this.driveCamera.rotation.set(-this.drivePitch, 0, 0);
+      this.driveCamera.position
+        .set(target.x, 0, target.y)
+        .addScaledVector(this.driveBack, this.driveDistance * distance);
+    }
     this.driveCamera.updateMatrixWorld();
   }
 
@@ -199,6 +243,9 @@ export class Stage {
     this.driveCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
     this.driveCamera.aspect = aspect;
     this.driveCamera.updateProjectionMatrix();
+    this.referenceCamera.fov = this.driveCamera.fov;
+    this.referenceCamera.aspect = aspect;
+    this.referenceCamera.updateProjectionMatrix();
     this.requestRender();
   }
 
@@ -222,20 +269,22 @@ export class Stage {
     return this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
   }
 
-  /** Project a board point to client coordinates with the active camera. */
+  /**
+   * Project a board point to client coordinates with the active camera. `visible` is false for
+   * points behind the camera or beyond its depth range (first person sees only ahead).
+   */
   toClient(
     x: number,
     y: number,
     height = 0,
     rect: DOMRect = this.canvas.getBoundingClientRect(),
-  ): { x: number; y: number } {
-    // A camera that has not been rendered yet has a stale world matrix.
-    this.camera.updateMatrixWorld();
-    const v = new THREE.Vector3(x, height, y).project(this.camera);
-    return {
-      x: rect.left + ((v.x + 1) / 2) * rect.width,
-      y: rect.top + ((1 - v.y) / 2) * rect.height,
-    };
+  ): { x: number; y: number; visible: boolean } {
+    return project(this.camera, x, y, height, rect);
+  }
+
+  /** Project with the fixed Jedź overview camera; used to resolve screen-relative arrows. */
+  toReferenceClient(x: number, y: number): { x: number; y: number } {
+    return project(this.referenceCamera, x, y, 0, this.canvas.getBoundingClientRect());
   }
 
   /** Render now (used by the animation loop). */
@@ -255,6 +304,23 @@ export class Stage {
   dispose(): void {
     this.renderer.dispose();
   }
+}
+
+function project(
+  camera: THREE.Camera,
+  x: number,
+  y: number,
+  height: number,
+  rect: DOMRect,
+): { x: number; y: number; visible: boolean } {
+  // A camera that has not been rendered yet has a stale world matrix.
+  camera.updateMatrixWorld();
+  const v = new THREE.Vector3(x, height, y).project(camera);
+  return {
+    x: rect.left + ((v.x + 1) / 2) * rect.width,
+    y: rect.top + ((1 - v.y) / 2) * rect.height,
+    visible: v.z > -1 && v.z < 1,
+  };
 }
 
 function createGrid(): THREE.Group {

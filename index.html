@@ -211,6 +211,24 @@
               <button class="wood board-action" id="clear-layout" type="button">Wyczyść</button>
               <button class="wood board-action" id="random-layout" type="button">Losuj</button>
             </div>
+            <div id="camera-modes" class="board-actions" role="group" aria-label="Kamera" hidden>
+              <button
+                class="wood board-action"
+                type="button"
+                data-camera="follow"
+                aria-pressed="true"
+              >
+                Śledzenie
+              </button>
+              <button
+                class="wood board-action"
+                type="button"
+                data-camera="cab"
+                aria-pressed="false"
+              >
+                Z lokomotywy
+              </button>
+            </div>
           </div>
           <button class="wood square" id="back" type="button" aria-label="Menu główne">
             <svg viewBox="0 0 40 40" aria-hidden="true">
