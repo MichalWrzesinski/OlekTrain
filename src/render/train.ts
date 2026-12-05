@@ -18,6 +18,7 @@ const CLOUD_PATH =
   "12-55 12Z";
 const CLOUD_HIGHLIGHT =
   "M29 111c3-10 12-16 24-17M83 70c9-13 22-18 37-18m47-13c11-12 30-18 46-17m72 44c21-3 39 7 47 20";
+const CLOUD_SHADE = "M57 132c18 6 46 7 65 7h158c21 0 35-3 45-10";
 /** Width-to-height ratio of the cloud picture. */
 const CLOUD_ASPECT = 360 / 172;
 /** Fraction of a puff's life spent fully opaque before it fades away. */
@@ -58,13 +59,19 @@ function cloudTexture(): THREE.Texture {
     const outline = new Path2D(CLOUD_PATH);
     context.fillStyle = body;
     context.fill(outline);
+    const rim = context.createLinearGradient(0, 3, 0, 151);
+    rim.addColorStop(0, "rgba(255,254,250,0.85)");
+    rim.addColorStop(1, "rgba(107,154,209,0.6)");
     context.lineWidth = 2.5;
-    context.strokeStyle = "rgba(107,154,209,0.6)";
+    context.strokeStyle = rim;
     context.stroke(outline);
     context.lineCap = "round";
     context.lineWidth = 5;
     context.strokeStyle = "rgba(255,254,250,0.92)";
     context.stroke(new Path2D(CLOUD_HIGHLIGHT));
+    context.lineWidth = 3;
+    context.strokeStyle = "rgba(131,175,220,0.27)";
+    context.stroke(new Path2D(CLOUD_SHADE));
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -168,6 +175,9 @@ export class TrainView {
       rotation: (r() - 0.5) * 0.4,
     });
     const sprite = new THREE.Sprite(material);
+    // Anchor the bottom of the outline (y 151 of 172) on the emitter, so the cloud rises out of
+    // the chimney instead of covering it.
+    sprite.center.set(0.5, (172 - 151) / 172);
     sprite.position.copy(origin);
     sprite.scale.set(style.size * CLOUD_ASPECT, style.size, 1);
     this.smoke.add(sprite);

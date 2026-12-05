@@ -29,3 +29,7 @@ Owner request (2026-12-05): smoke should be three or four visible cloud puffs th
 - Gaps filled by the agent:
   - the diesel's puffs are the same cloud shape tinted dark grey;
   - puffs tilt slightly at random so consecutive ones do not look identical.
+- Review round 1 (approved, visual fixes applied):
+  - the cloud is anchored by the bottom of its outline on the chimney, so it rises out of the stack instead of covering it;
+  - the rim gradient and the bottom shading now match `chmura.svg`;
+  - no dark edge fringe was visible in the follow camera.
