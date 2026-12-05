@@ -1,6 +1,6 @@
 # TASK-030 Follow camera keeps the locomotive in the middle
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-029
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-029
 
 ## Goal and scope
 
