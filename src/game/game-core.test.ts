@@ -5,9 +5,12 @@ import {
   EMPTY_LAYOUT,
   clearLayout,
   clickCell,
+  editAt,
   footprint,
   layoutFrom,
   occupantAt,
+  placementAnchor,
+  placementFor,
 } from "./board";
 import { CURVES, SCENERY, STRAIGHTS, TURNOUTS, definition, trackDefinition } from "./catalogue";
 import { buildNetwork, traversal, type PlacedTrack } from "./network";
@@ -53,6 +56,60 @@ describe("catalogue", () => {
 });
 
 describe("board editing", () => {
+  it("puts the footprint round the clicked cell and keeps it on the board", () => {
+    const anchor = (id: string, px: number, py: number) => placementAnchor(definition(id), px, py);
+    // A cell's centre anchors one- and two-cell items on that cell, as before.
+    expect(anchor("pine", 3.5, 4.5)).toEqual({ x: 3, y: 4 });
+    expect(anchor("straight-h", 3.5, 4.5)).toEqual({ x: 3, y: 4 });
+    expect(anchor("curve-ne", 3.5, 4.5)).toEqual({ x: 3, y: 4 });
+    // Anywhere in a cell gives the same anchor, so the preview does not flicker.
+    expect(anchor("curve-ne", 3.01, 4.99)).toEqual({ x: 3, y: 4 });
+    expect(anchor("straight-h", 3.99, 4.01)).toEqual({ x: 3, y: 4 });
+    // A 3 × 1 station is centred on the clicked cell.
+    expect(anchor("station-h", 5.5, 2.5)).toEqual({ x: 4, y: 2 });
+    // Near the edges the footprint slides back onto the board.
+    expect(anchor("straight-h", BOARD_COLUMNS - 0.5, 0.5)).toEqual({ x: BOARD_COLUMNS - 2, y: 0 });
+    expect(anchor("station-v", 0.5, BOARD_ROWS - 0.5)).toEqual({ x: 0, y: BOARD_ROWS - 3 });
+    expect(anchor("curve-ne", 0.1, 0.1)).toEqual({ x: 0, y: 0 });
+    // The point always lies inside the footprint.
+    for (const id of ["pine", "straight-h", "straight-v", "curve-ne", "station-h", "station-v"]) {
+      const def = definition(id);
+      for (let px = 0.05; px < BOARD_COLUMNS; px += 0.3) {
+        for (let py = 0.05; py < BOARD_ROWS; py += 0.3) {
+          const { x, y } = placementAnchor(def, px, py);
+          expect(px >= x && px < x + def.w && py >= y && py < y + def.h).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("removes what is under the point, otherwise places round it", () => {
+    const placed = editAt(EMPTY_LAYOUT, 19.5, 0.5, "straight-h");
+    expect(placed.outcome).toMatchObject({ kind: "placed", item: { x: 18, y: 0 } });
+    // A curve from (17, 0) would cover columns 17–18, overlapping the straight.
+    const overlap = editAt(placed.layout, 17.5, 0.5, "curve-ne");
+    // ...so it slides to the fitting footprint that still covers the clicked cell.
+    expect(overlap.outcome.kind).toBe("placed");
+    expect(overlap.layout.items.at(-1)).toMatchObject({ defId: "curve-ne", x: 16, y: 0 });
+    const curve = editAt(placed.layout, 16.5, 1.5, "curve-ne");
+    expect(curve.outcome).toMatchObject({ kind: "placed", item: { x: 16, y: 1 } });
+    const removed = editAt(curve.layout, 18.2, 0.7, "pine");
+    expect(removed.outcome).toMatchObject({ kind: "removed", item: { defId: "straight-h" } });
+    expect(editAt(EMPTY_LAYOUT, 2.5, 2.5, null).outcome.kind).toBe("none");
+    // A 2 × 2 item drops into a 2 × 2 gap from whichever of its cells is clicked.
+    const walls = layoutFrom([
+      ["pine", 4, 2],
+      ["pine", 4, 3],
+      ["pine", 1, 1],
+      ["pine", 2, 1],
+      ["pine", 3, 1],
+    ]);
+    const station = SCENERY.find((def) => def.w === 2 && def.h === 2);
+    if (station) {
+      expect(placementFor(walls, station, 3.5, 3.5)).toEqual({ x: 2, y: 3, fits: true });
+    }
+  });
+
   it("places with the clicked cell as the top-left anchor", () => {
     const { layout, outcome } = clickCell(EMPTY_LAYOUT, 3, 4, "curve-ne");
     expect(outcome.kind).toBe("placed");

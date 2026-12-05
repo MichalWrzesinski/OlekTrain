@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
+import { definition } from "../game/catalogue";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
 import { FollowCamera, type BoardPoint } from "./follow-camera";
 import { createGirl } from "./girl";
@@ -12,6 +13,22 @@ import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 
 export type ViewMode = "build" | "drive";
+
+/** Opacity of the placement preview. */
+const GHOST_OPACITY = 0.55;
+
+/** Frees a placement preview: its own geometry buffers and its material copies. */
+function disposeGhost(group: THREE.Object3D): void {
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    // Scenery instancing keeps shared template geometry; tracks build their own.
+    if (object instanceof THREE.InstancedMesh) object.dispose();
+    else (object.geometry as THREE.BufferGeometry).dispose();
+    const material = object.material as THREE.Material | THREE.Material[];
+    const materials = Array.isArray(material) ? material : [material];
+    for (const material of materials) material.dispose();
+  });
+}
 
 /** Jedź camera: following the train from above, or first person from the locomotive. */
 export type CameraMode = "follow" | "cab";
@@ -56,6 +73,8 @@ export class Stage {
   private readonly island = createIsland();
   private readonly ambient = new AmbientView();
   private seasonNow: Season = "summer";
+  private ghost: THREE.Group | null = null;
+  private ghostKey = "";
   private readonly highlight = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
@@ -129,6 +148,7 @@ export class Stage {
     this.mode = mode;
     this.grid.visible = mode === "build";
     this.highlight.visible = false;
+    this.setGhost(null);
     if (mode === "build") {
       this.train.hide();
       this.girl.group.visible = false;
@@ -312,6 +332,52 @@ export class Stage {
     this.showArea(area);
   }
 
+  /** The placement preview now shown, or null. */
+  get ghostItem(): { defId: string; x: number; y: number } | null {
+    const [defId, x, y] = this.ghostKey.split(":");
+    return defId ? { defId, x: Number(x), y: Number(y) } : null;
+  }
+
+  /**
+   * Placement preview in Buduj (owner request 2026-12-05): the item itself, see-through, where a
+   * click would put it. Built from a one-item layout with the normal renderers, then given
+   * transparent copies of its materials. Null removes it.
+   */
+  setGhost(ghost: { defId: string; x: number; y: number } | null): void {
+    const key = ghost && this.mode === "build" ? `${ghost.defId}:${ghost.x}:${ghost.y}` : "";
+    if (key === this.ghostKey) return;
+    this.ghostKey = key;
+    if (this.ghost) {
+      this.scene.remove(this.ghost);
+      disposeGhost(this.ghost);
+      this.ghost = null;
+    }
+    if (ghost && key) {
+      const layout: Layout = { items: [{ uid: 0, ...ghost }], nextUid: 1 };
+      const group =
+        definition(ghost.defId).category === "track"
+          ? createTrackMeshes(layout)
+          : createSceneryMeshes(layout);
+      group.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const see = (material: THREE.Material) => {
+          const copy = material.clone();
+          copy.transparent = true;
+          copy.opacity = GHOST_OPACITY;
+          copy.depthWrite = false;
+          return copy;
+        };
+        object.material = Array.isArray(object.material)
+          ? object.material.map(see)
+          : see(object.material as THREE.Material);
+        object.renderOrder = 3;
+      });
+      this.ghost = group;
+      this.scene.add(group);
+    }
+    this.requestRender();
+  }
+
   /** Brief feedback on the field after a placement or removal. */
   flash(area: { x: number; y: number; w: number; h: number }, kind: "placed" | "removed"): void {
     window.clearTimeout(this.flashTimer);
@@ -361,15 +427,7 @@ export class Stage {
     this.requestRender();
   }
 
-  /** Board cell under a client point, picked on the ground plane with the active camera. */
-  pickCell(clientX: number, clientY: number): { x: number; y: number } | null {
-    const point = this.pickGround(clientX, clientY);
-    if (!point) return null;
-    const x = Math.floor(point.x);
-    const y = Math.floor(point.z);
-    return x >= 0 && y >= 0 && x < BOARD_COLUMNS && y < BOARD_ROWS ? { x, y } : null;
-  }
-
+  /** Ground-plane point under a client point, picked with the active camera. */
   pickGround(clientX: number, clientY: number): THREE.Vector3 | null {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(

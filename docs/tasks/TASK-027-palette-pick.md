@@ -1,6 +1,6 @@
 # TASK-027 A palette button picks the item it shows at once
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-026
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-026
 
 ## Goal and scope
 
