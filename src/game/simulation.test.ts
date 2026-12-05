@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layoutFrom, EMPTY_LAYOUT } from "./board";
 import { loopLayout } from "./presets";
+import { TURNOUTS } from "./catalogue";
 import {
   CAR_SPACING,
   DriveSession,
@@ -248,6 +249,66 @@ describe("turnouts while driving", () => {
     }
     expect(seen).toMatchObject({ left: "branch", right: "straight" });
   });
+
+  it.each(TURNOUTS.map((def) => [def.id, def] as const))(
+    "%s: each button sends the train to the driver's side it names",
+    (_, def) => {
+      const vertical = def.id.startsWith("turnout-v");
+      const reverse = def.id.at(-2) === "r";
+      // Place the turnout so a lead-in of three straights fits on the board before its common port.
+      const [ox, oy] = vertical ? [8, reverse ? 2 : 6] : [reverse ? 8 : 6, 4];
+      const port = (name: "common" | "straight") => {
+        const [x, y] = def.ports[name] ?? [0, 0];
+        return { x: ox + x, y: oy + y };
+      };
+      const common = port("common");
+      const along = port("straight");
+      const d = { x: (along.x - common.x) / 2, y: (along.y - common.y) / 2 };
+      const entries: [string, number, number][] = [[def.id, ox, oy]];
+      for (const k of [1, 2, 3]) {
+        const a = { x: common.x - 2 * k * d.x, y: common.y - 2 * k * d.y };
+        const b = { x: common.x - 2 * (k - 1) * d.x, y: common.y - 2 * (k - 1) * d.y };
+        const minX = Math.min(a.x, b.x);
+        const minY = Math.min(a.y, b.y);
+        entries.push(
+          vertical ? ["straight-v", minX - 0.5, minY] : ["straight-h", minX, minY - 0.5],
+        );
+      }
+      for (const side of ["left", "right"] as const) {
+        let found = false;
+        for (const choice of [1, -1] as const) {
+          for (const arrow of [1, -1] as const) {
+            if (found) continue;
+            // Seen with the board turned a quarter, vertical lines run across the screen, so the
+            // arrows and the starting end work as they do for horizontal ones.
+            const project = vertical ? (x: number, y: number) => [y, x] as const : topDown;
+            const drive = DriveSession.create(layoutFrom(entries), { cars: 4, project, choice });
+            if (!drive) throw new Error("route expected");
+            drive.pressArrow(arrow);
+            let seen = drive.upcomingTurnout();
+            for (let t = 0; t < 10 && !seen; t += 1 / 60) {
+              drive.advance(1 / 60);
+              seen = drive.upcomingTurnout();
+            }
+            if (!seen) continue;
+            found = true;
+            expect(new Set([seen.left, seen.right])).toEqual(new Set(["straight", "branch"]));
+            drive.setTurnout(seen.uid, seen[side]);
+            run(drive, 10);
+            const loco = drive.poses()[0];
+            if (!loco) throw new Error("locomotive expected");
+            // Signed offset of the locomotive from the line it came in on; board y points down,
+            // so a positive cross product is the driver's right.
+            const offset = d.x * (loco.y - common.y) - d.y * (loco.x - common.x);
+            if (seen[side] === "straight") expect(Math.abs(offset)).toBeLessThan(0.1);
+            else if (side === "right") expect(offset).toBeGreaterThan(0.5);
+            else expect(offset).toBeLessThan(-0.5);
+          }
+        }
+        expect(found).toBe(true);
+      }
+    },
+  );
 
   it("never offers a trailing turnout", () => {
     const drive = session(yard);
