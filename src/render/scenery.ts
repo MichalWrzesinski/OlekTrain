@@ -16,7 +16,7 @@ const leafShades = SUMMER_LEAVES.map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }),
 );
 
-// House (owner request 2026-12-05): white walls, a red tiled roof that turns snowy in winter.
+// House (owner request 2026-12-05): cream walls, a red tiled roof that turns snowy in winter.
 const houseWalls = new THREE.MeshStandardMaterial({ color: 0xfbf3e4, roughness: 0.85 });
 const houseRoof = new THREE.MeshStandardMaterial({
   color: 0xc8452c,
@@ -121,16 +121,17 @@ function house(): THREE.Group {
   roofMesh.rotation.y = Math.PI / 2;
   roofMesh.position.set(-0.33, 0.38, 0);
   group.add(roofMesh);
-  // The wall under each gable end.
+  // A cream gable on each roof end, just outside it and facing out, so the roof shows as a
+  // red rim round it.
   const end = new THREE.Shape([
-    new THREE.Vector2(-0.23, 0),
-    new THREE.Vector2(0.23, 0),
-    new THREE.Vector2(0, 0.19),
+    new THREE.Vector2(-0.25, 0.015),
+    new THREE.Vector2(0.25, 0.015),
+    new THREE.Vector2(0, 0.21),
   ]);
-  for (const x of [-0.28, 0.28]) {
+  for (const side of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.ShapeGeometry(end), houseWalls);
-    wall.rotation.y = Math.PI / 2;
-    wall.position.set(x, 0.38, 0);
+    wall.rotation.y = (side * Math.PI) / 2;
+    wall.position.set(side * 0.334, 0.38, 0);
     group.add(wall);
   }
   // Door and two windows on the front, one window on each side wall.
