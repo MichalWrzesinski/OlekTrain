@@ -425,8 +425,6 @@ button {
 .lamp.go {
   font-size: clamp(16px, 3.8vh, 24px);
   letter-spacing: 0.04em;
-}
-.lamp.go {
   --lens-top: #31574b;
   --lens-bottom: #172f29;
   --lit-core: #d3ffe1;

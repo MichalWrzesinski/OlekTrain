@@ -178,7 +178,7 @@ export class DriveSession {
     this.running = true;
   }
 
-  /** Jedź lamp: stops while moving, starts in the selected direction at rest. */
+  /** GO lamp: stops while moving, starts in the selected direction at rest. */
   pressGo(): void {
     if (this.locked) return;
     this.running = !this.running;
