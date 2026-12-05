@@ -132,7 +132,8 @@ test.describe("CP-001 Start, edit and drive", () => {
 
   test("Jedź is summer or winter, Buduj is summer, and random events appear", async ({ page }) => {
     // Up to 12 mode switches plus the wait for the first event on software WebGL.
-    test.setTimeout(60_000);
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await startGame(page);
     const season = () => page.evaluate(() => window.__olektrain.season());
     const seen = new Set<string>();
@@ -292,7 +293,8 @@ test.describe("CP-002 Route and controls", () => {
 
   test("first-person view from the locomotive looks along the line", async ({ page }) => {
     // Two camera switches and two zooms on software WebGL can pass 30 s when workers share a CPU.
-    test.setTimeout(60_000);
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
     await drive(page).click();
@@ -351,7 +353,8 @@ test.describe("CP-002 Route and controls", () => {
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
     // Building seven pieces and driving on software WebGL can pass 30 s when workers share a CPU.
-    test.setTimeout(60_000);
+    // Doubles the configured budget (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
