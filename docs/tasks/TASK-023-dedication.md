@@ -1,6 +1,6 @@
 # TASK-023 Dedication page behind a ? button on the title screen
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-022
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-022
 
 ## Goal and scope
 
