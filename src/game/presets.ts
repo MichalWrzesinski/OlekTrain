@@ -161,43 +161,6 @@ const SIDE_BYPASSES: readonly Entry[] = [
   ["curve-ne", 15, 5],
 ];
 
-/** Medium: ring with a bypass on each side, stations and a wooded centre. */
-const SIDE_BYPASS_RING: readonly Entry[] = [
-  ...RING_CORNERS,
-  ...SIDE_BYPASSES,
-  ["straight-h", 3, 0],
-  ["straight-h", 5, 0],
-  ["straight-h", 7, 0],
-  ["straight-h", 9, 0],
-  ["straight-h", 11, 0],
-  ["straight-h", 13, 0],
-  ["straight-h", 15, 0],
-  ["straight-h", 3, 9],
-  ["straight-h", 5, 9],
-  ["straight-h", 7, 9],
-  ["straight-h1", 9, 9],
-  ["straight-h1", 10, 9],
-  ["straight-h", 11, 9],
-  ["straight-h", 13, 9],
-  ["straight-h", 15, 9],
-  ["station-h", 7, 1],
-  ["station-h", 10, 8],
-  ["pine", 6, 3],
-  ["leaf", 7, 4],
-  ["pine", 8, 6],
-  ["leaf", 9, 3],
-  ["pine", 10, 5],
-  ["leaf", 11, 3],
-  ["pine", 12, 6],
-  ["leaf", 13, 4],
-  ["pine", 6, 6],
-  ["leaf", 13, 7],
-  ["pine", 3, 1],
-  ["leaf", 16, 1],
-  ["pine", 3, 8],
-  ["leaf", 16, 8],
-];
-
 /** Very advanced: side bypasses, inner passing loops and a double crossover in the middle. */
 const GRAND_JUNCTION: readonly Entry[] = [
   ...RING_CORNERS,
@@ -277,10 +240,98 @@ const TWIN_LOOPS: readonly Entry[] = [
   ...grove(14),
 ];
 
+/**
+ * Medium (owner's picture, 2026-12-05): one winding line with no turnouts. Two lobes sit on a
+ * long bottom straight, and two hairpins rise from them to the top edge. There is a station at
+ * each side and woods along the edges and inside the lobes.
+ */
+const SERPENTINES: readonly Entry[] = [
+  // Left lobe, from the bottom-left corner clockwise.
+  ["curve-ne", 1, 8],
+  ["straight-v", 1, 6],
+  ["curve-es", 1, 4],
+  ["curve-sw", 3, 4],
+  ["curve-ne", 4, 6],
+  ["straight-h", 6, 7],
+  ["curve-wn", 8, 6],
+  ["curve-sw", 8, 4],
+  ["straight-h1", 7, 4],
+  // Left hairpin, the dip in the middle and the right hairpin.
+  ["curve-ne", 5, 3],
+  ["straight-v1", 5, 2],
+  ["curve-es", 5, 0],
+  ["curve-sw", 7, 0],
+  ["curve-ne", 8, 2],
+  ["curve-wn", 10, 2],
+  ["curve-es", 11, 0],
+  ["curve-sw", 13, 0],
+  ["straight-v1", 14, 2],
+  ["curve-wn", 13, 3],
+  ["straight-h1", 12, 4],
+  // Right lobe, mirroring the left one.
+  ["curve-es", 10, 4],
+  ["curve-ne", 10, 6],
+  ["straight-h", 12, 7],
+  ["curve-wn", 14, 6],
+  ["curve-es", 15, 4],
+  ["curve-sw", 17, 4],
+  ["straight-v", 18, 6],
+  ["curve-wn", 17, 8],
+  ...[3, 5, 7, 9, 11, 13, 15].map((x): Entry => ["straight-h", x, 9]),
+  ["station-v", 0, 6],
+  ["station-v", 19, 6],
+  ...(
+    [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+      [4, 0],
+      [9, 0],
+      [10, 0],
+      [15, 0],
+      [16, 0],
+      [17, 0],
+      [18, 0],
+      [19, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [9, 1],
+      [10, 1],
+      [16, 1],
+      [17, 1],
+      [18, 1],
+      [19, 1],
+      [0, 2],
+      [1, 2],
+      [18, 2],
+      [19, 2],
+      [0, 3],
+      [19, 3],
+      [0, 4],
+      [19, 4],
+      [0, 5],
+      [19, 5],
+      [6, 5],
+      [7, 5],
+      [12, 5],
+      [13, 5],
+      [6, 6],
+      [7, 6],
+      [12, 6],
+      [13, 6],
+      [0, 9],
+      [19, 9],
+    ] as const
+  ).map(([x, y]): Entry => ["pine", x, y]),
+];
+
 /** Ready-made maps offered by Losuj (and by Start without a saved layout). */
 export const RANDOM_MAPS: readonly { readonly name: string; readonly make: () => Layout }[] = [
   { name: "Dwie mijanki", make: () => layoutFrom(TWO_PASSING_LOOPS) },
-  { name: "Boczne objazdy", make: () => layoutFrom(SIDE_BYPASS_RING) },
+  { name: "Serpentyny", make: () => layoutFrom(SERPENTINES) },
   { name: "Węzeł z przejazdami", make: () => layoutFrom(CROSSOVER_JUNCTION) },
   { name: "Wielki węzeł", make: () => layoutFrom(GRAND_JUNCTION) },
   { name: "Dwie pętle", make: () => layoutFrom(TWIN_LOOPS) },

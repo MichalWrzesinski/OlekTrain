@@ -289,7 +289,6 @@ describe("Losuj maps", () => {
       expect(selectRoute(network, new Map())?.closed).toBe(true);
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
-      expect(count("turnout")).toBeGreaterThanOrEqual(2);
       expect(count("station")).toBeGreaterThanOrEqual(2);
       expect(count("pine") + count("leaf")).toBeGreaterThanOrEqual(10);
     });
@@ -301,6 +300,21 @@ describe("Losuj maps", () => {
     );
     expect(Math.max(...turnouts)).toBeGreaterThanOrEqual(12);
     expect(turnouts.filter((n) => n >= 8)).toHaveLength(2);
+  });
+
+  it("Serpentyny is one winding line with no turnouts, as in the owner's picture", () => {
+    const map = RANDOM_MAPS.find(({ name }) => name === "Serpentyny");
+    if (!map) throw new Error("map expected");
+    const layout = map.make();
+    const network = buildNetwork(layout);
+    const route = selectRoute(network, new Map());
+    expect(route?.closed).toBe(true);
+    // Every track piece is on the one route.
+    const tracks = layout.items.filter((item) => definition(item.defId).category === "track");
+    expect(tracks.filter((item) => item.defId.startsWith("turnout-"))).toEqual([]);
+    expect(tracks).toHaveLength(35);
+    expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
+    expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(42);
   });
 
   it("Dwie pętle joins two 8 × 8 loops by one link, as in the owner's sketch", () => {
