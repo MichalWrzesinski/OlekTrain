@@ -162,9 +162,12 @@ export class Stage {
   private placeDriveCamera(): void {
     const cab = this.cameraMode === "cab" ? this.cab.view : null;
     // The cab eye sits a few centimetres above the rails, so it needs a much closer near plane.
+    // A shorter far plane keeps depth precision for the rails over the ground.
     const near = cab ? 0.03 : 0.2;
-    if (this.driveCamera.near !== near) {
+    const far = cab ? 40 : 100;
+    if (this.driveCamera.near !== near || this.driveCamera.far !== far) {
       this.driveCamera.near = near;
+      this.driveCamera.far = far;
       this.driveCamera.updateProjectionMatrix();
     }
     if (cab) {

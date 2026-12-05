@@ -1,6 +1,6 @@
 # TASK-007 Jedź camera modes: follow and first person
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-006
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-006
 
 ## Goal and scope
 
@@ -22,3 +22,4 @@ Unit `src/render/cab-camera.test.ts`; E2E in `e2e/critical-paths.spec.ts` (mode 
 - Met locally on 2026-12-05 (macOS, Chromium): 60 unit tests, 30 E2E.
 - Decision: arrows are resolved against a fixed copy of the overview camera instead of the camera on screen. In the first-person view the train always heads into the screen, so a live projection would make left/right depend on the track's angle; the fixed reference keeps „→” meaning the same direction as in the overview (OT-08 updated).
 - Tuning after a browser check: heading lag cut from 0.18 s to 0.08 s and the eye raised from 0.24 to 0.3, because on curves the view lagged visibly outside the track.
+- Review round 1 (approved, fixes applied): reselecting the active camera mode no longer resets the close-up; in the still overview a turnout control with no free spot shows anyway (the larger top-left button stack could otherwise hide a corner turnout for good; E2E added); a focused control behind the first-person camera waits at the bottom edge instead of a mirrored position; far plane 40 in first person for depth precision; the E2E checks the return to the whole board. Reduced motion keeps the overview only in Śledzenie — Z lokomotywy is the player's explicit choice and stays as chosen (open for the owner to change).

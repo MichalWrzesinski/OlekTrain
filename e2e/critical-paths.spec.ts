@@ -198,6 +198,7 @@ test.describe("CP-002 Route and controls", () => {
     await startGame(page);
     await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
     await drive(page).click();
+    const overview = await cellWidth(page);
     const follow = page.getByRole("button", { name: "Śledzenie" });
     const cab = page.getByRole("button", { name: "Z lokomotywy" });
     await expect(follow).toHaveAttribute("aria-pressed", "true");
@@ -229,8 +230,20 @@ test.describe("CP-002 Route and controls", () => {
     await go(page).click();
     await follow.click();
     await expect(follow).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
     await page.getByRole("button", { name: "Buduj", exact: true }).click();
     await expect(page.getByRole("group", { name: "Kamera" })).toBeHidden();
+  });
+
+  test("turnout controls in the top-left corner stay available in the overview", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await choose(page, "Zwrotnice", "Zwrotnica pozioma, od lewej, odnoga w dół");
+    await clickCell(page, 0, 0);
+    await drive(page).click();
+    await expect(page.getByRole("button", { name: /^Zwrotnica, pole 1, 1/ })).toBeVisible();
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
