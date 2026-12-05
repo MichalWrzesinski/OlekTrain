@@ -489,7 +489,6 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const zooming = stage.updateDriveCamera(
       seconds,
       poses[0] ?? null,
-      poses[0] ?? null,
       running && !reducedMotion.matches,
     );
     stage.renderNow();
@@ -790,7 +789,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     if (!stage) return;
     stage.setCameraMode(mode);
     const poses = state.drive?.poses() ?? [];
-    stage.updateDriveCamera(0, poses[0] ?? null, poses[0] ?? null, false);
+    stage.updateDriveCamera(0, poses[0] ?? null, false);
     stage.requestRender();
     startLoop();
   }
