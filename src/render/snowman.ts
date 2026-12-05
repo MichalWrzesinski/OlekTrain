@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * A snowman for winter in Jedź (owner request 2026-12-05): three snowballs, coal eyes, buttons
  * and smile, a carrot nose, twig arms, a red scarf and a black top hat. Built from primitives,
- * about 0.55 board units tall (a little taller than the girl), facing +Z.
+ * about 0.51 board units tall (about the girl's height), facing +Z.
  */
 
 const toy = (color: number, roughness = 0.72) =>

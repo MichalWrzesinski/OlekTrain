@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { AmbientKind, Season } from "../game/ambient";
+import type { AmbientKind } from "../game/ambient";
 import type { Cell } from "../game/figure";
 
 /**
@@ -8,13 +8,11 @@ import type { Cell } from "../game/figure";
  * visual: nothing here feeds back into the simulation.
  */
 
-type Point = { readonly x: number; readonly y: number };
-
 interface Running {
   readonly kind: AmbientKind;
   readonly object: THREE.Object3D;
-  /** Advance by `seconds`; false once finished. `locomotive` is the board position or null. */
-  update(seconds: number, locomotive: Point | null): boolean;
+  /** Advance by `seconds`; false once finished. */
+  update(seconds: number): boolean;
   dispose?(): void;
 }
 
@@ -333,7 +331,6 @@ export interface AmbientStart {
   readonly kind: AmbientKind;
   /** Board cell for the butterflies. */
   readonly cell: Cell | null;
-  readonly season: Season;
 }
 
 export class AmbientView {
@@ -360,13 +357,13 @@ export class AmbientView {
     if (!running) return;
     this.current = running;
     this.group.add(running.object);
-    running.update(0, null);
+    running.update(0);
   }
 
-  update(seconds: number, locomotive: Point | null): void {
+  update(seconds: number): void {
     const running = this.current;
     if (!running) return;
-    if (!running.update(seconds, locomotive)) this.clear();
+    if (!running.update(seconds)) this.clear();
   }
 
   clear(): void {

@@ -165,8 +165,8 @@ export class Stage {
   }
 
   /** Advance the ambient event by `seconds`. */
-  animateAmbient(seconds: number, locomotive: { x: number; y: number } | null): void {
-    this.ambient.update(seconds, locomotive);
+  animateAmbient(seconds: number): void {
+    this.ambient.update(seconds);
   }
 
   clearAmbient(): void {

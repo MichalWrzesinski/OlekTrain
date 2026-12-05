@@ -483,14 +483,13 @@ export function createApp(root: Document, random: () => number = Math.random): v
       state.ambient = null;
       stage.clearAmbient();
     }
-    const locomotive = state.drive.poses()[0] ?? null;
     const kind = state.ambient?.update(seconds, stage.ambientActive !== null) ?? null;
     if (kind) {
       const cell =
         kind === "butterflies" ? butterflyCell(state.layout, random, state.figure) : null;
-      stage.startAmbient({ kind, cell, season: stage.season });
+      stage.startAmbient({ kind, cell });
     }
-    stage.animateAmbient(seconds, locomotive);
+    stage.animateAmbient(seconds);
   }
 
   function startLoop() {
