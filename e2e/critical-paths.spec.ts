@@ -138,10 +138,8 @@ test.describe("CP-001 Start, edit and drive", () => {
     await startGame(page);
     const season = () => page.evaluate(() => window.__olektrain.season());
     // The season slot comes first in the lower-left bar, before the locomotive.
-    const bar = page.getByRole("group", { name: "Skład pociągu" });
-    await expect(bar.locator(":scope > .slot > button").first()).toHaveAccessibleName(
-      "Pora roku · Lato",
-    );
+    const bar = page.getByRole("group", { name: "Pora roku i skład pociągu" });
+    await expect(bar.getByRole("button").first()).toHaveAccessibleName("Pora roku · Lato");
     expect(await season()).toBe("summer");
     await choose(page, "Pora roku", "Zima");
     await expect(page.getByRole("button", { name: /^Pora roku/ })).toHaveAccessibleName(
@@ -155,8 +153,13 @@ test.describe("CP-001 Start, edit and drive", () => {
       await page.getByRole("button", { name: "Buduj", exact: true }).click();
       expect(await season()).toBe("winter");
     }
-    await choose(page, "Pora roku", "Lato");
+    // Home and Start begin a new game in summer, like the consist.
+    await page.getByRole("button", { name: "Menu główne" }).click();
+    await page.getByRole("button", { name: "Start" }).click();
     expect(await season()).toBe("summer");
+    await expect(page.getByRole("button", { name: /^Pora roku/ })).toHaveAccessibleName(
+      "Pora roku · Lato",
+    );
     // The first event comes within a few seconds of entering Jedź.
     await drive(page).click();
     await expect

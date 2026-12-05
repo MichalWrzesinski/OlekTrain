@@ -417,7 +417,7 @@ function project(
 /** Build-grid tints: light and dark cells and lines, for the green meadow and for snow. */
 const GRID_TINTS = {
   summer: { light: 0xf1ff75, dark: 0x365e18, line: 0xf8ffac },
-  winter: { light: 0xffffff, dark: 0x5f7f9c, line: 0xffffff },
+  winter: { light: 0xffffff, dark: 0x5f7f9c, line: 0x8fa9c0 },
 } as const;
 const gridLight = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.17 });
 const gridDark = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12 });

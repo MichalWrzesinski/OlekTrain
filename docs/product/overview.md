@@ -67,7 +67,7 @@ The first release has one local player with full access to the board. The agreed
 
 Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
 
-**OT-14 — Summer and winter.** In **Buduj** the player chooses the season with the **Pora roku** slot, the first slot in the lower-left bar before the locomotive. It opens like the locomotive slot and offers **Lato** (a sun) and **Zima** (a snowflake); owner change 2026-12-05, replacing the random season. The choice shows at once in **Buduj** and holds in **Jedź**. In winter the meadow, the foliage of every tree and the build grid are white. A new session starts in summer, and the season is not stored between runs.
+**OT-14 — Summer and winter.** In **Buduj** the player chooses the season with the **Pora roku** slot, the first slot in the lower-left bar before the locomotive. It opens like the locomotive slot and offers **Lato** (a sun) and **Zima** (a snowflake); owner change 2026-12-05, replacing the random season. The choice shows at once in **Buduj** and holds in **Jedź**. In winter the meadow, the foliage of every tree and the build grid are white. Every **Start** begins in summer, like the consist starts at its default, and the season is not stored. The lower-left bar is announced as „Pora roku i skład pociągu”.
 
 ## Delivery targets
 

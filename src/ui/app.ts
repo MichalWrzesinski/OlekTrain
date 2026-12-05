@@ -700,14 +700,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
       message = "Gotowa trasa. Zmień ją albo wybierz Jedź.";
     }
     state.consist = DEFAULT_CONSIST;
+    // A new game starts in summer, like the consist starts at its default.
+    state.season = "summer";
     state.choice = 1;
     state.selected = null;
     state.cursor = { x: 0, y: 0 };
+    updateSeasonSlot();
     updateConsistSlots();
     updatePaletteState();
     home.hidden = true;
     game.hidden = false;
     if (!ensureStage()) return;
+    stage?.setSeason(state.season);
     stage?.resize();
     refreshLayout();
     setMode("build");
