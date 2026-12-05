@@ -19,7 +19,15 @@ test("A board full of scenery renders in a few dozen draw calls (TASK-022)", asy
   await expect.poll(() => page.evaluate(() => window.__olektrain.items().length)).toBe(200);
   // One mesh per tree part was ~1300 calls for this board; instancing keeps it to one call per
   // template part plus the island, so the count no longer grows with the number of trees.
-  await expect.poll(() => page.evaluate(() => window.__olektrain.drawCalls())).toBeLessThan(150);
+  const calls = () => page.evaluate(() => window.__olektrain.drawCalls());
+  // A frame has been drawn (0 means none yet), then the count stays small.
+  await expect.poll(calls).toBeGreaterThan(0);
+  expect(await calls()).toBeLessThan(150);
   await page.getByRole("button", { name: "Jedź", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.__olektrain.drawCalls())).toBeLessThan(150);
+  await expect(page.getByRole("button", { name: "Buduj", exact: true })).toBeVisible();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect.poll(calls).toBeGreaterThan(0);
+  expect(await calls()).toBeLessThan(150);
 });
