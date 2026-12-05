@@ -500,18 +500,22 @@ test.describe("CP-002 Route and controls", () => {
     await expect(turnRight).toHaveAttribute("aria-pressed", "true");
     await expect(turnRight).toHaveClass(/is-lit/);
     await expect(turnLeft).toHaveAttribute("aria-pressed", "false");
+    // The way not chosen shows an orange arrow, like the direction arrow not chosen.
+    const orange = "rgb(245, 165, 58)";
+    await expect(turnLeft).toHaveCSS("color", orange);
+    await expect(left(page)).toHaveCSS("color", orange);
     await right(page).click();
     // The train takes the branch down; once past the turnout the buttons go dark.
     await expect
       .poll(async () => (await poses(page))[0]?.y ?? 0, { timeout: 30_000 })
       .toBeGreaterThan(6);
     await expect(turnLeft).toBeDisabled();
-    // Dark buttons stay opaque; only the white arrow fades.
+    // Dark buttons stay opaque; only the arrow fades, well down.
     const fade = await turnLeft.evaluate((button) => [
       getComputedStyle(button).opacity,
       getComputedStyle(button.querySelector("svg") ?? button).opacity,
     ]);
-    expect(fade).toEqual(["1", "0.5"]);
+    expect(fade).toEqual(["1", "0.3"]);
   });
 
   test("with reduced motion the camera keeps the whole board", async ({ page }) => {
