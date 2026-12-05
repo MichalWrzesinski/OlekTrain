@@ -42,7 +42,7 @@ test.describe("CP-001 Start, edit and drive", () => {
     const box = await horn.boundingBox();
     const viewport = page.viewportSize();
     expect(box && viewport && box.x > viewport.width / 2 && box.y < viewport.height / 4).toBe(true);
-    // Like the direction arrows: same size, orange symbol at rest.
+    // Like the direction lamps: same size, orange symbol at rest.
     const arrow = await page.getByRole("button", { name: "Kierunek w lewo" }).boundingBox();
     expect(Math.abs((box?.width ?? 0) - (arrow?.width ?? 0))).toBeLessThan(1);
     await expect(horn).toHaveCSS("color", "rgb(245, 165, 58)");
@@ -517,7 +517,7 @@ test.describe("CP-002 Route and controls", () => {
 
     const turnLeft = page.getByRole("button", { name: /^Zwrotnica w lewo/ });
     const turnRight = page.getByRole("button", { name: /^Zwrotnica w prawo/ });
-    // The size of the arrows, 80% of the base lamp; GO is 115%. Every button is the same gap
+    // The size of the direction lamps, 80% of the base lamp; GO is 115%. Every button is the same gap
     // away from GO's edge, the turnout buttons up to the left and right of it.
     const box = async (name: RegExp | string) => {
       const found = await page.getByRole("button", { name }).boundingBox();
@@ -558,7 +558,7 @@ test.describe("CP-002 Route and controls", () => {
     await expect(turnRight).toHaveAttribute("aria-pressed", "true");
     await expect(turnRight).toHaveClass(/is-lit/);
     await expect(turnLeft).toHaveAttribute("aria-pressed", "false");
-    // The way not chosen shows an orange arrow, like the direction arrow not chosen.
+    // The way not chosen shows its symbol orange, like the direction lamp not chosen.
     const orange = "rgb(245, 165, 58)";
     await expect(turnLeft).toHaveCSS("color", orange);
     await expect(left(page)).toHaveCSS("color", orange);
@@ -570,7 +570,7 @@ test.describe("CP-002 Route and controls", () => {
       .poll(async () => (await poses(page))[0]?.y ?? 0, { timeout: 30_000 })
       .toBeGreaterThan(6);
     await expect(turnLeft).toBeDisabled();
-    // Dark buttons stay opaque; only the arrow fades, well down.
+    // Dark buttons stay opaque; only the symbol fades, well down.
     const fade = await turnLeft.evaluate((button) => [
       getComputedStyle(button).opacity,
       getComputedStyle(button.querySelector("svg") ?? button).opacity,

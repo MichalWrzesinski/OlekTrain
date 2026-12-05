@@ -353,8 +353,8 @@ button {
 }
 
 /*
- * Driving controls (owner change 2026-12-05): GO is 115% of the base lamp, the arrows 80%, and
- * the two turnout buttons the size of the arrows. The turnout buttons sit on an arc round GO,
+ * Driving controls (owner change 2026-12-05): GO is 115% of the base lamp, the direction lamps
+ * (formerly arrows) 80%, and the two turnout buttons the same size. The turnout buttons sit on an arc round GO,
  * 60° up to the left and right, so every button is the same gap away from GO's edge.
  */
 /* Lamp sizes, shared by the driving controls and the horn. */
@@ -393,7 +393,7 @@ button {
 .lamp.switch[data-side="right"] {
   left: calc(var(--go-x) + var(--reach) / 2);
 }
-/* Like the arrows the buttons stay fully opaque; with no turnout to choose only the arrow
+/* Like the direction lamps the buttons stay fully opaque; with no turnout to choose only the symbol
    fades, well down so it reads as off (owner change 2026-12-05). */
 .lamp.switch:disabled {
   opacity: 1;
@@ -401,14 +401,14 @@ button {
 .lamp.switch:disabled svg {
   opacity: 0.3;
 }
-/* An arrow not chosen shows orange on the dark lens; the chosen one lights up (owner change
+/* A symbol not chosen shows orange on the dark lens; the chosen one lights up (owner change
    2026-12-05, was white). */
 .lamp.square,
 .lamp.switch,
 .lamp.horn {
   --symbol: #f5a53a;
 }
-/* The horn at the top right in Jedź, the size of the direction arrows (owner request
+/* The horn at the top right in Jedź, the size of the direction lamps (owner request
    2026-12-05). It lights up briefly when pressed. */
 #horn {
   width: var(--arrow-size);

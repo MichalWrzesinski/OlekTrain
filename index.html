@@ -544,7 +544,7 @@
           >
             <span class="lamp-lens"
               ><svg viewBox="0 0 32 32" aria-hidden="true">
-                <!-- Shifted so the glyph's centre sits on the lens centre, like the arrows. -->
+                <!-- Shifted so the glyph's centre sits on the lens centre, like the other lamp symbols. -->
                 <path
                   transform="translate(0.7 -1.3)"
                   d="M3 12.5h4.5v7H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zm4.5 2h5.5v3H7.5zm5.5 0L24 7.5c2.6 0 4.5 3.8 4.5 8.5s-1.9 8.5-4.5 8.5L13 17.5zM9 19.5h2.5v5H9zm-3 4.5h8.5v3H6z"
@@ -558,7 +558,7 @@
           <div id="palette" class="bar" role="group" aria-label="Narzędzia budowania"></div>
           <div id="driving" class="bar" role="group" aria-label="Sterowanie jazdą" hidden>
             <!-- Turnout buttons up to the left and right of GO; enabled when a turnout is ahead. They
-                 show a turnout from above, its way 45° to that side bright and the straight way faint.
+                 show a track splitting 45° left and right from above, that side's way bright.
                  The direction lamps show the steam locomotive facing their way (owner change
                  2026-12-05, were arrows). -->
             <button
@@ -581,31 +581,34 @@
                   >
                     <rect width="40" height="40" fill="#fff" />
                     <path
-                      d="M20 40V1M20 40V29C20 21 16 15 6 5"
+                      d="M20 40V29C20 21 16 15 6 5M20 40V29C20 21 24 15 34 5"
                       fill="none"
                       stroke="#000"
                       stroke-width="4"
                     />
                   </mask>
                   <path
-                    d="M20 40V1"
+                    d="M20 40V29C20 21 24 15 34 5"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="13"
-                    stroke-dasharray="2.2 3.4"
-                    opacity=".35"
+                    stroke-width="9"
+                    opacity=".5"
+                    mask="url(#turnout-rails-left)"
                   />
                   <path
                     d="M20 40V29C20 21 16 15 6 5"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="13"
-                    stroke-dasharray="2.2 3.4"
+                    stroke-dasharray="3 4.5"
                   />
-                  <g fill="none" mask="url(#turnout-rails-left)">
-                    <path d="M20 40V1" stroke="currentColor" stroke-width="9" opacity=".35" />
-                    <path d="M20 40V29C20 21 16 15 6 5" stroke="currentColor" stroke-width="9" />
-                  </g></svg
+                  <path
+                    d="M20 40V29C20 21 16 15 6 5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="9"
+                    mask="url(#turnout-rails-left)"
+                  /></svg
               ></span>
             </button>
             <button
@@ -628,7 +631,7 @@
                   >
                     <rect width="40" height="40" fill="#fff" />
                     <path
-                      d="M20 40V1M20 40V29C20 21 16 15 6 5"
+                      d="M20 40V29C20 21 16 15 6 5M20 40V29C20 21 24 15 34 5"
                       fill="none"
                       stroke="#000"
                       stroke-width="4"
@@ -636,24 +639,27 @@
                   </mask>
                   <g transform="matrix(-1 0 0 1 40 0)">
                     <path
-                      d="M20 40V1"
+                      d="M20 40V29C20 21 24 15 34 5"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="13"
-                      stroke-dasharray="2.2 3.4"
-                      opacity=".35"
+                      stroke-width="9"
+                      opacity=".5"
+                      mask="url(#turnout-rails-right)"
                     />
                     <path
                       d="M20 40V29C20 21 16 15 6 5"
                       fill="none"
                       stroke="currentColor"
                       stroke-width="13"
-                      stroke-dasharray="2.2 3.4"
+                      stroke-dasharray="3 4.5"
                     />
-                    <g fill="none" mask="url(#turnout-rails-right)">
-                      <path d="M20 40V1" stroke="currentColor" stroke-width="9" opacity=".35" />
-                      <path d="M20 40V29C20 21 16 15 6 5" stroke="currentColor" stroke-width="9" />
-                    </g>
+                    <path
+                      d="M20 40V29C20 21 16 15 6 5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="9"
+                      mask="url(#turnout-rails-right)"
+                    />
                   </g></svg
               ></span>
             </button>
