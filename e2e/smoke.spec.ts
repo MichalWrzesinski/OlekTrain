@@ -63,7 +63,10 @@ test("The ? button opens the dedication page and comes back (TASK-023)", async (
   await info.click();
   const page2 = page.getByRole("region", { name: "O grze" });
   await expect(page2).toBeVisible();
-  await expect(page2).toContainText("Dla kochanego Olka, prawdziwego małego wojownika.");
+  await expect(page2).toContainText(
+    "Dla kochanego Olka, prawdziwego małego wojownika. Niech ta gra będzie chwilą oddechu na " +
+      "osłodę szpitalnych dni w walce o nowe serce. Kochamy Cię i jesteśmy z Ciebie bardzo dumni!",
+  );
   await expect(page2).toContainText("Agata i Michał Wrzesińscy");
   await expect(page2).toContainText("© 2026 webhome");
   await expect(page.getByRole("button", { name: "Start" })).toBeHidden();

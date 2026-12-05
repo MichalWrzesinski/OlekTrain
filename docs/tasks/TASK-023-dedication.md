@@ -4,7 +4,7 @@ Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-022
 
 ## Goal and scope
 
-Owner request (2026-12-06): a button with a question mark in the top right corner of the title screen, in the style of the other buttons. It opens a new page with the dedication „Dla kochanego Olka, prawdziwego małego wojownika. Niech ta gra będzie chwilą oddechu na osłodę szpitalnych dni w walce o nowe serce. Kochamy Cię i jesteśmy z Ciebie bardzo dumni!”, below it „Agata i Michał Wrzesińscy”, and below that „© 2026 webhome”.
+Owner request (2026-12-05): a button with a question mark in the top right corner of the title screen, in the style of the other buttons. It opens a new page with the dedication „Dla kochanego Olka, prawdziwego małego wojownika. Niech ta gra będzie chwilą oddechu na osłodę szpitalnych dni w walce o nowe serce. Kochamy Cię i jesteśmy z Ciebie bardzo dumni!”, below it „Agata i Michał Wrzesińscy”, and below that „© 2026 webhome”.
 
 ## Acceptance
 
@@ -19,5 +19,5 @@ Owner request (2026-12-06): a button with a question mark in the top right corne
 
 ## Report
 
-- Met locally on 2026-12-06.
+- Met locally on 2026-12-05.
 - Gaps filled by the agent: the page has a home button to go back (it is a separate page), and the logo above the dedication.

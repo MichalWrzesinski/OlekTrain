@@ -504,7 +504,7 @@ button {
   z-index: 1;
 }
 
-/* Title-screen corner buttons and the dedication page (owner request 2026-12-06). */
+/* Title-screen corner buttons and the dedication page (owner request 2026-12-05). */
 .corner-right,
 .corner-left {
   position: absolute;
@@ -517,12 +517,13 @@ button {
 .corner-left {
   left: max(var(--edge), env(safe-area-inset-left));
 }
+#about {
+  display: grid;
+  place-items: center;
+}
 .dedication {
-  position: absolute;
-  inset: 0;
-  margin: auto;
+  position: relative;
   width: min(78vw, 150vh);
-  height: fit-content;
   max-height: 88dvh;
   overflow: auto;
   display: grid;
