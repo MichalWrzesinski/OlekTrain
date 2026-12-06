@@ -1,6 +1,6 @@
 # TASK-044 Fly-by sounds and a new train sound
 
-Status: IN REVIEW · Priority: high · Iteration: 4 · Depends on: TASK-043
+Status: DONE · Priority: high · Iteration: 4 · Depends on: TASK-043
 
 ## Goal and scope
 

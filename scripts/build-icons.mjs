@@ -69,14 +69,12 @@ const BUTTON = `
   <rect x="8" y="30" width="496" height="476" rx="96" fill="#793c20"/>
   <rect x="8" y="8" width="496" height="476" rx="96" fill="url(#wood)" stroke="#783910" stroke-width="8"/>
   <rect x="19" y="19" width="474" height="454" rx="86" fill="none" stroke="#ffd887" stroke-width="10"/>
-  <path d="M60 456h392" stroke="#ad5b30" stroke-opacity=".22" stroke-width="16" stroke-linecap="round"/>
   ${rivets(74, 14, 8, 484)}
   ${locomotive(350, -10)}`;
 
 /** Full bleed for platforms that cut their own shape: wood to the edges, rivets clear of corners. */
 const fullBleed = (size, rivetInset) => `
   <rect width="512" height="512" fill="url(#wood)"/>
-  <path d="M0 500h512" stroke="#ad5b30" stroke-opacity=".25" stroke-width="24"/>
   ${rivetInset ? rivets(rivetInset, 16) : ""}
   ${locomotive(size)}`;
 
