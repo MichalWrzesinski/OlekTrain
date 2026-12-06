@@ -11,11 +11,11 @@ Cause: Safari suspends the audio context of a page left in the background. The g
 ## Acceptance
 
 - After the audio was suspended or interrupted, the next press (GO, a direction lamp, any button or key) brings sound back: the running loop plays when the train runs, one-shots play again.
-- Loaded recordings are not fetched or decoded again.
+- Loaded recordings are not fetched or decoded again; a horn pressed as the first gesture back plays at once.
 
 ## Verification
 
-- Browser test: drive, stop, suspend the audio as Safari does, press GO; the context runs and the loop plays. Playwright here has no WebKit, so the owner checks Safari on the MacBook.
+- Browser test: drive, stop, suspend the audio as Safari does, press GO; a new context was made, it runs and the loop plays. Playwright here has no WebKit, so the owner checks Safari on the MacBook.
 
 ## Report
 

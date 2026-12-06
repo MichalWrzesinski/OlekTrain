@@ -113,9 +113,12 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect.poll(async () => (await sound()).looping).toBe(false);
     // Safari suspends the audio of a page left in the background; GO afterwards must sound
     // again (owner report 2026-12-06, TASK-051).
+    const contexts = (await sound()).contexts;
     await page.evaluate(() => window.__olektrain.suspendSound());
     expect((await sound()).context).toBe("suspended");
     await go(page).click();
+    // The stopped context was replaced, not resumed.
+    expect((await sound()).contexts).toBe(contexts + 1);
     await expect
       .poll(async () => {
         const { context, loop } = await sound();

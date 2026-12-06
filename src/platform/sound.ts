@@ -44,6 +44,10 @@ export class SoundBoard {
   private readonly history: SoundName[] = [];
   /** The context ran and then stopped (the browser suspended or interrupted it). */
   private dropped = false;
+  /** Audio contexts made so far (browser tests check that a stopped one was replaced). */
+  private made = 0;
+  /** When the last gesture came (ms): one-shots may start on a context still waking up. */
+  private gestureAt = -Infinity;
 
   /**
    * Create the audio context on a user gesture and start loading the sounds. A context that
@@ -59,10 +63,16 @@ export class SoundBoard {
     if (!this.context) {
       const context = new Context();
       this.context = context;
+      this.made++;
+      let ran = context.state === "running";
       context.addEventListener("statechange", () => {
-        if (this.context === context && context.state !== "running") this.dropped = true;
+        if (this.context !== context) return;
+        if (context.state === "running") ran = true;
+        // Follows the current state: a context the browser brings back by itself is kept.
+        this.dropped = ran && context.state !== "running";
       });
     }
+    this.gestureAt = performance.now();
     if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
     this.loading ??= this.load(this.context);
     this.syncLoop();
@@ -143,21 +153,27 @@ export class SoundBoard {
   }
 
   /** What is actually audible, for browser tests: the context runs and the loop node plays. */
-  get audible(): { context: string; loop: boolean } {
-    return { context: this.context?.state ?? "none", loop: this.loop !== null };
+  get audible(): { context: string; loop: boolean; contexts: number } {
+    return {
+      context: this.context?.state ?? "none",
+      loop: this.loop !== null,
+      contexts: this.made,
+    };
   }
 
   private async load(context: AudioContext): Promise<void> {
     await Promise.all(
-      (Object.keys(FILES) as SoundName[]).map(async (name) => {
-        try {
-          const response = await fetch(new URL(FILES[name], document.baseURI));
-          const data = await response.arrayBuffer();
-          this.buffers.set(name, await context.decodeAudioData(data));
-        } catch {
-          // A sound that fails to load stays silent; the game plays on.
-        }
-      }),
+      (Object.keys(FILES) as SoundName[])
+        .filter((name) => !this.buffers.has(name))
+        .map(async (name) => {
+          try {
+            const response = await fetch(new URL(FILES[name], document.baseURI));
+            const data = await response.arrayBuffer();
+            this.buffers.set(name, await context.decodeAudioData(data));
+          } catch {
+            // A sound that fails to load stays silent; the game plays on.
+          }
+        }),
     );
     // A file that failed (say, a first offline run before precaching) is retried on the next
     // gesture.
@@ -177,8 +193,10 @@ export class SoundBoard {
   private start(name: SoundName, loop: boolean): AudioBufferSourceNode | null {
     const context = this.context;
     const buffer = this.buffers.get(name);
-    // A one-shot asked for before audio is allowed would otherwise play late, all at once.
-    if (!context || !buffer || (!loop && context.state !== "running")) return null;
+    // A one-shot asked for before audio is allowed would otherwise play late, all at once; just
+    // after a gesture the context is only waking up (a new one reports "suspended" briefly).
+    const waking = performance.now() - this.gestureAt < 500;
+    if (!context || !buffer || (!loop && context.state !== "running" && !waking)) return null;
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;
