@@ -357,7 +357,16 @@ describe("Losuj maps", () => {
         }
       }
       expect(reached.size).toBe(new Set(network.ports.map((port) => port.track)).size);
-      expect(selectRoute(network, new Map())?.closed).toBe(true);
+      // Every setting of the map's turnouts gives a closed route.
+      const turnoutIds = layout.items
+        .filter((item) => item.defId.startsWith("turnout-"))
+        .map((item) => item.uid);
+      for (let mask = 0; mask < 2 ** turnoutIds.length; mask++) {
+        const settings = new Map(
+          turnoutIds.map((uid, bit) => [uid, mask & (1 << bit) ? "branch" : "straight"] as const),
+        );
+        expect(selectRoute(network, settings)?.closed, String(mask)).toBe(true);
+      }
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
       expect(count("station")).toBeGreaterThanOrEqual(2);
@@ -408,27 +417,21 @@ describe("Losuj maps", () => {
       "turnout-h-rm@10,6",
     ]);
     // The middle link: the straight ends of the two turnouts meet each other.
+    const ids = new Set(turnouts.map((item) => item.uid));
     const straights = network.ports.filter(
-      (port) => port.name === "straight" && port.track.item.y === 6,
+      (port) => port.name === "straight" && ids.has(port.track.item.uid),
     );
     expect(straights.map((port) => network.neighbour(port)?.name)).toEqual([
       "straight",
       "straight",
     ]);
-    // Every setting of the two turnouts still gives a closed route.
-    const [left, right] = turnouts.map((item) => item.uid);
-    for (const a of ["straight", "branch"] as const) {
-      for (const b of ["straight", "branch"] as const) {
-        const route = selectRoute(
-          network,
-          new Map([
-            [left ?? 0, a],
-            [right ?? 0, b],
-          ]),
-        );
-        expect(route?.closed, `${a}/${b}`).toBe(true);
-      }
-    }
+    // Both on branch: the whole winding line (35 pieces); both straight: the short cut across
+    // the middle leaves the lobes' inner curves and the hairpins out (21 pieces).
+    const both = (setting: "straight" | "branch") =>
+      selectRoute(network, new Map([...ids].map((uid) => [uid, setting] as const)));
+    expect(both("branch")?.steps).toHaveLength(35);
+    expect(both("straight")?.steps).toHaveLength(21);
+    expect(both("straight")?.closed).toBe(true);
     expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(36);
     expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);

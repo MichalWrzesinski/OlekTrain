@@ -8,13 +8,13 @@ Owner question (2026-12-06): the „Serpentyny” map in the game did not match 
 
 ## Acceptance
 
-- „Serpentyny” has `turnout-h-fm` at (8, 6) and `turnout-h-rm` at (10, 6) in place of the two inner curves; their straight ends meet, so row 7 runs unbroken from column 5 to column 14.
+- „Serpentyny” has `turnout-h-fm` at (8, 6) and `turnout-h-rm` at (10, 6) in place of the two inner curves; their straight ends meet, so row 7 runs unbroken between the two outer curves.
 - The rest of the map (track, stations, scenery) is unchanged; it still has 35 track pieces.
 - Every setting of the two turnouts gives a closed route; every ready map now has turnouts.
 
 ## Verification
 
-- Unit tests: the Serpentyny turnouts and their meeting straight ends, a closed route for all four settings, the scenery counts; the every-map check requires turnouts on all three maps.
+- Unit tests: the Serpentyny turnouts and their meeting straight ends, the long (35) and short (21) routes, the scenery counts; the every-map check requires turnouts and a closed route for every turnout setting on all three maps.
 - Manual top-down screenshot in Chromium compared with the owner's picture.
 
 ## Report
