@@ -1,6 +1,6 @@
 # TASK-052 Cała mapa fits the tracks
 
-Status: IN REVIEW · Priority: high · Iteration: 4 · Depends on: TASK-050
+Status: DONE · Priority: high · Iteration: 4 · Depends on: TASK-050
 
 ## Goal and scope
 
