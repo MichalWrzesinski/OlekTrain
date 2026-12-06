@@ -290,7 +290,6 @@ export class DriveSession {
     return offsetFrame(frame, 0, distance - bounded);
   }
 
-  /** Sign of screen motion when travelling forward along the trail at `distance`. */
   /**
    * Light the lamp of the way the locomotive heads on screen. On steep track (more vertical
    * than horizontal on screen) the lamp keeps its last way, so it never flickers there.
@@ -304,6 +303,7 @@ export class DriveSession {
     if (Math.abs(dx) > Math.abs(ay - by)) this.choice = dx < 0 ? -1 : 1;
   }
 
+  /** Sign of screen motion when travelling forward along the trail at `distance`. */
   private screenAxis(spans: readonly Span[], distance: number): 1 | -1 {
     const [bx, by] = this.project(...this.pointAt(spans, distance - 0.12));
     const [ax, ay] = this.project(...this.pointAt(spans, distance + 0.12));
