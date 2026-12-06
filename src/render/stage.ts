@@ -11,6 +11,7 @@ import { createIsland, setIslandWinter } from "./island";
 import { createSceneryMeshes, disposeScenery, setSceneryWinter } from "./scenery";
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
+import { basePixelRatio, drawnPixelRatio } from "./resolution";
 
 export type ViewMode = "build" | "drive";
 
@@ -81,6 +82,8 @@ export class Stage {
   );
   private flashTimer = 0;
   private frameRequested = false;
+  /** The frame governor's share of the base pixel ratio (TASK-047). */
+  private resolutionScale = 1;
   private readonly raycaster = new THREE.Raycaster();
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   /** Unit vector from the Jedź aim point back to the camera, and the overview distance. */
@@ -99,7 +102,6 @@ export class Stage {
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     this.scene.add(new THREE.HemisphereLight(0xf4fbff, 0x6b8a3a, 1.6));
     const sun = new THREE.DirectionalLight(0xfff2d6, 1.9);
@@ -402,6 +404,8 @@ export class Stage {
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
+    const base = basePixelRatio(window.devicePixelRatio || 1, width, height);
+    this.renderer.setPixelRatio(drawnPixelRatio(base, this.resolutionScale));
     this.renderer.setSize(width, height, false);
     const aspect = width / height;
     const reference = COMPOSITION.aspect;
@@ -455,6 +459,18 @@ export class Stage {
   /** Project with the fixed Jedź overview camera; used to resolve screen-relative arrows. */
   toReferenceClient(x: number, y: number): { x: number; y: number } {
     return project(this.referenceCamera, x, y, 0, this.canvas.getBoundingClientRect());
+  }
+
+  /** Draw at `scale` of the base pixel ratio (the frame governor lowers it on slow screens). */
+  setResolutionScale(scale: number): void {
+    if (scale === this.resolutionScale) return;
+    this.resolutionScale = scale;
+    this.resize();
+  }
+
+  /** The pixel ratio the canvas draws at now. */
+  get pixelRatio(): number {
+    return this.renderer.getPixelRatio();
   }
 
   /** Render now (used by the animation loop). */

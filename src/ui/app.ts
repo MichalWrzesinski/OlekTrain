@@ -35,6 +35,7 @@ import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
 import { DriveSession, type ScreenDirection, type UpcomingTurnout } from "../game/simulation";
+import { FrameGovernor } from "../render/resolution";
 import { Stage, webglAvailable, type CameraMode, type ViewMode } from "../render/stage";
 import {
   CAMERA_ICONS,
@@ -131,6 +132,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
   }
   let frame = 0;
   let lastTime = 0;
+  // Lowers the canvas resolution when the Jedź loop runs slow (TASK-047).
+  const governor = new FrameGovernor();
+  // The lamp state last written to the DOM, so frames that change nothing write nothing.
+  let lampsKey = "";
   let ambientTimer = 0;
   /** A fly-by has started whose sound has not played yet. */
   let flybySoundDue = false;
@@ -441,6 +446,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const lamps = state.drive?.lamps;
     const running = Boolean(lamps?.running);
     const locked = Boolean(lamps?.locked);
+    const key = `${Boolean(state.drive)}:${running}:${locked}:${state.choice}`;
+    if (key === lampsKey) {
+      updateSwitches();
+      return;
+    }
+    lampsKey = key;
     toggle.disabled = !state.drive || locked;
     toggle.setAttribute("aria-pressed", String(running));
     toggle.classList.toggle("is-lit", running);
@@ -489,7 +500,9 @@ export function createApp(root: Document, random: () => number = Math.random): v
       return;
     }
     // Long gaps (stalls, resume) are capped for both the simulation and the smoke.
-    const seconds = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0;
+    const interval = lastTime ? (now - lastTime) / 1000 : 0;
+    if (governor.sample(interval)) stage.setResolutionScale(governor.scale);
+    const seconds = Math.min(interval, 0.1);
     // Ambient events follow the clock more closely than the train (a looser cap), so they keep
     // their pace on slow devices; they never affect the simulation.
     const ambientSeconds = (lastTime ? Math.min((now - lastTime) / 1000, 0.5) : 0) + ambientCredit;
@@ -963,6 +976,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
         drawCalls: () => stage?.renderer.info.render.calls ?? 0,
+        pixelRatio: () => stage?.pixelRatio ?? 0,
         sound: () => ({
           on: sounds.on,
           looping: sounds.looping,
