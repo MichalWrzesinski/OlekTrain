@@ -1,6 +1,6 @@
 # TASK-054 Snow and rain, fliers in sight, sheep pen
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-053
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-053
 
 ## Goal and scope
 
