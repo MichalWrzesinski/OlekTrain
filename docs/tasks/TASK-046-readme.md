@@ -1,6 +1,6 @@
 # TASK-046 Complete README
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-048
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-048
 
 ## Goal and scope
 
