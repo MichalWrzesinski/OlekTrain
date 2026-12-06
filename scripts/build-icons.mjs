@@ -12,16 +12,21 @@
 //   icons/icon-192.png          PWA "any", the button
 //   icons/icon-512.png          PWA "any", the button
 //   icons/maskable-512.png      PWA "maskable", full bleed, the locomotive inside the safe circle
-//   app-icon-1024.png           full bleed, the source for native shells (`tauri icon`) and stores;
-//                               kept in docs/design/ (not shipped) when writing into public/
+//   app-icon-1024.png           full bleed, the source for stores and mobile shells, which mask it
+//   app-icon-1024-rounded.png   the button with transparent corners, for desktop shells (macOS,
+//                               Windows, Linux) that show the icon as drawn
+//                               Both are kept in docs/design/ (not shipped) when writing into public/.
 //
 // PNGs are rendered by Playwright's Chromium, already a dev dependency for the browser tests.
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-const out = process.argv[2] ?? "public";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const publicDir = join(root, "public");
+const out = resolve(process.argv[2] ?? publicDir);
 
 // The steam locomotive of the palette, drawn in a 40 × 40 box (keep in step with icons.ts).
 const LOCOMOTIVE = `
@@ -70,7 +75,6 @@ const BUTTON = `
 /** Full bleed for platforms that cut their own shape: wood to the edges, rivets clear of corners. */
 const fullBleed = (size, rivetInset) => `
   <rect width="512" height="512" fill="url(#wood)"/>
-  <rect x="14" y="14" width="484" height="484" rx="40" fill="none" stroke="#ffd887" stroke-width="12"/>
   <path d="M0 500h512" stroke="#ad5b30" stroke-opacity=".25" stroke-width="24"/>
   ${rivetInset ? rivets(rivetInset, 16) : ""}
   ${locomotive(size)}`;
@@ -127,8 +131,9 @@ await writeFile(join(out, "icons/apple-touch-icon.png"), await png(full, 180));
 await writeFile(join(out, "icons/icon-192.png"), await png(button, 192));
 await writeFile(join(out, "icons/icon-512.png"), await png(button, 512));
 await writeFile(join(out, "icons/maskable-512.png"), await png(maskable, 512));
-const sourceDir = out === "public" ? "docs/design" : out;
+const sourceDir = out === resolve(publicDir) ? join(root, "docs/design") : out;
 await writeFile(join(sourceDir, "app-icon-1024.png"), await png(full, 1024));
+await writeFile(join(sourceDir, "app-icon-1024-rounded.png"), await png(button, 1024));
 const small = [];
 for (const size of [16, 32, 48]) small.push({ size, png: await png(button, size) });
 await writeFile(join(out, "favicon.ico"), ico(small));
