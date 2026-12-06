@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { FIT_MARGIN, fitOverview, type BoardBounds } from "./overview-fit";
+import { FIT_MARGIN, fitOverview, overviewFov, type BoardBounds } from "./overview-fit";
 
-const PITCH = THREE.MathUtils.degToRad(36.54);
+/** The shipped Cała mapa settings (stage.ts): 45° down, 30° lens, reference aspect 1000/562.8. */
+const PITCH = THREE.MathUtils.degToRad(45);
+const REFERENCE = 1000 / 562.8;
+const fovFor = (aspect: number) => overviewFov(30, aspect, REFERENCE);
 
 /** Screen extents (normalised device units) of the bounds' corners from the fitted camera. */
 function extents(bounds: BoardBounds, fov: number, aspect: number) {
@@ -28,13 +31,14 @@ function extents(bounds: BoardBounds, fov: number, aspect: number) {
 
 describe("Cała mapa fit (TASK-052)", () => {
   const board = { minX: 0, maxX: 20, minY: 0, maxY: 10 };
-  for (const [name, fov, aspect] of [
-    ["desktop 16:9", 59.7, 16 / 9],
-    ["iPhone landscape", 59.7, 2.16],
-    ["iPad landscape", 66, 4 / 3],
+  for (const [name, aspect] of [
+    ["desktop 16:9", 16 / 9],
+    ["iPhone landscape", 2.16],
+    ["iPad landscape", 4 / 3],
+    ["phone portrait", 0.46],
   ] as const) {
     it(`fills the ${name} screen with the tracks within the margin`, () => {
-      const e = extents(board, fov, aspect);
+      const e = extents(board, fovFor(aspect), aspect);
       const limit = 1 - FIT_MARGIN;
       for (const edge of [e.right, e.top, -e.left, -e.bottom]) {
         expect(edge).toBeLessThanOrEqual(limit + 1e-3);
@@ -46,9 +50,22 @@ describe("Cała mapa fit (TASK-052)", () => {
   }
 
   it("comes closer for tracks covering part of the board", () => {
-    const all = fitOverview(board, PITCH, 59.7, 16 / 9);
-    const part = fitOverview({ minX: 4, maxX: 14, minY: 2, maxY: 8 }, PITCH, 59.7, 16 / 9);
+    const fov = fovFor(16 / 9);
+    const all = fitOverview(board, PITCH, fov, 16 / 9);
+    const part = fitOverview({ minX: 4, maxX: 14, minY: 2, maxY: 8 }, PITCH, fov, 16 / 9);
     expect(part.distance).toBeLessThan(all.distance * 0.7);
     expect(part.target.x).toBeCloseTo(9, 0);
+  });
+
+  it("widens the lens only on screens narrower than the reference", () => {
+    expect(fovFor(2.16)).toBeCloseTo(30, 6);
+    expect(fovFor(REFERENCE)).toBeCloseTo(30, 6);
+    expect(fovFor(4 / 3)).toBeGreaterThan(30);
+    expect(fovFor(0.46)).toBeGreaterThan(fovFor(4 / 3));
+  });
+
+  it("keeps a finite view for bounds too large to fit", () => {
+    const fit = fitOverview({ minX: -500, maxX: 500, minY: -500, maxY: 500 }, PITCH, 30, 16 / 9);
+    expect(Number.isFinite(fit.distance)).toBe(true);
   });
 });

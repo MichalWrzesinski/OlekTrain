@@ -12,7 +12,7 @@ import { createSceneryMeshes, disposeScenery, setSceneryWinter } from "./scenery
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 import { basePixelRatio, drawnPixelRatio } from "./resolution";
-import { fitOverview, type BoardBounds } from "./overview-fit";
+import { fitOverview, overviewFov, type BoardBounds } from "./overview-fit";
 
 export type ViewMode = "build" | "drive";
 
@@ -110,7 +110,6 @@ export class Stage {
   private readonly overviewAim: { x: number; y: number };
   /** Where the tracks lie, for the Cała mapa camera; the whole board without track. */
   private trackBounds: BoardBounds = { minX: 0, maxX: BOARD_COLUMNS, minY: 0, maxY: BOARD_ROWS };
-  /** The Cała mapa view for the current tracks and screen (distance as a share). */
   /** Cała mapa: aim, distance (board units), pitch (radians) and field of view (degrees). */
   private overviewView: {
     target: { x: number; y: number };
@@ -123,6 +122,8 @@ export class Stage {
     pitch: THREE.MathUtils.degToRad(OVERVIEW_PITCH_DEG),
     fov: OVERVIEW_FOV,
   };
+  /** True when the tracks or the screen changed since `overviewView` was fitted. */
+  private overviewStale = true;
   /** The Jedź field of view for the screen shape, for Śledzenie and Z lokomotywy. */
   private driveFov: number = COMPOSITION.drive.fov;
   private readonly cab = new CabCamera();
@@ -299,7 +300,7 @@ export class Stage {
   }
 
   /**
-   * Jedź camera. Overview: the whole board, a little closer, never moving. Follow: close-up on
+   * Jedź camera. Overview (Cała mapa): the laid tracks fitted to the screen, never moving. Follow: close-up on
    * the locomotive while it runs, the whole board at rest. Cab: first person from the
    * locomotive, moving or not. Returns true while the camera still moves
    * on its own (zooming or turning).
@@ -342,7 +343,7 @@ export class Stage {
       this.driveCamera.position.set(...cab.eye);
       this.driveCamera.lookAt(...cab.target);
     } else {
-      const overview = this.cameraMode === "overview" ? this.overviewView : null;
+      const overview = this.cameraMode === "overview" ? this.currentOverview() : null;
       const { target, distance } = overview ?? this.follow.view;
       const pitch = overview?.pitch ?? this.drivePitch;
       this.driveCamera.rotation.set(-pitch, 0, 0);
@@ -378,7 +379,7 @@ export class Stage {
     }
     this.tracks = createTrackMeshes(layout);
     this.trackBounds = trackBounds(layout);
-    this.fitOverview();
+    this.refitOverview();
     this.scenery = createSceneryMeshes(layout);
     this.scene.add(this.tracks, this.scenery);
     this.requestRender();
@@ -487,7 +488,7 @@ export class Stage {
     this.referenceCamera.fov = this.driveCamera.fov;
     this.referenceCamera.aspect = aspect;
     this.referenceCamera.updateProjectionMatrix();
-    this.fitOverview();
+    this.refitOverview();
     this.requestRender();
   }
 
@@ -521,17 +522,25 @@ export class Stage {
     return project(this.referenceCamera, x, y, 0, this.canvas.getBoundingClientRect());
   }
 
-  /** Aim and zoom the Cała mapa camera at the tracks for the current screen shape. */
-  private fitOverview(): void {
+  /**
+   * The tracks or the screen shape changed: the Cała mapa view is fitted again when next shown
+   * (not on every Buduj edit or resize step), at once if it is showing now.
+   */
+  private refitOverview(): void {
+    this.overviewStale = true;
+    if (this.mode === "drive" && this.cameraMode === "overview") this.placeDriveCamera();
+  }
+
+  /** The Cała mapa view, aimed and zoomed at the tracks for the current screen shape. */
+  private currentOverview(): typeof this.overviewView {
+    if (!this.overviewStale) return this.overviewView;
     const aspect = this.driveCamera.aspect;
-    const halfTan = Math.tan(THREE.MathUtils.degToRad(OVERVIEW_FOV / 2));
-    const reference = COMPOSITION.aspect;
-    const fitted = aspect < reference ? halfTan * (reference / aspect) : halfTan;
-    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
+    const fov = overviewFov(OVERVIEW_FOV, aspect, COMPOSITION.aspect);
     const pitch = THREE.MathUtils.degToRad(OVERVIEW_PITCH_DEG);
     const fit = fitOverview(atLeast(this.trackBounds, OVERVIEW_SMALLEST), pitch, fov, aspect);
     this.overviewView = { ...fit, pitch, fov };
-    if (this.mode === "drive" && this.cameraMode === "overview") this.placeDriveCamera();
+    this.overviewStale = false;
+    return this.overviewView;
   }
 
   /** Draw at `scale` of the base pixel ratio (the frame governor lowers it on slow screens). */

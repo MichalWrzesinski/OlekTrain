@@ -97,6 +97,17 @@ export function fitOverview(
       best = { y, distance, miss };
     }
   }
-  const y = best.y;
-  return { target: { x, y }, distance: closest(y) };
+  // Nothing fits only for bounds far larger than the board; keep a finite view anyway.
+  if (!Number.isFinite(best.distance)) return { target: { x, y: best.y }, distance: 200 };
+  return { target: { x, y: best.y }, distance: best.distance };
+}
+
+/**
+ * Vertical field of view (degrees) of the Cała mapa camera on a screen of `aspect`: `fov` on
+ * screens at least as wide as `reference`, widened on narrower ones so the width seen stays.
+ */
+export function overviewFov(fov: number, aspect: number, reference: number): number {
+  const halfTan = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const fitted = aspect < reference ? halfTan * (reference / aspect) : halfTan;
+  return THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
 }
