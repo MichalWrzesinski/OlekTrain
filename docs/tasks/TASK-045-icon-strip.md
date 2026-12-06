@@ -1,6 +1,6 @@
 # TASK-045 Icons without the bottom strip
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-044
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-044
 
 ## Goal and scope
 
