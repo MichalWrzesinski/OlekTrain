@@ -12,6 +12,7 @@ import { createSceneryMeshes, disposeScenery, setSceneryWinter } from "./scenery
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 import { basePixelRatio, drawnPixelRatio } from "./resolution";
+import { fitOverview, type BoardBounds } from "./overview-fit";
 
 export type ViewMode = "build" | "drive";
 
@@ -35,10 +36,20 @@ function disposeGhost(group: THREE.Object3D): void {
 export type CameraMode = "overview" | "follow" | "cab";
 
 /**
- * The Cała mapa camera (TASK-050): the whole board from the overview angle, about 10% closer
- * than the overview Śledzenie returns to at rest (a share of the overview distance).
+ * The Cała mapa camera (TASK-050, TASK-052): the overview angle, placed so that all the tracks
+ * fill the screen (`fitOverview`). Tracks smaller than `OVERVIEW_SMALLEST` (board units) are
+ * framed as if they were that big, so a short line does not fill the screen.
  */
-export const OVERVIEW_ZOOM = 0.9;
+export const OVERVIEW_SMALLEST = { w: 8, h: 4 };
+
+/**
+ * Cała mapa looks a little steeper and through a longer lens than the overview: at the
+ * overview's wide angle the near edge of the board spans the screen long before the tracks
+ * fill it, so only a narrower field of view lets them come closer (TASK-052). Vertical field of
+ * view at the reference aspect, widened like the overview's on narrower screens.
+ */
+export const OVERVIEW_PITCH_DEG = 45;
+export const OVERVIEW_FOV = 30;
 
 /**
  * Reference composition from the prototype: a 1000 × 562.8 frame. Build shows the board at
@@ -97,6 +108,23 @@ export class Stage {
   private readonly driveDistance: number;
   private readonly follow: FollowCamera;
   private readonly overviewAim: { x: number; y: number };
+  /** Where the tracks lie, for the Cała mapa camera; the whole board without track. */
+  private trackBounds: BoardBounds = { minX: 0, maxX: BOARD_COLUMNS, minY: 0, maxY: BOARD_ROWS };
+  /** The Cała mapa view for the current tracks and screen (distance as a share). */
+  /** Cała mapa: aim, distance (board units), pitch (radians) and field of view (degrees). */
+  private overviewView: {
+    target: { x: number; y: number };
+    distance: number;
+    pitch: number;
+    fov: number;
+  } = {
+    target: { x: 0, y: 0 },
+    distance: 1,
+    pitch: THREE.MathUtils.degToRad(OVERVIEW_PITCH_DEG),
+    fov: OVERVIEW_FOV,
+  };
+  /** The Jedź field of view for the screen shape, for Śledzenie and Z lokomotywy. */
+  private driveFov: number = COMPOSITION.drive.fov;
   private readonly cab = new CabCamera();
   private cameraMode: CameraMode = "follow";
   /**
@@ -314,14 +342,25 @@ export class Stage {
       this.driveCamera.position.set(...cab.eye);
       this.driveCamera.lookAt(...cab.target);
     } else {
-      const { target, distance } =
-        this.cameraMode === "overview"
-          ? { target: this.overviewAim, distance: OVERVIEW_ZOOM }
-          : this.follow.view;
-      this.driveCamera.rotation.set(-this.drivePitch, 0, 0);
+      const overview = this.cameraMode === "overview" ? this.overviewView : null;
+      const { target, distance } = overview ?? this.follow.view;
+      const pitch = overview?.pitch ?? this.drivePitch;
+      this.driveCamera.rotation.set(-pitch, 0, 0);
       this.driveCamera.position
         .set(target.x, 0, target.y)
-        .addScaledVector(this.driveBack, this.driveDistance * distance);
+        .addScaledVector(
+          new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch)),
+          overview ? distance : this.driveDistance * distance,
+        );
+    }
+    const fov = cab
+      ? this.driveFov
+      : this.cameraMode === "overview"
+        ? this.overviewView.fov
+        : this.driveFov;
+    if (this.driveCamera.fov !== fov) {
+      this.driveCamera.fov = fov;
+      this.driveCamera.updateProjectionMatrix();
     }
     this.driveCamera.updateMatrixWorld();
   }
@@ -338,6 +377,8 @@ export class Stage {
       disposeScenery(this.scenery);
     }
     this.tracks = createTrackMeshes(layout);
+    this.trackBounds = trackBounds(layout);
+    this.fitOverview();
     this.scenery = createSceneryMeshes(layout);
     this.scene.add(this.tracks, this.scenery);
     this.requestRender();
@@ -439,12 +480,14 @@ export class Stage {
 
     const halfTan = Math.tan(THREE.MathUtils.degToRad(COMPOSITION.drive.fov / 2));
     const fitted = aspect < reference ? halfTan * (reference / aspect) : halfTan;
-    this.driveCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
+    this.driveFov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
+    this.driveCamera.fov = this.driveFov;
     this.driveCamera.aspect = aspect;
     this.driveCamera.updateProjectionMatrix();
     this.referenceCamera.fov = this.driveCamera.fov;
     this.referenceCamera.aspect = aspect;
     this.referenceCamera.updateProjectionMatrix();
+    this.fitOverview();
     this.requestRender();
   }
 
@@ -476,6 +519,19 @@ export class Stage {
   /** Project with the fixed Jedź overview camera; used to resolve screen-relative arrows. */
   toReferenceClient(x: number, y: number): { x: number; y: number } {
     return project(this.referenceCamera, x, y, 0, this.canvas.getBoundingClientRect());
+  }
+
+  /** Aim and zoom the Cała mapa camera at the tracks for the current screen shape. */
+  private fitOverview(): void {
+    const aspect = this.driveCamera.aspect;
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(OVERVIEW_FOV / 2));
+    const reference = COMPOSITION.aspect;
+    const fitted = aspect < reference ? halfTan * (reference / aspect) : halfTan;
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(fitted));
+    const pitch = THREE.MathUtils.degToRad(OVERVIEW_PITCH_DEG);
+    const fit = fitOverview(atLeast(this.trackBounds, OVERVIEW_SMALLEST), pitch, fov, aspect);
+    this.overviewView = { ...fit, pitch, fov };
+    if (this.mode === "drive" && this.cameraMode === "overview") this.placeDriveCamera();
   }
 
   /** Draw at `scale` of the base pixel ratio (the frame governor lowers it on slow screens). */
@@ -574,4 +630,36 @@ function createGrid(): THREE.Group {
   }
   group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), gridLine));
   return group;
+}
+
+/** Board units from a track footprint's edge to where its sleepers end, about. */
+const RAIL_INSET = 0.25;
+
+/** The rectangle the layout's tracks cover; the whole board when there is none. */
+function trackBounds(layout: Layout): BoardBounds {
+  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const item of layout.items) {
+    const def = definition(item.defId);
+    if (def.category !== "track") continue;
+    // Rails run through the middle of the outer cells: the outer half-cell holds only the
+    // sleeper ends, so the bounds keep RAIL_INSET of it.
+    bounds.minX = Math.min(bounds.minX, item.x + RAIL_INSET);
+    bounds.maxX = Math.max(bounds.maxX, item.x + def.w - RAIL_INSET);
+    bounds.minY = Math.min(bounds.minY, item.y + RAIL_INSET);
+    bounds.maxY = Math.max(bounds.maxY, item.y + def.h - RAIL_INSET);
+  }
+  return Number.isFinite(bounds.minX)
+    ? bounds
+    : { minX: 0, maxX: BOARD_COLUMNS, minY: 0, maxY: BOARD_ROWS };
+}
+
+/** `bounds` grown about their middle to at least `size`. */
+function atLeast(bounds: BoardBounds, size: { w: number; h: number }): BoardBounds {
+  const grow = (min: number, max: number, least: number) => {
+    const extra = Math.max(0, least - (max - min)) / 2;
+    return [min - extra, max + extra] as const;
+  };
+  const [minX, maxX] = grow(bounds.minX, bounds.maxX, size.w);
+  const [minY, maxY] = grow(bounds.minY, bounds.maxY, size.h);
+  return { minX, maxX, minY, maxY };
 }
