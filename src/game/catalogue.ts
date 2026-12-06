@@ -24,7 +24,7 @@ export interface TrackDefinition {
   readonly links: readonly TrackLink[];
 }
 
-export type SceneryKind = "pine" | "leaf" | "station" | "house";
+export type SceneryKind = "pine" | "leaf" | "station" | "house" | "pen";
 
 export interface SceneryDefinition {
   readonly id: string;
@@ -111,6 +111,8 @@ export const SCENERY: readonly SceneryDefinition[] = [
   { id: "pine", category: "scenery", kind: "pine", label: "Choinka", w: 1, h: 1 },
   { id: "leaf", category: "scenery", kind: "leaf", label: "Drzewo liściaste", w: 1, h: 1 },
   { id: "house", category: "scenery", kind: "house", label: "Dom", w: 1, h: 1 },
+  // Owner request 2026-12-06 (TASK-054): a small fenced pen with sheep, 2 × 2 cells.
+  { id: "pen", category: "scenery", kind: "pen", label: "Zagroda z owcami", w: 2, h: 2 },
   {
     id: "station-h",
     category: "scenery",

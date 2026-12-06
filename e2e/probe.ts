@@ -17,6 +17,12 @@ interface Probe {
   snowman(): { x: number; y: number } | null;
   ghost(): { defId: string; x: number; y: number } | null;
   ambient(): string | null;
+  /** Where the ambient event is on the page (TASK-054). */
+  ambientClient(): { x: number; y: number; visible: boolean } | null;
+  /** Snow or rain: the session's kind, how hard it falls and what the layer shows (TASK-054). */
+  weather(): { kind: "snow" | "rain" | null; intensity: number; showing: "snow" | "rain" | null };
+  /** Start an ambient event now (TASK-054). */
+  showAmbient(kind: "balloon" | "birds" | "plane" | "butterflies" | "sleigh"): void;
   free(x: number, y: number): boolean;
   toClient(x: number, y: number): { x: number; y: number; visible: boolean } | null;
   /** Draw calls of the last rendered frame. */

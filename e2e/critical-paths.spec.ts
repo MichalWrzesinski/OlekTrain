@@ -304,6 +304,54 @@ test.describe("CP-001 Start, edit and drive", () => {
     expect((await items(page)).length).toBeGreaterThan(20);
   });
 
+  test("snow falls over the view in winter, under the controls, and stops in Buduj (TASK-054)", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await choose(page, "Pora roku", "Zima");
+    await drive(page).click();
+    const weather = () => page.evaluate(() => window.__olektrain.weather());
+    expect((await weather()).kind).toBe("snow");
+    await expect.poll(async () => (await weather()).showing, { timeout: 30_000 }).toBe("snow");
+    // A layer over the 3D view that every control comes after, and that ignores the pointer.
+    const layer = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#weather");
+      const controls = document.querySelector("#driving");
+      return {
+        pointer: canvas ? getComputedStyle(canvas).pointerEvents : null,
+        under: Boolean(
+          canvas &&
+          controls &&
+          canvas.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      };
+    });
+    expect(layer).toEqual({ pointer: "none", under: true });
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    expect(await weather()).toEqual({ kind: null, intensity: 0, showing: null });
+  });
+
+  test("a sheep pen takes 2 × 2 cells (TASK-054)", async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Wyczyść" }).click();
+    await choose(page, "Drzewa i dworce", "Zagroda z owcami");
+    await clickCell(page, 4, 4);
+    expect((await items(page)).map(({ defId, x, y }) => ({ defId, x, y }))).toEqual([
+      { defId: "pen", x: 4, y: 4 },
+    ]);
+    for (const [x, y] of [
+      [4, 4],
+      [5, 4],
+      [4, 5],
+      [5, 5],
+    ] as const) {
+      expect(await page.evaluate((cell) => window.__olektrain.free(cell.x, cell.y), { x, y })).toBe(
+        false,
+      );
+    }
+    expect(await page.evaluate(() => window.__olektrain.free(6, 4))).toBe(true);
+  });
+
   test("the season chosen in Buduj shows in both modes, and random events appear", async ({
     page,
   }) => {
@@ -602,6 +650,45 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toHaveAttribute("data-icon", "camera");
     await right(page).click();
     await expect(camera).toHaveAttribute("data-icon", "overview");
+  });
+
+  test("a plane flies across the Cała mapa and Śledzenie views in sight (TASK-054)", async ({
+    page,
+  }) => {
+    test.setTimeout(test.info().timeout * 2);
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await drive(page).click();
+    const size = page.viewportSize();
+    if (!size) throw new Error("no viewport");
+    const onScreen = async () => {
+      const at = await page.evaluate(() => window.__olektrain.ambientClient());
+      return Boolean(
+        at && at.visible && at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height,
+      );
+    };
+    for (const mode of ["Cała mapa", "Śledzenie"]) {
+      await choose(page, "Kamera", mode);
+      if (mode === "Śledzenie") await right(page).click();
+      await page.evaluate(() => {
+        window.__olektrain.showAmbient("plane");
+      });
+      await expect.poll(onScreen, { timeout: 20_000 }).toBe(true);
+      // Its pass crosses the middle of the screen: the nearest it came, sampled while it flies.
+      let nearest = Infinity;
+      await expect
+        .poll(
+          async () => {
+            const at = await page.evaluate(() => window.__olektrain.ambientClient());
+            if (at) nearest = Math.min(nearest, Math.abs(at.x - size.width / 2));
+            return at === null || nearest < size.width * 0.15;
+          },
+          { timeout: 40_000 },
+        )
+        .toBe(true);
+      expect(nearest).toBeLessThan(size.width * 0.15);
+      if (mode === "Śledzenie") await go(page).click();
+    }
   });
 
   test("the sound button next to the camera slot switches on and off (TASK-026)", async ({
