@@ -1,6 +1,6 @@
 # TASK-049 Direction lamps follow the train
 
-Status: IN REVIEW · Priority: high · Iteration: 4 · Depends on: TASK-047
+Status: DONE · Priority: high · Iteration: 4 · Depends on: TASK-047
 
 ## Goal and scope
 

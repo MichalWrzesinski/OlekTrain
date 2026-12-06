@@ -525,6 +525,45 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toBeHidden();
   });
 
+  test("Cała mapa shows the whole board a little closer; the slot shows a camera until the train moves (TASK-050)", async ({
+    page,
+  }) => {
+    test.setTimeout(test.info().timeout * 2);
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await drive(page).click();
+    const overview = await cellWidth(page);
+    const camera = page.getByRole("button", { name: /^Kamera/ });
+    // After Buduj the slot shows a camera, whatever the mode; the name keeps the mode.
+    await expect(camera).toHaveAttribute("data-icon", "camera");
+    await expect(camera).toHaveAccessibleName("Kamera · Śledzenie");
+    await expect(page.locator("#camera-modes button")).toHaveCount(3);
+    await go(page).click();
+    await expect(camera).toHaveAttribute("data-icon", "follow");
+    await go(page).click();
+
+    await choose(page, "Kamera", "Cała mapa");
+    await expect(camera).toHaveAccessibleName("Kamera · Cała mapa");
+    await expect(camera).toHaveAttribute("data-icon", "overview");
+    // About 10% closer than the overview (0.9 of its distance), and it stays put while driving.
+    await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 1.05);
+    const close = await cellWidth(page);
+    expect(close).toBeLessThan(overview * 1.2);
+    const start = (await poses(page))[0]?.x ?? 0;
+    await right(page).click();
+    await expect
+      .poll(async () => (await poses(page))[0]?.x ?? 0, { timeout: 20_000 })
+      .toBeGreaterThan(start + 0.5);
+    expect(await cellWidth(page)).toBeCloseTo(close, 1);
+
+    // Back to Buduj and Jedź: the camera icon again until the train is started.
+    await page.getByRole("button", { name: "Buduj", exact: true }).click();
+    await drive(page).click();
+    await expect(camera).toHaveAttribute("data-icon", "camera");
+    await right(page).click();
+    await expect(camera).toHaveAttribute("data-icon", "overview");
+  });
+
   test("the sound button next to the camera slot switches on and off (TASK-026)", async ({
     page,
   }) => {
