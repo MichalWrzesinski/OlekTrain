@@ -690,6 +690,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const building = mode === "build";
     boardActions.hidden = !building;
     cameraBar.hidden = building;
+    if (!building) {
+      cameraHint = true;
+      updateCameraSlot();
+    }
     paletteBar.hidden = !building;
     consistBar.hidden = !building;
     drivingBar.hidden = building;
@@ -823,9 +827,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
   });
   // ---- Camera mode selector (lower left in Jedź), chosen like a locomotive ----
   const cameraChoices = [
+    { mode: "overview", label: "Cała mapa", spoken: "Widok całej mapy." },
     { mode: "follow", label: "Śledzenie", spoken: "Kamera śledzi pociąg." },
     { mode: "cab", label: "Z lokomotywy", spoken: "Widok z lokomotywy." },
   ] as const satisfies readonly { mode: CameraMode; label: string; spoken: string }[];
+  // True from entering Jedź until the train is first started with GO or a direction lamp.
+  let cameraHint = false;
   const cameraSlot = createSlot(
     cameraBar,
     "camera-modes",
@@ -835,14 +842,20 @@ export function createApp(root: Document, random: () => number = Math.random): v
     (choice) => {
       const picked = cameraChoices[choice];
       if (!picked) return;
+      cameraHint = false;
       setCameraMode(picked.mode);
+      updateCameraSlot();
       announce(picked.spoken);
     },
   );
   function updateCameraSlot() {
     const current = cameraChoices.findIndex(({ mode }) => mode === state.cameraMode);
     const name = cameraChoices[current]?.label ?? "";
-    cameraSlot.opener.innerHTML = CAMERA_ICONS[state.cameraMode];
+    // After Buduj the slot shows a camera until the train first moves, so its purpose is clear;
+    // then it shows the chosen mode (owner request 2026-12-06, TASK-050).
+    const picture = cameraHint ? "camera" : state.cameraMode;
+    cameraSlot.opener.innerHTML = CAMERA_ICONS[picture];
+    cameraSlot.opener.dataset.icon = picture;
     cameraSlot.opener.setAttribute("aria-label", `Kamera · ${name}`);
     cameraSlot.opener.title = `Kamera · ${name}`;
     cameraSlot.buttons.forEach((button, i) => {
@@ -873,6 +886,13 @@ export function createApp(root: Document, random: () => number = Math.random): v
     announce(state.sound ? "Dźwięk włączony." : "Dźwięk wyłączony.");
   });
   updateSoundButton();
+
+  /** The train has been started: the camera slot now shows the chosen mode. */
+  function showCameraMode() {
+    if (!cameraHint) return;
+    cameraHint = false;
+    updateCameraSlot();
+  }
 
   function setCameraMode(mode: CameraMode) {
     if (mode === state.cameraMode) return;
@@ -909,6 +929,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       const drive = state.drive;
       if (!drive || drive.lamps.locked) return;
       drive.pressArrow(Number(arrow.dataset.direction) < 0 ? -1 : 1);
+      showCameraMode();
       state.choice = drive.lamps.selected;
       drawTrain();
       updateLamps();
@@ -922,6 +943,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const drive = state.drive;
     if (!drive || drive.lamps.locked) return;
     drive.pressGo();
+    showCameraMode();
     updateLamps();
     announce(drive.lamps.running ? "Pociąg jedzie." : "Pociąg stoi.");
     if (drive.lamps.running) startLoop();

@@ -32,7 +32,13 @@ function disposeGhost(group: THREE.Object3D): void {
 }
 
 /** Jedź camera: following the train from above, or first person from the locomotive. */
-export type CameraMode = "follow" | "cab";
+export type CameraMode = "overview" | "follow" | "cab";
+
+/**
+ * The Cała mapa camera (TASK-050): the whole board from the overview angle, about 10% closer
+ * than the overview Śledzenie returns to at rest (a share of the overview distance).
+ */
+export const OVERVIEW_ZOOM = 0.9;
 
 /**
  * Reference composition from the prototype: a 1000 × 562.8 frame. Build shows the board at
@@ -90,6 +96,7 @@ export class Stage {
   private readonly driveBack: THREE.Vector3;
   private readonly driveDistance: number;
   private readonly follow: FollowCamera;
+  private readonly overviewAim: { x: number; y: number };
   private readonly cab = new CabCamera();
   private cameraMode: CameraMode = "follow";
   /**
@@ -130,7 +137,8 @@ export class Stage {
     this.driveBack = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
     this.driveDistance = position.y / Math.sin(pitch);
     const aim = position.clone().addScaledVector(this.driveBack, -this.driveDistance);
-    this.follow = new FollowCamera({ x: aim.x, y: aim.z });
+    this.overviewAim = { x: aim.x, y: aim.z };
+    this.follow = new FollowCamera(this.overviewAim);
     this.driveCamera.near = 0.2;
     this.driveCamera.far = 100;
     this.referenceCamera.copy(this.driveCamera);
@@ -263,15 +271,18 @@ export class Stage {
   }
 
   /**
-   * Jedź camera. Follow: close-up on the locomotive while it runs, the whole board at rest. Cab:
-   * first person from the locomotive, moving or not. Returns true while the camera still moves
+   * Jedź camera. Overview: the whole board, a little closer, never moving. Follow: close-up on
+   * the locomotive while it runs, the whole board at rest. Cab: first person from the
+   * locomotive, moving or not. Returns true while the camera still moves
    * on its own (zooming or turning).
    */
   updateDriveCamera(seconds: number, locomotive: LocomotivePose | null, follow: boolean): boolean {
     const moving =
       this.cameraMode === "cab"
         ? this.cab.update(seconds, locomotive)
-        : this.follow.update(seconds, locomotive, follow);
+        : this.cameraMode === "overview"
+          ? false
+          : this.follow.update(seconds, locomotive, follow);
     this.placeDriveCamera();
     return moving;
   }
@@ -284,6 +295,7 @@ export class Stage {
 
   /** True when the Jedź camera is away from the overview, so screen positions shift. */
   get cameraEngaged(): boolean {
+    if (this.cameraMode === "overview") return true;
     return this.cameraMode === "cab" ? this.cab.view !== null : this.follow.engaged;
   }
 
@@ -302,7 +314,10 @@ export class Stage {
       this.driveCamera.position.set(...cab.eye);
       this.driveCamera.lookAt(...cab.target);
     } else {
-      const { target, distance } = this.follow.view;
+      const { target, distance } =
+        this.cameraMode === "overview"
+          ? { target: this.overviewAim, distance: OVERVIEW_ZOOM }
+          : this.follow.view;
       this.driveCamera.rotation.set(-this.drivePitch, 0, 0);
       this.driveCamera.position
         .set(target.x, 0, target.y)
