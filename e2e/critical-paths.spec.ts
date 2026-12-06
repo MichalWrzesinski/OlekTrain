@@ -63,8 +63,9 @@ test.describe("CP-001 Start, edit and drive", () => {
   test("the train loop, the horn and the sound button work together (TASK-040)", async ({
     page,
   }) => {
-    // A running ready map in software WebGL: slower than the other checks.
-    test.setTimeout(60_000);
+    // A running ready map in software WebGL is slow, more so in CI: double the configured budget
+    // (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
     await startGame(page);
     const sound = () => page.evaluate(() => window.__olektrain.sound());
     // The girl may call out as the train passes her; only the horn is counted here.
