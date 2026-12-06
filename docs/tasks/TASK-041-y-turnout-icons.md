@@ -20,4 +20,4 @@ Owner request (2026-12-06): the track drawings on the turnout buttons (TASK-037)
 ## Report
 
 - Met locally on 2026-12-06.
-- Gaps filled by the agent: the muted colours (#8c7b64 on the dark lens, #b9772f on the lit one) and the arrow proportions.
+- Gaps filled by the agent: the muted colours (#8c7b64 on the dark lens, #8a5a22 on the lit one) and the arrow proportions.

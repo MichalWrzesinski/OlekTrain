@@ -407,7 +407,7 @@ button {
   --route-off: #8c7b64;
 }
 .lamp.switch.is-lit {
-  --route-off: #b9772f;
+  --route-off: #8a5a22;
 }
 .lamp.switch .route-off {
   color: var(--route-off);

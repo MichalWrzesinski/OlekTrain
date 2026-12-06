@@ -619,7 +619,7 @@ test.describe("CP-002 Route and controls", () => {
     // on the dark lens and on the lit one.
     await expect(turnLeft.locator(".route-off")).toHaveCSS("color", "rgb(140, 123, 100)");
     await expect(turnRight).toHaveCSS("color", "rgb(51, 33, 13)");
-    await expect(turnRight.locator(".route-off")).toHaveCSS("color", "rgb(185, 119, 47)");
+    await expect(turnRight.locator(".route-off")).toHaveCSS("color", "rgb(138, 90, 34)");
     // GO keeps its own pale symbol.
     await expect(go(page)).toHaveCSS("color", "rgb(236, 255, 244)");
     await right(page).click();
