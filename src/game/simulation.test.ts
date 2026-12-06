@@ -66,6 +66,32 @@ describe("drive session", () => {
     expect((drive.poses()[0]?.y ?? 0) - y0).toBeLessThan(0);
   });
 
+  it("lights the lamp of the way the train heads on screen, round a loop too (TASK-049)", () => {
+    const drive = DriveSession.create(loopLayout(5, 2, 10, 6), { cars: 4, project: topDown });
+    if (!drive) throw new Error("route expected");
+    drive.pressGo();
+    // Run until the train has come round to the other side of the loop and heads left.
+    let seconds = 0;
+    while (drive.lamps.selected === 1 && seconds < 30) {
+      run(drive, 0.1);
+      seconds += 0.1;
+    }
+    expect(drive.lamps.selected).toBe(-1);
+    const heading = () => {
+      const a = drive.poses()[0];
+      run(drive, 0.2);
+      const b = drive.poses()[0];
+      return Math.sign((b?.x ?? 0) - (a?.x ?? 0));
+    };
+    expect(heading()).toBe(-1);
+    // The lit lamp keeps the way; the other one always turns the train round.
+    drive.pressArrow(-1);
+    expect(heading()).toBe(-1);
+    drive.pressArrow(1);
+    expect(drive.lamps.selected).toBe(1);
+    expect(heading()).toBe(1);
+  });
+
   it("is frame-rate independent", () => {
     const a = session(line(8));
     const b = session(line(8));

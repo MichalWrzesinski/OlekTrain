@@ -1,6 +1,6 @@
 # TASK-047 Smoother frames on large Retina screens (Safari, M1 MacBook)
 
-Status: IN REVIEW · Priority: high · Iteration: 4 · Depends on: TASK-046
+Status: DONE · Priority: high · Iteration: 4 · Depends on: TASK-046
 
 ## Goal and scope
 

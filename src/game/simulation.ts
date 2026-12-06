@@ -91,6 +91,7 @@ export class DriveSession {
     this.trail = [span];
     this.direction = direction;
     this.position = position;
+    this.followHeading();
     const { entry, exit } = span;
     if (entry.name === "common" || exit.name === "common") {
       const leg = entry.name === "common" ? exit.name : entry.name;
@@ -162,18 +163,20 @@ export class DriveSession {
     return null;
   }
 
-  /** Arrow lamp: selects the screen direction; starts at rest, reverses while moving. */
+  /**
+   * Arrow lamp. The lit lamp always shows the way the train heads on screen (TASK-049): the
+   * other lamp reverses it, the lit one keeps it; either starts the train at rest.
+   */
   pressArrow(choice: ScreenDirection): void {
     if (this.locked) return;
-    this.choice = choice;
-    const span = (this.cars - 1) * CAR_SPACING;
-    const centre = this.position - (span / 2) * this.direction;
-    const wanted = (choice * this.screenAxis(this.trail, centre)) as 1 | -1;
-    if (wanted !== this.direction) {
+    if (choice !== this.choice) {
       // Keep the consist on the same stretch of track; the locomotive leads the new direction.
+      const span = (this.cars - 1) * CAR_SPACING;
       this.position -= span * this.direction;
-      this.direction = wanted;
+      this.direction = this.direction > 0 ? -1 : 1;
       this.trimTrail();
+      this.choice = choice;
+      this.followHeading();
     }
     this.running = true;
   }
@@ -204,6 +207,7 @@ export class DriveSession {
       }
       this.trimTrail();
     }
+    this.followHeading();
   }
 
   /** Car poses, locomotive first, oriented in the direction of travel. */
@@ -284,6 +288,19 @@ export class DriveSession {
     const frame: Frame = span.section.sample((bounded - span.start) / span.section.length);
     // Beyond an open end the consist continues along the final tangent.
     return offsetFrame(frame, 0, distance - bounded);
+  }
+
+  /**
+   * Light the lamp of the way the locomotive heads on screen. On steep track (more vertical
+   * than horizontal on screen) the lamp keeps its last way, so it never flickers there.
+   */
+  private followHeading(): void {
+    const [bx, by] = this.project(
+      ...this.pointAt(this.trail, this.position - 0.24 * this.direction),
+    );
+    const [ax, ay] = this.project(...this.pointAt(this.trail, this.position));
+    const dx = ax - bx;
+    if (Math.abs(dx) > Math.abs(ay - by)) this.choice = dx < 0 ? -1 : 1;
   }
 
   /** Sign of screen motion when travelling forward along the trail at `distance`. */
