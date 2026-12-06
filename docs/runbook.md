@@ -49,9 +49,9 @@ Decisions: [ADR 0001](decisions/0001-staging-hosting.md), [ADR 0002](decisions/0
 
 Until the secrets exist the workflow skips the deployment with a warning instead of failing.
 
-### Secret scope (risk awaiting the owner's acceptance)
+### Secret scope (risk awaiting the owner's acceptance, now for production)
 
-The deploy key is a repository secret: on the current GitHub plan private repositories have no environments, so a workflow edited on another branch could read it. Compensation: the key can only write files into `/srv/OlekTrain` (`rrsync -wo`, `restrict`, no shell, no sudo), staging holds no data, and the workflow itself deploys only from `main` and only CI artifacts. With GitHub Pro (or a public repository), move the secrets into a `staging` environment limited to `main` and add `environment: staging` to the job:
+The deploy key is a repository secret: on the current GitHub plan private repositories have no environments, so a workflow edited on another branch could read it. Compensation: the key can only write files into `/srv/OlekTrain` (`rrsync -wo`, `restrict`, no shell, no sudo), the site holds no player data (boards stay on the players' devices), and the workflow itself deploys only from `main` and only CI artifacts. Since 1.0.0 the key writes to production, so the owner should accept this risk again or close it. With GitHub Pro (or a public repository), move the secrets into a `staging` environment limited to `main` and add `environment: staging` to the job:
 
 ```bash
 gh api -X PUT repos/MichalWrzesinski/OlekTrain/environments/staging -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
@@ -65,7 +65,16 @@ gh api -X POST repos/MichalWrzesinski/OlekTrain/environments/staging/deployment-
 3. Uploads in two phases with `rsync` to the key-restricted user: first everything except `index.html`, `sw.js` and `manifest.webmanifest`, then the full tree with `--delete-after`; files are `644` and directories `755` (`-p` also corrects earlier uploads), so nginx can read them whatever their group. Visitors therefore never receive entry files pointing to assets that are not there yet; installed PWAs keep their own cached version until the player accepts the update.
 4. Smoke test over HTTPS (bash with `pipefail`; every checked file must answer 200, because nginx adds its headers to error responses too): the page serves this commit; the bundle, stylesheet, a title image and an icon load; `noindex` and HSTS headers; `sw.js` is `no-cache`; the manifest has `application/manifest+json`; hashed assets are `immutable`; HTTP redirects to HTTPS.
 
-## Rollback (staging)
+## Release
+
+A release is the `main` commit that CI deployed, with the version in `package.json` (bumped in the release PR) and an annotated tag on that commit:
+
+```bash
+git tag -a v1.0.0 -m "OlekTrain 1.0.0" <merge commit on main>
+git push origin v1.0.0
+```
+
+## Rollback (production)
 
 Run _Deploy staging_ manually with the last good commit on `main` (Actions → _Deploy staging_ → _Run workflow_ → `sha`). Its CI artifact is kept for 30 days; for older commits, re-run CI on that commit first. Installed PWAs pick the rollback up like any update.
 

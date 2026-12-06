@@ -1,6 +1,6 @@
 # Design
 
-The game is the UX and mechanics reference. The interactive HTML prototype, its screenshots and notes that guided the first increments were removed before release 1.0.0 (they remain in git history); their findings live in the [product overview](../product/overview.md) and the [technical profile](../technical-profile.md#rendering-calibration).
+The game is the UX and mechanics reference. The interactive HTML prototype, its screenshots and notes that guided the first increments were removed before release 1.0.0 (last present at commit `f805c64`, under `docs/design/prototype/`); their findings live in the [product overview](../product/overview.md) and the [technical profile](../technical-profile.md#rendering-calibration).
 
 ## Visual language
 

@@ -1,6 +1,6 @@
 # OlekTrain — product overview
 
-Source of truth for product requirements. Moved from the input brief (`OLEKTRAIN-PROJECT-BRIEF.md`, owner's Mac, 2026-12-02) at onboarding. The HTML prototype that guided the first increments was removed before release 1.0.0 (git history keeps it); the game itself is now the UX and mechanics reference.
+Source of truth for product requirements. Moved from the input brief (`OLEKTRAIN-PROJECT-BRIEF.md`, owner's Mac, 2026-12-02) at onboarding. The HTML prototype that guided the first increments was removed before release 1.0.0 (last present at commit `f805c64`, `docs/design/prototype/`); the game itself is now the UX and mechanics reference.
 
 **Product language:** Polish. **Documentation:** English.
 
