@@ -5,6 +5,8 @@ import {
   AMBIENT_TIMING,
   AmbientDirector,
   butterflyCell,
+  hasAmbientSound,
+  soundStart,
   type AmbientKind,
 } from "./ambient";
 import { EMPTY_LAYOUT, layoutFrom, occupantAt } from "./board";
@@ -101,5 +103,16 @@ describe("ambient events", () => {
     const girl = { x: 4, y: 4 };
     for (let i = 0; i < 50; i++)
       expect(butterflyCell(EMPTY_LAYOUT, random, girl)).not.toEqual(girl);
+  });
+});
+
+describe("fly-by sounds (TASK-044)", () => {
+  it("are the plane, the sleigh and the birds", () => {
+    expect(AMBIENT_KINDS.filter(hasAmbientSound)).toEqual(["birds", "plane", "sleigh"]);
+  });
+
+  it("start half the recording before the pass over the middle, never before the event", () => {
+    expect(soundStart(7, 5)).toBe(4.5);
+    expect(soundStart(2, 5)).toBe(0);
   });
 });

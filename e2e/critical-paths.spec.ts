@@ -70,10 +70,10 @@ test.describe("CP-001 Start, edit and drive", () => {
     const sound = () => page.evaluate(() => window.__olektrain.sound());
     // The girl may call out as the train passes her; only the horn is counted here.
     const horns = async () => (await sound()).played.filter((name) => name === "horn").length;
-    // The three recordings are served with the game and decode as audio.
+    // The recordings are served with the game and decode as audio.
     const served = await page.evaluate(() =>
       Promise.all(
-        ["train", "hej-oli", "klakson"].map(async (name) => {
+        ["train", "hej-oli", "klakson", "plane", "sleigh", "birds"].map(async (name) => {
           const response = await fetch(`assets/sounds/${name}.wav`);
           const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(
             await response.arrayBuffer(),
@@ -82,7 +82,7 @@ test.describe("CP-001 Start, edit and drive", () => {
         }),
       ),
     );
-    expect(served).toEqual([true, true, true]);
+    expect(served).toEqual([true, true, true, true, true, true]);
     // Start gives a ready map, a closed route, so the train runs until stopped.
     await drive(page).click();
     expect((await sound()).looping).toBe(false);

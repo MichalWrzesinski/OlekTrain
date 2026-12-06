@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { AmbientKind } from "../game/ambient";
+import { BOARD_COLUMNS } from "../game/board";
 import type { Cell } from "../game/figure";
 
 /**
@@ -13,7 +14,12 @@ interface Running {
   readonly object: THREE.Object3D;
   /** Advance by `seconds`; false once finished. */
   update(seconds: number): boolean;
+  /** Seconds into the event when a fly-by passes the middle of the board (for its sound). */
+  readonly crossing?: number;
 }
+
+/** World x of the middle of the board (board x = world X). */
+const MIDDLE = BOARD_COLUMNS / 2;
 
 const toy = (color: number, roughness = 0.7) =>
   new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
@@ -140,6 +146,7 @@ function birds(random: () => number): Running {
   return {
     kind: "birds",
     object: group,
+    crossing: ((24 - MIDDLE) / 30) * duration,
     update(seconds) {
       t += seconds;
       group.position.set(24 - 30 * (t / duration), height + Math.sin(t * 1.3) * 0.12, z);
@@ -187,6 +194,7 @@ function plane(random: () => number): Running {
   return {
     kind: "plane",
     object: group,
+    crossing: ((MIDDLE + 14) / 48) * duration,
     update(seconds) {
       t += seconds;
       group.position.set(-14 + 48 * (t / duration), height + Math.sin(t * 1.7) * 0.06, z);
@@ -325,6 +333,7 @@ function sleigh(random: () => number): Running {
   return {
     kind: "sleigh",
     object: group,
+    crossing: ((MIDDLE + 16) / 50) * duration,
     update(seconds) {
       t += seconds;
       // Flies across like the plane, rising and dipping gently.
@@ -439,6 +448,7 @@ export interface AmbientStart {
 export class AmbientView {
   readonly group = new THREE.Group();
   private current: Running | null = null;
+  private elapsed = 0;
 
   constructor(private readonly random: () => number = Math.random) {
     this.group.name = "ambient";
@@ -447,6 +457,14 @@ export class AmbientView {
   /** The event now showing, or null. */
   get active(): AmbientKind | null {
     return this.current?.kind ?? null;
+  }
+
+  /** The event showing with its age and fly-by crossing time, or null; for the sound cue. */
+  get timing(): { kind: AmbientKind; elapsed: number; crossing: number | null } | null {
+    const running = this.current;
+    return running
+      ? { kind: running.kind, elapsed: this.elapsed, crossing: running.crossing ?? null }
+      : null;
   }
 
   start({ kind, cell }: AmbientStart): void {
@@ -460,6 +478,7 @@ export class AmbientView {
     else if (cell) running = butterflies(cell, r);
     if (!running) return;
     this.current = running;
+    this.elapsed = 0;
     this.group.add(running.object);
     running.update(0);
   }
@@ -467,6 +486,7 @@ export class AmbientView {
   update(seconds: number): void {
     const running = this.current;
     if (!running) return;
+    this.elapsed += seconds;
     if (!running.update(seconds)) this.clear();
   }
 
