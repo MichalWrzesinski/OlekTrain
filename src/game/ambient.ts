@@ -95,3 +95,20 @@ export function butterflyCell(
   const free = freeCells(layout).filter(({ x, y }) => !same(avoid, x, y));
   return pick(free, random) ?? { x: Math.floor(BOARD_COLUMNS / 2), y: Math.floor(BOARD_ROWS / 2) };
 }
+
+/**
+ * Fly-bys with a sound (owner request 2026-12-06). Each recording plays once per pass, centred on
+ * the moment the flier is over the middle of the board, so it swells and fades with the pass.
+ */
+export const AMBIENT_SOUNDS = ["plane", "sleigh", "birds"] as const;
+export type AmbientSound = (typeof AMBIENT_SOUNDS)[number];
+
+export const hasAmbientSound = (kind: AmbientKind): kind is AmbientSound =>
+  (AMBIENT_SOUNDS as readonly AmbientKind[]).includes(kind);
+
+/**
+ * Seconds into an event when its sound should start: half the recording before `crossing` (when
+ * the flier passes the board's middle), never before the event begins.
+ */
+export const soundStart = (crossing: number, length: number): number =>
+  Math.max(0, crossing - length / 2);

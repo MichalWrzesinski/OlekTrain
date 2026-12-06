@@ -193,6 +193,11 @@ export class Stage {
     this.ambient.clear();
   }
 
+  /** The ambient event showing with its age and fly-by crossing time, or null. */
+  get ambientTiming(): AmbientView["timing"] {
+    return this.ambient.timing;
+  }
+
   /** The ambient event now showing, or null. */
   get ambientActive(): AmbientKind | null {
     return this.ambient.active;

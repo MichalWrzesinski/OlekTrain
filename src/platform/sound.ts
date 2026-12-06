@@ -1,20 +1,34 @@
 /**
- * Sound effects (owner request 2026-12-06): the running train in a seamless loop, the girl's
- * „Hej, Oli!” and the horn. Web Audio plays them, so the loop has no gap at the seam and
+ * Sound effects (owner requests 2026-12-06): the running train in a seamless loop, the girl's
+ * „Hej, Oli!”, the horn, and a whoosh for each fly-by: the plane, Santa's sleigh, the birds. Web Audio plays them, so the loop has no gap at the seam and
  * one-shots start without delay. Browsers allow audio only after a user gesture, so nothing
  * loads or plays before `unlock()`; without Web Audio every call is a silent no-op.
  */
 
-export type SoundName = "train" | "greeting" | "horn";
+export type SoundName = "train" | "greeting" | "horn" | "plane" | "sleigh" | "birds";
 
 const FILES: Record<SoundName, string> = {
   train: "assets/sounds/train.wav",
   greeting: "assets/sounds/hej-oli.wav",
   horn: "assets/sounds/klakson.wav",
+  plane: "assets/sounds/plane.wav",
+  sleigh: "assets/sounds/sleigh.wav",
+  birds: "assets/sounds/birds.wav",
 };
 
-/** The running loop sits under the one-shots so the greeting and the horn stay clear. */
-const VOLUME: Record<SoundName, number> = { train: 0.55, greeting: 1, horn: 0.9 };
+/** The running loop sits under the one-shots so the greeting and the horn stay clear; the
+ * fly-bys are background colour, a little under the horn. */
+const VOLUME: Record<SoundName, number> = {
+  train: 0.55,
+  greeting: 1,
+  horn: 0.9,
+  plane: 0.8,
+  sleigh: 0.8,
+  birds: 0.8,
+};
+
+/** Length of the fly-by recordings when a file has not loaded (all three are 5 s). */
+const DEFAULT_LENGTH = 5;
 
 /** One-shots remembered for browser tests. */
 const HISTORY = 20;
@@ -71,7 +85,7 @@ export class SoundBoard {
   }
 
   /**
-   * Play a one-shot. The horn restarts when pressed again; the greeting never overlaps itself.
+   * Play a one-shot. The horn restarts when pressed again; any other never overlaps itself.
    * Nothing plays (or is recorded) with sounds off.
    */
   play(name: Exclude<SoundName, "train">): void {
@@ -79,7 +93,7 @@ export class SoundBoard {
     this.history.push(name);
     if (this.history.length > HISTORY) this.history.shift();
     const playing = this.shots.get(name);
-    if (playing && name === "greeting") return;
+    if (playing && name !== "horn") return;
     playing?.stop();
     const source = this.start(name, false);
     if (!source) return;
@@ -87,6 +101,11 @@ export class SoundBoard {
     source.addEventListener("ended", () => {
       if (this.shots.get(name) === source) this.shots.delete(name);
     });
+  }
+
+  /** Seconds a recording lasts (its decoded length, or the usual length before it loads). */
+  length(name: SoundName): number {
+    return this.buffers.get(name)?.duration ?? DEFAULT_LENGTH;
   }
 
   /** One-shots asked for with sounds on, oldest first; for browser tests. */

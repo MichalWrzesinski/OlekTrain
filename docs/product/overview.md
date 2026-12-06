@@ -10,7 +10,7 @@ Build OlekTrain, a single-player railway sandbox. A player can press **Start**, 
 
 Ship one game for **WWW, installable PWA, Windows, macOS, Linux, iOS and Android**. Support mouse and keyboard on computers and touch on phones and tablets. Design gameplay for landscape on every target. The visual identity is a floating grassy island and a wooden, toy-train-inspired interface.
 
-The first release has one local player with full access to the board. The agreed game mechanics below define its scope. The proposed baseline is an offline-capable game with local assets, no accounts, server, player data collection, telemetry, runtime AI, payments, ads, cloud saves or multiplayer. The last board is kept on the device only (OT-01); named saves, import and sharing are later product decisions. Music is outside this baseline; **Jedź** has three sound effects, local recordings that work offline: the running train, the girl's greeting and the horn (owner request 2026-12-06, OT-08). AI agents are the development team.
+The first release has one local player with full access to the board. The agreed game mechanics below define its scope. The proposed baseline is an offline-capable game with local assets, no accounts, server, player data collection, telemetry, runtime AI, payments, ads, cloud saves or multiplayer. The last board is kept on the device only (OT-01); named saves, import and sharing are later product decisions. Music is outside this baseline; **Jedź** has sound effects, local recordings that work offline: the running train, the girl's greeting, the horn (OT-08) and the fly-bys of the plane, Santa's sleigh and the birds (OT-13) (owner requests 2026-12-06). AI agents are the development team.
 
 ## Product rules
 
@@ -58,13 +58,15 @@ The first release has one local player with full access to the board. The agreed
 
 **OT-12 — Girl figure.** In **Jedź**, a full 3D figure of a little girl (head, torso, arms and legs) stands on a random free cell — one with no track, tree or station — beside the track (touching it sideways or diagonally, so the train passes close enough for her greeting, TASK-040; any free cell when none is beside the track) and greets the player with both hands raised, waving them together from the elbows (owner change 2026-12-05) while the scene animates (train running, camera moving, steam or a random event). She always turns to face the locomotive. Every entry into **Jedź** picks a different free cell when another exists; with a full board she is not shown, and she is hidden in **Buduj**. Her look follows the toy style of the title-screen boy and the owner's reference photos (2026-12-05): long loose wavy fair hair parted in the middle, a big smile, and a cream dress with small pink, orange and green flowers, puffed short sleeves and a flared skirt. She is drawn at about half the height of a spruce (40% smaller than first shipped). She does not affect driving or placement. In winter she wears a blue coat with gold buttons, a red knitted hat with a white pompom, black tights and brown boots.
 
-**OT-13 — Random events in Jedź.** While in **Jedź**, purely visual events happen at random, one at a time (owner request 2026-12-05). The first comes a few seconds after entering **Jedź**, and the next follows 6–14 s after the previous one ends. The same event never comes twice in a row. The events are:
+**OT-13 — Random events in Jedź.** While in **Jedź**, events happen at random (visual, three of them with a sound), one at a time (owner request 2026-12-05). The first comes a few seconds after entering **Jedź**, and the next follows 6–14 s after the previous one ends. The same event never comes twice in a row. The events are:
 
 - a striped hot-air balloon drifting across the far sky (summer only);
 - a flock of birds flying over in a V (both seasons);
 - a small red plane flying across, with no banner (both seasons; owner change 2026-12-05);
 - butterflies fluttering round a broadleaf tree (summer only);
 - Santa in his red sleigh pulled by four galloping reindeer, the lead pair with red noses, flying across like the plane (winter only; owner request 2026-12-05).
+
+The plane, the sleigh and the birds each play their own recording once per pass (owner request 2026-12-06), timed so the middle of the 5 s sound falls when the flier is over the middle of the board; it then swells and fades with the pass. The sound button silences them like every other sound, and leaving **Jedź** cuts one still playing.
 
 By season (owner's list, 2026-12-05; the girl and the snowman are not timed events but appear on every visit, OT-12 and OT-14): in summer the girl in her dress, the balloon, the birds, the plane and the butterflies; in winter the girl in her coat, the snowman, Santa's sleigh, the birds and the plane. The plane and the butterflies are not on the owner's list and keep their earlier seasons. Events never affect driving or placement. They do not start when the system asks for reduced motion, and **Buduj** has none.
 

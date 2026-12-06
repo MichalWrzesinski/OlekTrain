@@ -22,7 +22,13 @@ import {
   type ItemDefinition,
   type WagonId,
 } from "../game/catalogue";
-import { AmbientDirector, butterflyCell, type Season } from "../game/ambient";
+import {
+  AmbientDirector,
+  butterflyCell,
+  hasAmbientSound,
+  soundStart,
+  type Season,
+} from "../game/ambient";
 import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
 import { GreetingGate } from "../game/greeting";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
@@ -126,6 +132,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
   let frame = 0;
   let lastTime = 0;
   let ambientTimer = 0;
+  /** A fly-by has started whose sound has not played yet. */
+  let flybySoundDue = false;
   /** Seconds of ambient wait that passed while the loop was stopped. */
   let ambientCredit = 0;
 
@@ -556,8 +564,19 @@ export function createApp(root: Document, random: () => number = Math.random): v
       const cell =
         kind === "butterflies" ? butterflyCell(state.layout, random, state.figure) : null;
       stage.startAmbient({ kind, cell });
+      flybySoundDue = hasAmbientSound(kind);
     }
     stage.animateAmbient(seconds);
+    // A fly-by sounds once, centred on its pass over the middle of the board (TASK-044).
+    const timing = stage.ambientTiming;
+    if (!timing) {
+      flybySoundDue = false;
+    } else if (flybySoundDue && timing.crossing !== null && hasAmbientSound(timing.kind)) {
+      if (timing.elapsed >= soundStart(timing.crossing, sounds.length(timing.kind))) {
+        flybySoundDue = false;
+        sounds.play(timing.kind);
+      }
+    }
   }
 
   function startLoop() {
