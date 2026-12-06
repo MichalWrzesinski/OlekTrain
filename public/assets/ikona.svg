@@ -8,7 +8,7 @@
   <rect x="8" y="8" width="496" height="476" rx="96" fill="url(#wood)" stroke="#783910" stroke-width="8"/>
   <rect x="19" y="19" width="474" height="454" rx="86" fill="none" stroke="#ffd887" stroke-width="10"/>
   <path d="M60 456h392" stroke="#ad5b30" stroke-opacity=".22" stroke-width="16" stroke-linecap="round"/>
-  <circle cx="54" cy="54" r="14" fill="url(#rivet)"/><circle cx="458" cy="54" r="14" fill="url(#rivet)"/><circle cx="54" cy="458" r="14" fill="url(#rivet)"/><circle cx="458" cy="458" r="14" fill="url(#rivet)"/>
+  <circle cx="74" cy="82" r="14" fill="url(#rivet)"/><circle cx="438" cy="82" r="14" fill="url(#rivet)"/><circle cx="74" cy="410" r="14" fill="url(#rivet)"/><circle cx="438" cy="410" r="14" fill="url(#rivet)"/>
   <g transform="translate(81 57.875) scale(8.75)">
   <path d="M5 18h5v-6h5v6h6V9h12v22H5z" fill="#d93623" stroke="#512812" stroke-width="2"/>
   <path d="M24 13h6v7h-6z" fill="#b9ebff"/>

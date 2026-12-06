@@ -46,12 +46,13 @@ const DEFS = `
     <stop offset=".3" stop-color="#fff0a5"/><stop offset=".45" stop-color="#a85c25"/><stop offset="1" stop-color="#7a3d14"/>
   </radialGradient>`;
 
-const rivets = (inset, r) =>
+/** Four rivets `inset` in from the corners of the box from `top` to `bottom` (full width). */
+const rivets = (inset, r, top = 0, bottom = 512) =>
   [
-    [inset, inset],
-    [512 - inset, inset],
-    [inset, 512 - inset],
-    [512 - inset, 512 - inset],
+    [inset, top + inset],
+    [512 - inset, top + inset],
+    [inset, bottom - inset],
+    [512 - inset, bottom - inset],
   ]
     .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#rivet)"/>`)
     .join("");
@@ -69,7 +70,7 @@ const BUTTON = `
   <rect x="8" y="8" width="496" height="476" rx="96" fill="url(#wood)" stroke="#783910" stroke-width="8"/>
   <rect x="19" y="19" width="474" height="454" rx="86" fill="none" stroke="#ffd887" stroke-width="10"/>
   <path d="M60 456h392" stroke="#ad5b30" stroke-opacity=".22" stroke-width="16" stroke-linecap="round"/>
-  ${rivets(54, 14)}
+  ${rivets(74, 14, 8, 484)}
   ${locomotive(350, -10)}`;
 
 /** Full bleed for platforms that cut their own shape: wood to the edges, rivets clear of corners. */
