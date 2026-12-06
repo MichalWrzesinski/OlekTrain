@@ -1,6 +1,6 @@
 # TASK-039 Middle junction on Serpentyny
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-038
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-038
 
 ## Goal and scope
 

@@ -60,6 +60,59 @@ test.describe("CP-001 Start, edit and drive", () => {
     await expect(horn).toBeHidden();
   });
 
+  test("the train loop, the horn and the sound button work together (TASK-040)", async ({
+    page,
+  }) => {
+    // A running ready map in software WebGL is slow, more so in CI: double the configured budget
+    // (30 s locally, 90 s in CI); a fixed value would cut CI.
+    test.setTimeout(test.info().timeout * 2);
+    await startGame(page);
+    const sound = () => page.evaluate(() => window.__olektrain.sound());
+    // The girl may call out as the train passes her; only the horn is counted here.
+    const horns = async () => (await sound()).played.filter((name) => name === "horn").length;
+    // The three recordings are served with the game and decode as audio.
+    const served = await page.evaluate(() =>
+      Promise.all(
+        ["train", "hej-oli", "klakson"].map(async (name) => {
+          const response = await fetch(`assets/sounds/${name}.wav`);
+          const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(
+            await response.arrayBuffer(),
+          );
+          return response.ok && audio.duration > 1;
+        }),
+      ),
+    );
+    expect(served).toEqual([true, true, true]);
+    // Start gives a ready map, a closed route, so the train runs until stopped.
+    await drive(page).click();
+    expect((await sound()).looping).toBe(false);
+    await right(page).click();
+    await expect(go(page)).toHaveClass(/is-lit/);
+    await expect.poll(async () => (await sound()).looping).toBe(true);
+    // Really audible: the clicks unlocked the audio, the loaded loop node is playing.
+    await expect
+      .poll(async () => {
+        const { context, loop } = await sound();
+        return { context, loop };
+      })
+      .toEqual({ context: "running", loop: true });
+    const horn = page.getByRole("button", { name: "Klakson" });
+    await horn.click();
+    expect(await horns()).toBe(1);
+    // Sound off: the loop stops at once and the horn stays silent.
+    const toggle = page.getByRole("button", { name: "Dźwięk" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(await sound()).toMatchObject({ on: false, looping: false, loop: false });
+    await horn.click();
+    expect(await horns()).toBe(1);
+    await toggle.click();
+    await expect.poll(async () => (await sound()).looping).toBe(true);
+    // Stopping the train stops the loop.
+    await go(page).click();
+    await expect.poll(async () => (await sound()).looping).toBe(false);
+  });
+
   test("an open slot's button looks like it does under the pointer (TASK-034)", async ({
     page,
   }) => {
