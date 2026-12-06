@@ -1,6 +1,6 @@
 # TASK-056 Direction lamps keep the sense, balloon above ground, scenery in two columns
 
-Status: IN REVIEW · Priority: high · Iteration: 4 · Depends on: TASK-054
+Status: DONE · Priority: high · Iteration: 4 · Depends on: TASK-054
 
 ## Goal and scope
 

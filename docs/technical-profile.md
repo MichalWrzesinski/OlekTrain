@@ -59,6 +59,7 @@ See [architecture](architecture.md). `src/game/` must not import Three.js or the
 - Only Vite's content-hashed files skip revisioning (`dontCacheBustURLsMatching`); stable-named files from `public/` are revisioned by content. Do not name a public file `name-xxxxxxxx.ext` (eight characters after a dash): it would look hashed and lose its revision.
 - The worker is not registered in Tauri (`__TAURI_INTERNALS__`) or on insecure origins other than localhost.
 - `npm run verify:pwa-update` checks the update flow against two builds that differ in the bundle and in a public image (not in CI; run before releases).
+- CI (`.github/workflows/ci.yml`, TASK-057): `build` runs `npm run check` and `npm audit` and archives `dist/` for the deploy; `e2e` runs the browser tests in four parallel shards (`--shard=n/4`; software WebGL made them take 20–23 min in one job); `check`, the required status, passes only when both did.
 
 ## Performance budgets
 
@@ -88,7 +89,7 @@ Not measured on the MacBook itself: Playwright here has no WebKit. The owner che
 
 ## Quality checks
 
-`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`. GitHub runners have no GPU (software WebGL), so Playwright allows 90 s per test on CI; local runs keep 30 s. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.
+`npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI runs the checks and archives `dist/` in job `build` and the browser tests in four `e2e` shards; `check` is the required status. GitHub runners have no GPU (software WebGL), so Playwright allows 90 s per test on CI; local runs keep 30 s. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.
 
 ## Known conditions
 

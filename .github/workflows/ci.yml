@@ -13,13 +13,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Required check: format, lint, strict types, unit tests, production web build, browser smoke.
-  check:
-    name: check
+  # Format, lint, strict types, unit tests and the production web build that deploys.
+  build:
+    name: build
     runs-on: ubuntu-24.04
-    # The browser tests render WebGL in software; with 66 of them they take 12–19 min on a
-    # runner (TASK-055: main runs hit the old 20 min cap without a failing test).
-    timeout-minutes: 35
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,11 +32,6 @@ jobs:
       - run: npm run check
       - run: npm audit --omit=dev
 
-      - name: Browser smoke tests
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:e2e
-
       - name: Archive web build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -46,10 +39,56 @@ jobs:
           path: dist/
           retention-days: 30
 
+  # Browser tests, split across parallel runners (TASK-057). They render WebGL in software, so
+  # in one job the 66 of them took 20-23 min; each shard runs about a quarter.
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Browser smoke tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --shard="$SHARD/4"
+
       - name: Keep Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ github.sha }}
+          name: playwright-report-${{ github.sha }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 14
+
+  # Required check (branch protection names "check"): passes only when the build and every
+  # browser shard passed.
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [build, e2e]
+    if: ${{ !cancelled() }}
+    steps:
+      - name: Build and browser tests passed
+        env:
+          BUILD: ${{ needs.build.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "build: $BUILD, e2e: $E2E"
+          test "$BUILD" = success && test "$E2E" = success
