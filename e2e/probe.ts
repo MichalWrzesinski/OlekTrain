@@ -19,6 +19,8 @@ interface Probe {
   ambient(): string | null;
   /** Where the ambient event is on the page (TASK-054). */
   ambientClient(): { x: number; y: number; visible: boolean } | null;
+  /** The sheep in the pens: board position and heading (TASK-054). */
+  sheep(): { x: number; y: number; heading: number }[];
   /** Snow or rain: the session's kind, how hard it falls and what the layer shows (TASK-054). */
   weather(): { kind: "snow" | "rain" | null; intensity: number; showing: "snow" | "rain" | null };
   /** Start an ambient event now (TASK-054). */

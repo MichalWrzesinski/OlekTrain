@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Layout } from "../game/board";
 import { definition } from "../game/catalogue";
+import { SheepFlock } from "./sheep";
 
 const bark = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
 const SUMMER_NEEDLES = [0x2f5a2a, 0x4f8a2e, 0x86ad3c] as const;
@@ -107,120 +108,55 @@ function leaf(): THREE.Group {
   return tree;
 }
 
-// Sheep pen (owner request 2026-12-06, TASK-054): a wooden fence with a gate, sheep and a hay rack.
+// Sheep pen (owner request 2026-12-06, TASK-054): a wooden fence with a gate and a hay rack.
+/** Half the side of the fence round a pen, from its centre. */
+const PEN_HALF = 0.86;
 const fenceWood = new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.9 });
 const fencePost = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
-const wool = new THREE.MeshStandardMaterial({
-  color: 0xf7f3ea,
-  roughness: 0.95,
-  flatShading: true,
-});
-const sheepFace = new THREE.MeshStandardMaterial({ color: 0x3a3330, roughness: 0.8 });
 const hay = new THREE.MeshStandardMaterial({ color: 0xe8c45a, roughness: 0.95, flatShading: true });
 
-/** One sheep facing +X: a fluffy body of lumps, a dark head with ears, four dark legs. */
-function sheep(): THREE.Group {
-  const group = new THREE.Group();
-  const lumps: [number, number, number, number][] = [
-    [0, 0.17, 0, 0.1],
-    [0.07, 0.18, 0.03, 0.075],
-    [-0.07, 0.18, -0.02, 0.075],
-    [0.02, 0.22, -0.03, 0.07],
-    [-0.04, 0.2, 0.04, 0.07],
-    [0.08, 0.16, -0.04, 0.065],
-  ];
-  for (const [x, y, z, r] of lumps) {
-    const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), wool);
-    lump.position.set(x, y, z);
-    group.add(lump);
-  }
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.06), sheepFace);
-  head.position.set(0.15, 0.2, 0);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 0), wool);
-  crown.position.set(0.135, 0.245, 0);
-  group.add(head, crown);
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.04), sheepFace);
-    ear.position.set(0.14, 0.225, side * 0.045);
-    group.add(ear);
-  }
-  for (const [x, z] of [
-    [0.06, 0.04],
-    [0.06, -0.04],
-    [-0.06, 0.04],
-    [-0.06, -0.04],
-  ] as const) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.1, 0.025), sheepFace);
-    leg.position.set(x, 0.05, z);
-    group.add(leg);
-  }
-  return group;
-}
-
 /**
- * A pen on 2 × 2 cells: a post-and-rail fence round the edge with an open gate at the front
- * (+Z), five sheep grazing inside and a hay rack at the back.
+ * A pen on 2 × 2 cells (sheep excluded: they move, see `./sheep`): a post-and-rail fence round
+ * the edge with a closed gate at the front (+Z), between two taller posts, and a hay rack at the
+ * back.
  */
 function pen(): THREE.Group {
   const group = new THREE.Group();
-  const half = 0.86;
+  const half = PEN_HALF;
   const gate = 0.22;
-  // Posts every so often along each side, two rails between them (none across the gate).
-  const side = (from: THREE.Vector2, to: THREE.Vector2, gap = 0) => {
+  // Posts every so often along each side, two rails between them.
+  const side = (from: THREE.Vector2, to: THREE.Vector2) => {
     const length = from.distanceTo(to);
     const posts = Math.max(2, Math.round(length / 0.43) + 1);
     for (let i = 0; i < posts; i++) {
       const t = i / (posts - 1);
-      const x = from.x + (to.x - from.x) * t;
-      const z = from.y + (to.y - from.y) * t;
-      if (gap && Math.abs(x) < gate - 0.01 && Math.abs(z - half) < 0.01) continue;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.05), fencePost);
-      post.position.set(x, 0.13, z);
+      post.position.set(from.x + (to.x - from.x) * t, 0.13, from.y + (to.y - from.y) * t);
       group.add(post);
     }
-    if (gap) {
-      for (const x of [-gate, gate]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), fencePost);
-        post.position.set(x, 0.15, half);
-        group.add(post);
-      }
-    }
     const along = Math.atan2(to.y - from.y, to.x - from.x);
-    const segments: [number, number][] = gap
-      ? [
-          [0, (length - gap) / 2],
-          [(length + gap) / 2, length],
-        ]
-      : [[0, length]];
-    for (const [a, b] of segments) {
-      for (const height of [0.1, 0.2]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.035, 0.025), fenceWood);
-        const middle = (a + b) / 2 / length;
-        rail.position.set(
-          from.x + (to.x - from.x) * middle,
-          height,
-          from.y + (to.y - from.y) * middle,
-        );
-        rail.rotation.y = -along;
-        group.add(rail);
-      }
+    for (const height of [0.1, 0.2]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.035, 0.025), fenceWood);
+      rail.position.set((from.x + to.x) / 2, height, (from.y + to.y) / 2);
+      rail.rotation.y = -along;
+      group.add(rail);
     }
   };
   const corner = (x: number, z: number) => new THREE.Vector2(x * half, z * half);
   side(corner(-1, -1), corner(1, -1));
   side(corner(1, -1), corner(1, 1));
-  side(corner(1, 1), corner(-1, 1), gate * 2);
+  side(corner(1, 1), corner(-1, 1));
   side(corner(-1, 1), corner(-1, -1));
-  // The gate stands open, swung inwards from its post.
-  const leaf = new THREE.Group();
-  for (const height of [0.1, 0.2]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(gate * 2 - 0.04, 0.03, 0.02), fenceWood);
-    bar.position.set(gate - 0.02, height, 0);
-    leaf.add(bar);
+  // The closed gate: two taller posts and a diagonal brace across the rails, just outside them.
+  for (const x of [-gate, gate]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.06), fencePost);
+    post.position.set(x, 0.16, half);
+    group.add(post);
   }
-  leaf.position.set(-gate, 0, half);
-  leaf.rotation.y = 1.1;
-  group.add(leaf);
+  const brace = new THREE.Mesh(new THREE.BoxGeometry(gate * 2 * 1.08, 0.03, 0.02), fenceWood);
+  brace.position.set(0, 0.15, half + 0.025);
+  brace.rotation.z = Math.atan2(0.1, gate * 2);
+  group.add(brace);
   // A hay rack at the back.
   const rack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.16), fencePost);
   rack.position.set(-0.3, 0.09, -half + 0.16);
@@ -232,19 +168,6 @@ function pen(): THREE.Group {
     group.add(foot);
   }
   group.add(rack, bale);
-  // Five sheep, each turned its own way.
-  for (const [x, z, turn] of [
-    [-0.32, -0.38, -1.4],
-    [0.3, -0.42, 2.6],
-    [0.42, 0.18, 0.4],
-    [-0.38, 0.28, -0.3],
-    [0.02, -0.02, 1.9],
-  ] as const) {
-    const animal = sheep();
-    animal.position.set(x, 0, z);
-    animal.rotation.y = turn;
-    group.add(animal);
-  }
   return group;
 }
 
@@ -513,6 +436,12 @@ export function createSceneryMeshes(layout: Layout): THREE.Group {
       matrices.push(placement.clone());
     }
   }
+  const pens = layout.items.filter((item) => item.defId === "pen");
+  if (pens.length) {
+    const flock = new SheepFlock(pens.map((item) => ({ x: item.x + 1, y: item.y + 1 })));
+    group.add(flock.group);
+    group.userData.flock = flock;
+  }
   for (const part of order) {
     const matrices = placed.get(part) ?? [];
     const mesh = new THREE.InstancedMesh(part.geometry, part.material, matrices.length);
@@ -524,6 +453,10 @@ export function createSceneryMeshes(layout: Layout): THREE.Group {
   }
   return group;
 }
+
+/** The sheep of a scenery group from `createSceneryMeshes`, if it has pens. */
+export const flockOf = (group: THREE.Group): SheepFlock | null =>
+  (group.userData.flock as SheepFlock | undefined) ?? null;
 
 /** Free the per-board instance buffers; the shared template geometries and materials stay. */
 export function disposeScenery(group: THREE.Group): void {

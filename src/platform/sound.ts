@@ -1,11 +1,11 @@
 /**
  * Sound effects (owner requests 2026-12-06): the running train in a seamless loop, the girl's
- * „Hej, Oli!”, the horn, and a whoosh for each fly-by: the plane, Santa's sleigh, the birds. Web Audio plays them, so the loop has no gap at the seam and
+ * „Hej, Oli!”, the horn, and a whoosh for each fly-by: the plane, Santa's sleigh, the birds; and the sheep bleating as the train passes their pen. Web Audio plays them, so the loop has no gap at the seam and
  * one-shots start without delay. Browsers allow audio only after a user gesture, so nothing
  * loads or plays before `unlock()`; without Web Audio every call is a silent no-op.
  */
 
-export type SoundName = "train" | "greeting" | "horn" | "plane" | "sleigh" | "birds";
+export type SoundName = "train" | "greeting" | "horn" | "plane" | "sleigh" | "birds" | "sheep";
 
 const FILES: Record<SoundName, string> = {
   train: "assets/sounds/train.wav",
@@ -14,6 +14,7 @@ const FILES: Record<SoundName, string> = {
   plane: "assets/sounds/plane.wav",
   sleigh: "assets/sounds/sleigh.wav",
   birds: "assets/sounds/birds.wav",
+  sheep: "assets/sounds/sheep.wav",
 };
 
 /** The running loop sits under the one-shots so the greeting and the horn stay clear; the
@@ -25,6 +26,7 @@ const VOLUME: Record<SoundName, number> = {
   plane: 0.8,
   sleigh: 0.8,
   birds: 0.8,
+  sheep: 0.9,
 };
 
 /** Length of the fly-by recordings when a file has not loaded (all three are 5 s). */
