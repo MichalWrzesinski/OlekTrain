@@ -111,6 +111,17 @@ test.describe("CP-001 Start, edit and drive", () => {
     // Stopping the train stops the loop.
     await go(page).click();
     await expect.poll(async () => (await sound()).looping).toBe(false);
+    // Safari suspends the audio of a page left in the background; GO afterwards must sound
+    // again (owner report 2026-12-06, TASK-051).
+    await page.evaluate(() => window.__olektrain.suspendSound());
+    expect((await sound()).context).toBe("suspended");
+    await go(page).click();
+    await expect
+      .poll(async () => {
+        const { context, loop } = await sound();
+        return { context, loop };
+      })
+      .toEqual({ context: "running", loop: true });
   });
 
   test("an open slot's button looks like it does under the pointer (TASK-034)", async ({

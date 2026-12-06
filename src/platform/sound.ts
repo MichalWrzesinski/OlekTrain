@@ -42,17 +42,46 @@ export class SoundBoard {
   private enabled = true;
   private wantLoop = false;
   private readonly history: SoundName[] = [];
+  /** The context ran and then stopped (the browser suspended or interrupted it). */
+  private dropped = false;
 
-  /** Create the audio context on a user gesture and start loading the sounds. */
+  /**
+   * Create the audio context on a user gesture and start loading the sounds. A context that
+   * ran and then stopped (Safari suspends it while the page is in the background, WebKit
+   * interrupts it for a call or Siri) is replaced by a fresh one, which a gesture always starts:
+   * resuming the old one could leave the game silent (owner report 2026-12-06, TASK-051). The
+   * decoded recordings are kept; they do not belong to a context.
+   */
   unlock(): void {
+    const Context = window.AudioContext as typeof AudioContext | undefined;
+    if (!Context) return;
+    if (this.context && (this.dropped || this.context.state === "closed")) this.replace();
     if (!this.context) {
-      const Context = window.AudioContext as typeof AudioContext | undefined;
-      if (!Context) return;
-      this.context = new Context();
+      const context = new Context();
+      this.context = context;
+      context.addEventListener("statechange", () => {
+        if (this.context === context && context.state !== "running") this.dropped = true;
+      });
     }
-    // Also after WebKit's "interrupted" (a call, Siri, the app in the background).
     if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
     this.loading ??= this.load(this.context);
+    this.syncLoop();
+  }
+
+  /** For browser tests: what Safari does to the sound of a page left in the background. */
+  async suspend(): Promise<void> {
+    await this.context?.suspend();
+  }
+
+  /** Drop the stopped context and anything playing on it; `unlock` makes the new one. */
+  private replace(): void {
+    const old = this.context;
+    this.context = null;
+    this.dropped = false;
+    this.loop?.stop();
+    this.loop = null;
+    this.stopShots();
+    void old?.close().catch(() => undefined);
   }
 
   /** All sounds on or off (the sound button). Off stops whatever is playing at once. */
