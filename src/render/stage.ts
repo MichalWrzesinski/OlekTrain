@@ -171,6 +171,8 @@ export class Stage {
     this.driveCamera.near = 0.2;
     this.driveCamera.far = 100;
     this.referenceCamera.copy(this.driveCamera);
+    // The sky carrier (TASK-054) reads its view matrix: set it now, not on a first projection.
+    this.referenceCamera.updateMatrixWorld();
 
     this.buildCamera.position.set(COMPOSITION.build.centre.x, 30, COMPOSITION.build.centre.z);
     this.buildCamera.up.set(0, 0, -1);
@@ -235,6 +237,13 @@ export class Stage {
   /** The ambient event showing with its age and fly-by crossing time, or null. */
   get ambientTiming(): AmbientView["timing"] {
     return this.ambient.timing;
+  }
+
+  /** Where the ambient event now showing is on the page (for tests), or null. */
+  get ambientClient(): { x: number; y: number; visible: boolean } | null {
+    const at = this.ambient.position(new THREE.Vector3());
+    if (!at) return null;
+    return project(this.camera, at.x, at.z, at.y, this.canvas.getBoundingClientRect());
   }
 
   /** The ambient event now showing, or null. */
@@ -339,6 +348,8 @@ export class Stage {
       this.driveCamera.far = far;
       this.driveCamera.updateProjectionMatrix();
     }
+    // Share of the overview distance, for the sky events (none in the cab, which shows them).
+    let share: number | null = null;
     if (cab) {
       this.driveCamera.position.set(...cab.eye);
       this.driveCamera.lookAt(...cab.target);
@@ -353,6 +364,7 @@ export class Stage {
           new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch)),
           overview ? distance : this.driveDistance * distance,
         );
+      share = overview ? distance / this.driveDistance : distance;
     }
     const fov = cab
       ? this.driveFov
@@ -364,6 +376,11 @@ export class Stage {
       this.driveCamera.updateProjectionMatrix();
     }
     this.driveCamera.updateMatrixWorld();
+    this.ambient.setSkyView(
+      share === null || this.cameraMode === "cab"
+        ? null
+        : { camera: this.driveCamera, reference: this.referenceCamera, distance: share },
+    );
   }
 
   setLayout(layout: Layout): void {

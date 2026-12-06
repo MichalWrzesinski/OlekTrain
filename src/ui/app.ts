@@ -27,9 +27,12 @@ import {
   butterflyCell,
   hasAmbientSound,
   soundStart,
+  type AmbientKind,
   type Season,
 } from "../game/ambient";
 import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
+import { WeatherClock } from "../game/weather";
+import { PrecipitationLayer } from "../render/precipitation";
 import { GreetingGate } from "../game/greeting";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
@@ -63,6 +66,8 @@ interface AppState {
   figure: Cell | null;
   /** Ambient events in Jedź; null in Buduj or with reduced motion. */
   ambient: AmbientDirector | null;
+  /** Snow or rain of the Jedź session (TASK-054); null in Buduj and with reduced motion. */
+  weather: WeatherClock | null;
   selected: string | null;
   cursor: { x: number; y: number };
   choice: ScreenDirection;
@@ -86,6 +91,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const noWebgl = element(root, "#no-webgl", HTMLElement);
   const status = element(root, "#status", HTMLElement);
   const canvas = element(root, "#stage", HTMLCanvasElement);
+  const precipitation = new PrecipitationLayer(element(root, "#weather", HTMLCanvasElement));
   const startButton = element(root, "#start-game", HTMLButtonElement);
   const clearButton = element(root, "#clear-layout", HTMLButtonElement);
   const randomButton = element(root, "#random-layout", HTMLButtonElement);
@@ -113,6 +119,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     season: "summer",
     figure: null,
     ambient: null,
+    weather: null,
     selected: null,
     cursor: { x: 0, y: 0 },
     choice: 1,
@@ -606,13 +613,64 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
   }
 
+  /**
+   * Snow and rain run on their own frames (TASK-054): only the 2D layer is redrawn while a fall is
+   * under way, not the 3D scene, and between falls a timer wakes them for the next one.
+   */
+  let weatherFrame = 0;
+  let weatherTimer = 0;
+  let weatherTime = 0;
+
+  function weatherTick(now: number) {
+    weatherFrame = 0;
+    const weather = state.weather;
+    if (weather && reducedMotion.matches) state.weather = null;
+    if (!state.weather || paused()) {
+      precipitation.clear();
+      weatherTime = 0;
+      return;
+    }
+    const seconds = weatherTime ? Math.min((now - weatherTime) / 1000, 0.5) : 0;
+    weatherTime = now;
+    state.weather.update(seconds);
+    precipitation.update(seconds, state.weather.kind, state.weather.intensity);
+    if (state.weather.active) {
+      weatherFrame = requestAnimationFrame(weatherTick);
+      return;
+    }
+    // Dry: nothing to draw until the next fall.
+    weatherTime = 0;
+    const due = state.weather.remaining;
+    weatherTimer = window.setTimeout(() => {
+      weatherTimer = 0;
+      state.weather?.update(due);
+      startWeather();
+    }, due * 1000);
+  }
+
+  function startWeather() {
+    if (weatherFrame || weatherTimer || !state.weather || paused()) return;
+    weatherTime = 0;
+    weatherFrame = requestAnimationFrame(weatherTick);
+  }
+
+  function stopWeather() {
+    cancelAnimationFrame(weatherFrame);
+    window.clearTimeout(weatherTimer);
+    weatherFrame = 0;
+    weatherTimer = 0;
+    weatherTime = 0;
+  }
+
   function startLoop() {
+    startWeather();
     if (frame || paused()) return;
     lastTime = 0;
     frame = requestAnimationFrame(tick);
   }
 
   function stopLoop() {
+    stopWeather();
     window.clearTimeout(ambientTimer);
     ambientTimer = 0;
     ambientCredit = 0;
@@ -683,6 +741,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.mode = mode;
     state.drive = null;
     state.ambient = null;
+    state.weather = null;
+    precipitation.clear();
     greeting.reset();
     game.dataset.view = mode;
     // Only the button for the other mode is shown.
@@ -727,6 +787,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         state.season === "winter" ? chooseSnowmanCell(state.layout, random, state.figure) : null,
       );
       state.ambient = reducedMotion.matches ? null : new AmbientDirector(random, state.season);
+      state.weather = reducedMotion.matches ? null : new WeatherClock(random, state.season);
     }
     updateSwitches();
     drawTrain();
@@ -788,6 +849,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     closeSlots();
     state.drive = null;
     state.ambient = null;
+    state.weather = null;
+    precipitation.clear();
     stage?.clearAmbient();
     game.hidden = true;
     home.hidden = false;
@@ -1014,6 +1077,16 @@ export function createApp(root: Document, random: () => number = Math.random): v
         snowman: () => stage?.snowmanCell ?? null,
         ghost: () => stage?.ghostItem ?? null,
         ambient: () => stage?.ambientActive ?? null,
+        ambientClient: () => stage?.ambientClient ?? null,
+        weather: () => ({
+          kind: state.weather?.kind ?? null,
+          intensity: state.weather?.intensity ?? 0,
+          showing: precipitation.showing,
+        }),
+        showAmbient: (kind: AmbientKind) => {
+          stage?.startAmbient({ kind, cell: null });
+          startLoop();
+        },
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
         drawCalls: () => stage?.renderer.info.render.calls ?? 0,

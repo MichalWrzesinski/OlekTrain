@@ -83,7 +83,7 @@ Every push to `main` runs CI (checks and browser tests); a green run on `main` d
 
 ## Documentation
 
-- [Product overview](docs/product/overview.md) — the rules of the game (OT-01…OT-14) and targets
+- [Product overview](docs/product/overview.md) — the rules of the game (OT-01…OT-15) and targets
 - [Design](docs/design/README.md) — visual language, artwork originals and icons
 - [Technical profile](docs/technical-profile.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions/)
 - [Progress](docs/progress.md) · [Critical paths](docs/qa/critical-paths.md) · [Runbook](docs/runbook.md)

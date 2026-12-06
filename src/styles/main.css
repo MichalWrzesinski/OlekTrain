@@ -241,6 +241,20 @@ button {
   touch-action: none;
 }
 
+/* Snow and rain (TASK-054): over the view, under every control, never in the pointer's way. */
+#weather {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+#game[data-view="build"] #weather {
+  display: none;
+}
+
 .top {
   position: absolute;
   left: max(var(--edge), env(safe-area-inset-left));

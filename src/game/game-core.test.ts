@@ -33,6 +33,7 @@ describe("catalogue", () => {
       ["pine", 1, 1],
       ["leaf", 1, 1],
       ["house", 1, 1],
+      ["pen", 2, 2],
       ["station", 3, 1],
       ["station", 1, 3],
     ]);

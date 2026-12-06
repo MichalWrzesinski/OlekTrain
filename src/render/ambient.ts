@@ -439,19 +439,99 @@ function disposeTree(object: THREE.Object3D): void {
   });
 }
 
+/** The camera the sky events follow (see `AmbientView.setSkyView`). */
+export interface SkyView {
+  readonly camera: THREE.PerspectiveCamera;
+  readonly reference: THREE.PerspectiveCamera;
+  /** The camera's distance from its aim as a share of the overview's. */
+  readonly distance: number;
+}
+
 export interface AmbientStart {
   readonly kind: AmbientKind;
   /** Board cell for the butterflies. */
   readonly cell: Cell | null;
 }
 
+/** Share of the camera's distance kept by the sky lane (lower: nearer the camera, higher up). */
+export const SKY_NEARNESS = 0.6;
+/** Sky events away from the overview are this much larger, and this share of the screen lower. */
+export const SKY_GROWTH = 1.6;
+export const SKY_DROP = 0.15;
+
+/**
+ * Sky events (everything but the butterflies) are laid out for the fixed Jedź overview (the
+ * reference camera), where they cross the upper part of the screen. Closer or steeper cameras
+ * would leave them above the view (owner report 2026-12-06, TASK-054), so a carrier carries them
+ * along with the camera: each frame the flier keeps its overview position on screen and its
+ * overview size, at `SKY_NEARNESS` of the camera's distance, so it passes in front of the
+ * island, above the rails. The cab view, which shows them already, keeps them where they are.
+ */
 export class AmbientView {
   readonly group = new THREE.Group();
+  /** Holds the sky events; its matrix maps the overview's sky into the current view. */
+  private readonly sky = new THREE.Group();
   private current: Running | null = null;
   private elapsed = 0;
+  private view: SkyView | null = null;
+  private readonly local = new THREE.Vector3();
+  private readonly matrix = new THREE.Matrix4();
+  private readonly step = new THREE.Matrix4();
 
   constructor(private readonly random: () => number = Math.random) {
     this.group.name = "ambient";
+    this.sky.matrixAutoUpdate = false;
+    this.group.add(this.sky);
+  }
+
+  /**
+   * The camera the sky follows: the current Jedź camera, the reference (overview) camera and the
+   * current camera's distance from its aim over the overview's. Null leaves the sky in place.
+   */
+  setSkyView(view: SkyView | null): void {
+    this.view = view;
+    this.carry();
+  }
+
+  private carry(): void {
+    const view = this.view;
+    const running = this.current;
+    if (!view || !running || running.object.parent !== this.sky) {
+      this.sky.matrix.identity();
+      this.sky.matrixWorldNeedsUpdate = true;
+      return;
+    }
+    const { camera, reference, distance } = view;
+    const half = (fov: number) => Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    const nearness = SKY_NEARNESS * distance;
+    const size = (nearness * half(camera.fov)) / half(reference.fov);
+    // In the overview's view space the flier sits at p. In the current view it goes to q: the
+    // same place on screen at `nearness` of its depth (size / nearness is the ratio of the
+    // lenses), dropped by `SKY_DROP` of the screen; the object is `SKY_GROWTH` times larger.
+    const p = this.local.copy(running.object.position).applyMatrix4(reference.matrixWorldInverse);
+    const depth = -p.z * nearness;
+    const scale = size * SKY_GROWTH;
+    this.matrix
+      .copy(camera.matrixWorld)
+      .multiply(
+        this.step.makeTranslation(
+          p.x * (size - scale),
+          p.y * (size - scale) - SKY_DROP * depth * half(camera.fov),
+          p.z * (nearness - scale),
+        ),
+      )
+      .multiply(this.step.makeScale(scale, scale, scale))
+      .multiply(reference.matrixWorldInverse);
+    this.sky.matrix.copy(this.matrix);
+    this.sky.matrixWorldNeedsUpdate = true;
+  }
+
+  /** World position of the event now showing (its centre), or null. */
+  position(target: THREE.Vector3): THREE.Vector3 | null {
+    const running = this.current;
+    if (!running) return null;
+    running.object.updateWorldMatrix(true, false);
+    return running.object.getWorldPosition(target);
   }
 
   /** The event now showing, or null. */
@@ -479,8 +559,9 @@ export class AmbientView {
     if (!running) return;
     this.current = running;
     this.elapsed = 0;
-    this.group.add(running.object);
+    (kind === "butterflies" ? this.group : this.sky).add(running.object);
     running.update(0);
+    this.carry();
   }
 
   update(seconds: number): void {
@@ -488,12 +569,13 @@ export class AmbientView {
     if (!running) return;
     this.elapsed += seconds;
     if (!running.update(seconds)) this.clear();
+    else this.carry();
   }
 
   clear(): void {
     const running = this.current;
     if (!running) return;
-    this.group.remove(running.object);
+    running.object.removeFromParent();
     disposeTree(running.object);
     this.current = null;
   }
