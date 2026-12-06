@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
 /**
- * Island contour from docs/design/prototype/assets/wyspa-z-gory.svg (viewBox 1000 × 562.8).
+ * Island contour from docs/design/assets/wyspa-z-gory.svg (viewBox 1000 × 562.8).
  * The prototype draws the 20 × 10 board at left 145, top 103.9 with 35.5 px cells, which maps the
  * SVG into board units so both cameras show the same island around the same coordinates.
  */
@@ -74,8 +74,8 @@ export function createIsland(): THREE.Group {
   const outline = contour(OUTLINE);
   const meadow = contour(MEADOW);
 
-  // Golden sandstone cliff with a grey band, tapering into a hanging rock (prototype
-  // wyspa-bez-siatki.png). Lower layers are roughened deterministically.
+  // Golden sandstone cliff with a grey band, tapering into a hanging rock (the owner's island
+  // illustration, removed before 1.0.0; in git history at f805c64). Lower layers are roughened deterministically.
   const strata: { scale: number; depth: number; color: number; rough: number }[] = [
     { scale: 1, depth: 0.9, color: PALETTE.sandstone, rough: 0 },
     { scale: 0.985, depth: 1.1, color: 0xd39450, rough: 0.03 },

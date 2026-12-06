@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
- * A little girl figure in the toy style of the title-screen boy (docs/design/prototype assets):
+ * A little girl figure in the toy style of the title-screen boy (docs/design/assets):
  * a big round head, rosy cheeks, round eyes and chunky limbs. Long, loose, wavy fair hair parted
  * in the middle, a cream dress with small pink, orange and green flowers, puffed short sleeves and
  * a flared skirt, bare legs and pink shoes. Built from primitives, about 0.62 board units tall,

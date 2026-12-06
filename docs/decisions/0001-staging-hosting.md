@@ -1,6 +1,6 @@
 # 0001 Staging hosting for the web/PWA build
 
-Status: ACCEPTED (2026-12-02, owner: option A, `olektrain.gitpush.app`)
+Status: ACCEPTED (2026-12-02, owner: option A, `olektrain.gitpush.app`); the host stays, its role changed by [0002](0002-pwa-first-production.md): since release 1.0.0 it is production and there is no separate staging
 
 ## Context
 

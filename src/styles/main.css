@@ -1,4 +1,4 @@
-/* Visual tokens and the wooden interface, carried over from docs/design/prototype/style.css. */
+/* Visual tokens and the wooden interface, carried over from the design prototype (removed before 1.0.0). */
 :root {
   color-scheme: light;
   --wood: #562710;

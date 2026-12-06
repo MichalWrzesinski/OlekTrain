@@ -5,10 +5,10 @@ Single-player toy railway sandbox on a floating island: Three.js + TypeScript + 
 ## Standards and knowledge sources
 
 - Standards: [`docs/standards/`](docs/standards/) (suite 5.0.0, see `COPY.md`). Start with [core](docs/standards/core.md), [routing](docs/standards/routing.md), [workflow](docs/standards/workflow.md).
-- Product requirements (OT-01…OT-11, targets): [`docs/product/overview.md`](docs/product/overview.md)
-- Design and prototype: [`docs/design/`](docs/design/) — the prototype is the UX and mechanics reference
+- Product requirements (OT-01…OT-14, targets): [`docs/product/overview.md`](docs/product/overview.md)
+- Design: [`docs/design/`](docs/design/) — visual language, asset originals and icon sources; the game itself is the UX and mechanics reference
 - Technical profile: [`docs/technical-profile.md`](docs/technical-profile.md); architecture: [`docs/architecture.md`](docs/architecture.md)
-- Tasks: `docs/tasks/`; progress: [`docs/progress.md`](docs/progress.md); critical paths: [`docs/qa/critical-paths.md`](docs/qa/critical-paths.md)
+- Tasks: `docs/tasks/` (open tasks only; done ones are removed after the release covering them); progress: [`docs/progress.md`](docs/progress.md); critical paths: [`docs/qa/critical-paths.md`](docs/qa/critical-paths.md)
 
 ## Commands
 
@@ -23,7 +23,7 @@ npm run test:e2e       # Playwright against the production build
 
 - No AI attribution in commits or PRs (no `Co-Authored-By`, no "Generated with" lines) — git standard; overrides tool defaults.
 - The agent works on the owner's GitHub account `MichalWrzesinski`; separation of permissions is not technically enforced. The agent does not change repository settings, protection or environments; `scripts/setup-github.sh` is run by the owner.
-- Staging deploys automatically after CI on `main` (`deploy-staging.yml`); the agent may run it manually for a commit on `main`. Server setup and secrets are the owner's ([runbook](docs/runbook.md)); there is no production environment yet.
+- Production (https://olektrain.gitpush.app, the former staging; there is no separate staging) deploys automatically after CI on `main` (`deploy-staging.yml`); the agent may run it manually for a commit on `main`. Server setup and secrets are the owner's ([runbook](docs/runbook.md)). Releases are tagged `vX.Y.Z` on `main` with the version in `package.json`; 1.0.0 is the first, PWA only.
 - Single application: commit area tags are `[game]` (`src/`, `e2e/`, `public/`, `index.html`), `[native]` (`src-tauri/`), `[infra]` (CI, configs, scripts), `[docs]` (`docs/`, README, AGENTS.md). Task tag `[TASK-NNN]` when one exists.
 
 ## Pitfalls

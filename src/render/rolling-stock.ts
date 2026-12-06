@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { LocomotiveId, WagonId } from "../game/catalogue";
 
 /**
- * Rolling-stock models ported from docs/design/prototype/train-models.js. Model space follows the
+ * Rolling-stock models ported from the design prototype's train-models.js (removed before 1.0.0; see git history). Model space follows the
  * prototype: x along the car (front +x), y across, z up, in board units. Vertices map to
  * Three.js local space as (x, z, y) so the car's front is local +X and up is +Y.
  */
