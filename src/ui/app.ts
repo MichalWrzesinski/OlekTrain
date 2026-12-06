@@ -1019,6 +1019,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
           played: [...sounds.played],
           ...sounds.audible,
         }),
+        suspendSound: () => sounds.suspend(),
       }),
     });
   }

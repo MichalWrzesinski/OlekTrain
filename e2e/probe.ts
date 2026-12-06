@@ -25,7 +25,17 @@ interface Probe {
   pixelRatio(): number;
   /** Sound effects: on/off, whether the train loop should be heard, one-shots played. */
   /** `context` and `loop` say what is really audible: the audio context state, a loop node playing. */
-  sound(): { on: boolean; looping: boolean; played: string[]; context: string; loop: boolean };
+  sound(): {
+    on: boolean;
+    looping: boolean;
+    played: string[];
+    context: string;
+    loop: boolean;
+    /** Audio contexts made so far (a stopped one is replaced on the next gesture). */
+    contexts: number;
+  };
+  /** Suspend the audio context, as Safari does to a page left in the background (TASK-051). */
+  suspendSound(): Promise<void>;
 }
 
 declare global {

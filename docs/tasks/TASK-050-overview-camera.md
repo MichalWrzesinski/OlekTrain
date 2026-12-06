@@ -1,6 +1,6 @@
 # TASK-050 Cała mapa camera and camera slot icons
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-049
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-049
 
 ## Goal and scope
 
