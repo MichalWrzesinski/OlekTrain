@@ -22,14 +22,26 @@ describe("canvas resolution (TASK-047)", () => {
     expect(basePixelRatio(0.5, 5000, 3000)).toBe(0.5);
   });
 
-  it("steps down after a run of slow frames, and not for a smooth run", () => {
+  it("keeps touch screens at their full ratio", () => {
+    expect(basePixelRatio(2, 1366, 1024, false)).toBe(2);
+    expect(basePixelRatio(2, 1366, 1024)).toBeLessThan(2);
+  });
+
+  it("leaves a steadily throttled device alone (Low Power Mode, 30 Hz)", () => {
+    const governor = new FrameGovernor();
+    for (let i = 0; i < 300; i++) expect(governor.sample(1 / 30)).toBe(false);
+    expect(governor.scale).toBe(1);
+  });
+
+  it("steps down after a run of missed frames, and not for a smooth run", () => {
     const smooth = new FrameGovernor();
     for (let i = 0; i < 200; i++) expect(smooth.sample(1 / 60)).toBe(false);
     expect(smooth.scale).toBe(1);
 
     const slow = new FrameGovernor();
     let changed = 0;
-    for (let i = 0; i < 60; i++) if (slow.sample(1 / 30)) changed++;
+    // Alternating 60 and 30 fps: half the frames miss the display's 16.7 ms.
+    for (let i = 0; i < 70; i++) if (slow.sample(i % 2 ? 1 / 30 : 1 / 60)) changed++;
     expect(changed).toBe(1);
     expect(slow.scale).toBeLessThan(1);
   });
@@ -38,7 +50,7 @@ describe("canvas resolution (TASK-047)", () => {
     const governor = new FrameGovernor();
     for (let i = 0; i < 50; i++) governor.sample(1);
     expect(governor.scale).toBe(1);
-    for (let i = 0; i < 2000; i++) governor.sample(1 / 20);
+    for (let i = 0; i < 4000; i++) governor.sample(i % 2 ? 1 / 20 : 1 / 60);
     expect(governor.scale).toBe(MIN_SCALE);
     expect(drawnPixelRatio(2, MIN_SCALE)).toBeCloseTo(1.2);
     expect(drawnPixelRatio(1, MIN_SCALE)).toBe(1);

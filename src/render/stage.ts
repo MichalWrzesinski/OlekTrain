@@ -404,7 +404,9 @@ export class Stage {
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
-    const base = basePixelRatio(window.devicePixelRatio || 1, width, height);
+    // The pixel budget is for computers; touch screens ran smoothly at their full ratio.
+    const budgeted = !window.matchMedia("(pointer: coarse)").matches;
+    const base = basePixelRatio(window.devicePixelRatio || 1, width, height, budgeted);
     this.renderer.setPixelRatio(drawnPixelRatio(base, this.resolutionScale));
     this.renderer.setSize(width, height, false);
     const aspect = width / height;

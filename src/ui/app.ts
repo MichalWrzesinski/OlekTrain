@@ -287,6 +287,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
     stage = new Stage(canvas);
     stage.setSeason(state.season);
+    // Moving the window to a screen with another pixel ratio changes no CSS size: watch it too.
+    const watchRatio = () => {
+      window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+        "change",
+        () => {
+          stage?.resize();
+          watchRatio();
+        },
+        { once: true },
+      );
+    };
+    watchRatio();
     new ResizeObserver(() => {
       stage?.resize();
       placeCursor();

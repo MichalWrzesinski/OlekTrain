@@ -8,8 +8,8 @@ Owner report (2026-12-06): in Safari on a MacBook Pro M1 the game stutters sligh
 
 ## Acceptance
 
-- The 3D canvas draws no more than a fixed pixel budget on large screens, at no less than 1×; phones and tablets keep 2×.
-- When the Jedź loop keeps missing frames, the resolution steps down a little and stays stable; a smooth device never changes.
+- The 3D canvas draws no more than a fixed pixel budget on computers with large screens, at no less than 1×; touch phones and tablets keep their full ratio up to 2×.
+- When the Jedź loop keeps missing frames (not when it is evenly throttled, as in Low Power Mode), the resolution steps down a little and stays stable; a smooth device never changes.
 - Smoke and the driving lamps add no per-frame garbage or redundant DOM writes; the scene, timings and controls are unchanged.
 
 ## Verification
