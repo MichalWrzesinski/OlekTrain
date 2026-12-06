@@ -458,6 +458,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const lamps = state.drive?.lamps;
     const running = Boolean(lamps?.running);
     const locked = Boolean(lamps?.locked);
+    // The lit lamp follows the way the train heads on screen (TASK-049); the next Jedź starts so.
+    if (lamps) state.choice = lamps.selected;
     const key = `${Boolean(state.drive)}:${running}:${locked}:${state.choice}`;
     if (key === lampsKey) {
       updateSwitches();
@@ -906,8 +908,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
       closeSlots();
       const drive = state.drive;
       if (!drive || drive.lamps.locked) return;
-      state.choice = Number(arrow.dataset.direction) < 0 ? -1 : 1;
-      drive.pressArrow(state.choice);
+      drive.pressArrow(Number(arrow.dataset.direction) < 0 ? -1 : 1);
+      state.choice = drive.lamps.selected;
       drawTrain();
       updateLamps();
       stage?.requestRender();
