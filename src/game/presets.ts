@@ -135,9 +135,10 @@ const TWIN_LOOPS: readonly Entry[] = [
 ];
 
 /**
- * Medium (owner's picture, 2026-12-05): one winding line with no turnouts. Two lobes sit on a
- * long bottom straight, and two hairpins rise from them to the top edge. There is a station at
- * each side and woods along the edges and inside the lobes.
+ * Medium (owner's picture, 2026-12-05): a winding line. Two lobes sit on a long bottom straight
+ * and are also joined straight across the middle, where each lobe's inner curve leaves at a
+ * turnout. Two hairpins rise from the lobes to the top edge. There is a station at each side and
+ * woods along the edges and inside the lobes.
  */
 const SERPENTINES: readonly Entry[] = [
   // Left lobe, from the bottom-left corner clockwise.
@@ -147,7 +148,9 @@ const SERPENTINES: readonly Entry[] = [
   ["curve-sw", 3, 4],
   ["curve-ne", 4, 6],
   ["straight-h", 6, 7],
-  ["curve-wn", 8, 6],
+  // The middle junction (owner's picture, 2026-12-05): the bottom run of each lobe carries on
+  // straight into the other lobe, and the lobe's inner curve leaves it at a turnout.
+  ["turnout-h-fm", 8, 6],
   ["curve-sw", 8, 4],
   ["straight-h1", 7, 4],
   // Left hairpin, the dip in the middle and the right hairpin.
@@ -164,7 +167,7 @@ const SERPENTINES: readonly Entry[] = [
   ["straight-h1", 12, 4],
   // Right lobe, mirroring the left one.
   ["curve-es", 10, 4],
-  ["curve-ne", 10, 6],
+  ["turnout-h-rm", 10, 6],
   ["straight-h", 12, 7],
   ["curve-wn", 14, 6],
   ["curve-es", 15, 4],

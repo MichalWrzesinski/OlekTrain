@@ -1,6 +1,6 @@
 # TASK-038 The owner's three ready maps
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-037
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-037
 
 ## Goal and scope
 

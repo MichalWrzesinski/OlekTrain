@@ -357,12 +357,20 @@ describe("Losuj maps", () => {
         }
       }
       expect(reached.size).toBe(new Set(network.ports.map((port) => port.track)).size);
-      expect(selectRoute(network, new Map())?.closed).toBe(true);
+      // Every setting of the map's turnouts gives a closed route.
+      const turnoutIds = layout.items
+        .filter((item) => item.defId.startsWith("turnout-"))
+        .map((item) => item.uid);
+      for (let mask = 0; mask < 2 ** turnoutIds.length; mask++) {
+        const settings = new Map(
+          turnoutIds.map((uid, bit) => [uid, mask & (1 << bit) ? "branch" : "straight"] as const),
+        );
+        expect(selectRoute(network, settings)?.closed, String(mask)).toBe(true);
+      }
       const kinds = layout.items.map((item) => definition(item.defId).kind);
       const count = (kind: string) => kinds.filter((k) => k === kind).length;
       expect(count("station")).toBeGreaterThanOrEqual(2);
-      // Serpentyny follows the owner's picture, a single line; every other map has turnouts.
-      if (map.name !== "Serpentyny") expect(count("turnout")).toBeGreaterThanOrEqual(2);
+      expect(count("turnout")).toBeGreaterThanOrEqual(2);
       expect(count("pine") + count("leaf")).toBeGreaterThanOrEqual(10);
     });
   }
@@ -396,18 +404,34 @@ describe("Losuj maps", () => {
     expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(7);
   });
 
-  it("Serpentyny is one winding line with no turnouts, as in the owner's picture", () => {
+  it("Serpentyny joins its lobes across the middle by two turnouts, as in the owner's picture", () => {
     const map = RANDOM_MAPS.find(({ name }) => name === "Serpentyny");
     if (!map) throw new Error("map expected");
     const layout = map.make();
     const network = buildNetwork(layout);
-    const route = selectRoute(network, new Map());
-    expect(route?.closed).toBe(true);
-    // Every track piece is on the one route.
     const tracks = layout.items.filter((item) => definition(item.defId).category === "track");
-    expect(tracks.filter((item) => item.defId.startsWith("turnout-"))).toEqual([]);
     expect(tracks).toHaveLength(35);
-    expect(route?.steps).toHaveLength(35);
+    const turnouts = tracks.filter((item) => item.defId.startsWith("turnout-"));
+    expect(turnouts.map(({ defId, x, y }) => `${defId}@${String(x)},${String(y)}`)).toEqual([
+      "turnout-h-fm@8,6",
+      "turnout-h-rm@10,6",
+    ]);
+    // The middle link: the straight ends of the two turnouts meet each other.
+    const ids = new Set(turnouts.map((item) => item.uid));
+    const straights = network.ports.filter(
+      (port) => port.name === "straight" && ids.has(port.track.item.uid),
+    );
+    expect(straights.map((port) => network.neighbour(port)?.name)).toEqual([
+      "straight",
+      "straight",
+    ]);
+    // Both on branch: the whole winding line (35 pieces); both straight: the short cut across
+    // the middle leaves the lobes' inner curves and the hairpins out (21 pieces).
+    const both = (setting: "straight" | "branch") =>
+      selectRoute(network, new Map([...ids].map((uid) => [uid, setting] as const)));
+    expect(both("branch")?.steps).toHaveLength(35);
+    expect(both("straight")?.steps).toHaveLength(21);
+    expect(both("straight")?.closed).toBe(true);
     expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(36);
     expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);
