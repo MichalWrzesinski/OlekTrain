@@ -1,6 +1,6 @@
 # TASK-041 Y-arrow symbols on the turnout buttons
 
-Status: IN REVIEW · Priority: medium · Iteration: 3 · Depends on: TASK-040
+Status: DONE · Priority: medium · Iteration: 3 · Depends on: TASK-040
 
 ## Goal and scope
 

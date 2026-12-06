@@ -23,6 +23,35 @@ test.describe("CP-004 PWA", () => {
     }
   });
 
+  test("the page links the button icon as SVG, ICO and Apple touch favicons (TASK-042)", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const links = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLLinkElement>(
+          "link[rel~=icon], link[rel=apple-touch-icon]",
+        ),
+      ].map((link) => link.getAttribute("href")),
+    );
+    expect(links).toEqual(["./favicon.ico", "./assets/ikona.svg", "./icons/apple-touch-icon.png"]);
+    // The ICO holds 16, 32 and 48 px images.
+    const icoResponse = await request.get("/favicon.ico");
+    expect(icoResponse.ok()).toBe(true);
+    const ico = await icoResponse.body();
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(3);
+    expect([0, 1, 2].map((i) => ico.readUInt8(6 + 16 * i))).toEqual([16, 32, 48]);
+    const svgResponse = await request.get("/assets/ikona.svg");
+    expect(svgResponse.ok()).toBe(true);
+    expect(await svgResponse.text()).toContain("#d93623");
+    // Both favicons are precached for offline play.
+    const worker = await (await request.get("/sw.js")).text();
+    expect(worker).toContain("favicon.ico");
+    expect(worker).toContain("assets/ikona.svg");
+  });
+
   test("after the first load the game starts and drives offline", async ({ page, context }) => {
     await page.goto("/?e2e");
     await expect(page.getByRole("status")).toHaveText("Gra jest gotowa do pracy bez internetu.", {

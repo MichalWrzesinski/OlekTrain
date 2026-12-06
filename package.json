@@ -20,7 +20,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
-    "verify:pwa-update": "node scripts/verify-pwa-update.mjs"
+    "verify:pwa-update": "node scripts/verify-pwa-update.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
