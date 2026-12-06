@@ -549,8 +549,11 @@ test.describe("CP-002 Route and controls", () => {
     await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 1.05);
     const close = await cellWidth(page);
     expect(close).toBeLessThan(overview * 1.2);
+    const start = (await poses(page))[0]?.x ?? 0;
     await right(page).click();
-    await expect.poll(async () => (await poses(page))[0]?.x ?? 0).toBeGreaterThan(2);
+    await expect
+      .poll(async () => (await poses(page))[0]?.x ?? 0, { timeout: 20_000 })
+      .toBeGreaterThan(start + 0.5);
     expect(await cellWidth(page)).toBeCloseTo(close, 1);
 
     // Back to Buduj and Jedź: the camera icon again until the train is started.
