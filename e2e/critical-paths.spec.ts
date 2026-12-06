@@ -474,7 +474,7 @@ test.describe("CP-002 Route and controls", () => {
     await expect(right(page)).toBeEnabled();
   });
 
-  test("camera follows the running train and returns to the whole board at rest", async ({
+  test("camera follows the running train and holds its view when it stops (TASK-053)", async ({
     page,
   }) => {
     await startGame(page);
@@ -486,8 +486,20 @@ test.describe("CP-002 Route and controls", () => {
     // Generous timeouts: on software WebGL (CI) the 0.9 s zoom runs on capped frame time.
     await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeGreaterThan(overview * 2);
 
+    // Stopped with GO: the close-up stays where the train stopped, like the other cameras. A zoom
+    // under way finishes (about 5.3×), then the view does not change.
     await go(page).click();
-    await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeCloseTo(overview, 1);
+    await expect
+      .poll(() => cellWidth(page), {
+        message: "the close-up finishes zooming in after the stop",
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(overview * 4);
+    await page.waitForTimeout(1000);
+    const held = await cellWidth(page);
+    await page.waitForTimeout(1500);
+    const after = await cellWidth(page);
+    expect(Math.abs(after - held) / held, "the held close-up stays still").toBeLessThan(0.01);
   });
 
   test("first-person view from the locomotive looks along the line", async ({ page }) => {

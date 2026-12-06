@@ -44,13 +44,36 @@ describe("FollowCamera", () => {
     expect(camera.view.target.x).toBeCloseTo(3.5, 2);
   });
 
-  it("returns to the whole board when the train stops", () => {
+  it("holds the close-up where the train stops (TASK-053)", () => {
     const camera = new FollowCamera(overview);
     run(camera, 1, { x: 3, y: 4 }, true);
+    const stopped = camera.view;
+    expect(camera.update(0.1, { x: 3, y: 4 }, false)).toBe(false);
+    run(camera, 3, { x: 3, y: 4 }, false);
+    expect(camera.view).toEqual(stopped);
+    expect(camera.engaged).toBe(true);
+    // Running again it follows on from there.
+    camera.update(0.02, { x: 3.5, y: 4 }, true);
+    expect(camera.view.target.x).toBeGreaterThan(3);
+  });
+
+  it("glides to a locomotive that moved while stopped instead of jumping", () => {
+    const camera = new FollowCamera(overview);
+    run(camera, 1, { x: 3, y: 4 }, true);
+    run(camera, 0.5, { x: 3, y: 4 }, false);
+    // Reversing at rest puts the leading end elsewhere; the first frame must not snap there.
+    camera.update(1 / 60, { x: 5, y: 4 }, true);
+    expect(camera.view.target.x).toBeLessThan(3.3);
+    run(camera, 2, { x: 5, y: 4 }, true);
+    expect(camera.view.target.x).toBeCloseTo(5, 2);
+  });
+
+  it("finishes a zoom under way when the train stops", () => {
+    const camera = new FollowCamera(overview);
+    camera.update(0.2, { x: 3, y: 4 }, true);
     expect(camera.update(0.1, { x: 3, y: 4 }, false)).toBe(true);
     expect(run(camera, FOLLOW.zoomSeconds, { x: 3, y: 4 }, false)).toBe(false);
-    expect(camera.view).toEqual({ target: overview, distance: 1 });
-    expect(camera.engaged).toBe(false);
+    expect(camera.view.distance).toBeCloseTo(FOLLOW.closeUp);
   });
 
   it("reset jumps straight back to the overview", () => {

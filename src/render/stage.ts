@@ -301,7 +301,7 @@ export class Stage {
 
   /**
    * Jedź camera. Overview (Cała mapa): the laid tracks fitted to the screen, never moving. Follow: close-up on
-   * the locomotive while it runs, the whole board at rest. Cab: first person from the
+   * the locomotive while it runs, holding its view when it stops. Cab: first person from the
    * locomotive, moving or not. Returns true while the camera still moves
    * on its own (zooming or turning).
    */
