@@ -401,6 +401,17 @@ button {
 .lamp.switch:disabled svg {
   opacity: 0.3;
 }
+/* The Y arrow on a turnout button: its own way in the symbol colour, the other way muted (owner
+   change 2026-12-06). */
+.lamp.switch {
+  --route-off: #8c7b64;
+}
+.lamp.switch.is-lit {
+  --route-off: #b9772f;
+}
+.lamp.switch .route-off {
+  color: var(--route-off);
+}
 /* A symbol not chosen shows orange on the dark lens; the chosen one lights up (owner change
    2026-12-05, was white). */
 .lamp.square,
