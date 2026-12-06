@@ -88,6 +88,13 @@ test.describe("CP-001 Start, edit and drive", () => {
     await right(page).click();
     await expect(go(page)).toHaveClass(/is-lit/);
     await expect.poll(async () => (await sound()).looping).toBe(true);
+    // Really audible: the clicks unlocked the audio, the loaded loop node is playing.
+    await expect
+      .poll(async () => {
+        const { context, loop } = await sound();
+        return { context, loop };
+      })
+      .toEqual({ context: "running", loop: true });
     const horn = page.getByRole("button", { name: "Klakson" });
     await horn.click();
     expect(await horns()).toBe(1);
@@ -95,7 +102,7 @@ test.describe("CP-001 Start, edit and drive", () => {
     const toggle = page.getByRole("button", { name: "Dźwięk" });
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(await sound()).toMatchObject({ on: false, looping: false });
+    expect(await sound()).toMatchObject({ on: false, looping: false, loop: false });
     await horn.click();
     expect(await horns()).toBe(1);
     await toggle.click();

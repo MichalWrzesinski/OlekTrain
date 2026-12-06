@@ -36,7 +36,8 @@ export class SoundBoard {
       if (!Context) return;
       this.context = new Context();
     }
-    if (this.context.state === "suspended") void this.context.resume().catch(() => undefined);
+    // Also after WebKit's "interrupted" (a call, Siri, the app in the background).
+    if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
     this.loading ??= this.load(this.context);
   }
 
@@ -47,11 +48,14 @@ export class SoundBoard {
 
   set on(value: boolean) {
     this.enabled = value;
-    if (!value) {
-      for (const shot of this.shots.values()) shot.stop();
-      this.shots.clear();
-    }
+    if (!value) this.stopShots();
     this.syncLoop();
+  }
+
+  /** Cut any horn or greeting still playing (leaving Jedź). */
+  stopShots(): void {
+    for (const shot of this.shots.values()) shot.stop();
+    this.shots.clear();
   }
 
   /** The running-train loop: plays while `active` and sounds are on. */
@@ -90,6 +94,11 @@ export class SoundBoard {
     return [...this.history];
   }
 
+  /** What is actually audible, for browser tests: the context runs and the loop node plays. */
+  get audible(): { context: string; loop: boolean } {
+    return { context: this.context?.state ?? "none", loop: this.loop !== null };
+  }
+
   private async load(context: AudioContext): Promise<void> {
     await Promise.all(
       (Object.keys(FILES) as SoundName[]).map(async (name) => {
@@ -102,6 +111,9 @@ export class SoundBoard {
         }
       }),
     );
+    // A file that failed (say, a first offline run before precaching) is retried on the next
+    // gesture.
+    if (this.buffers.size < Object.keys(FILES).length) this.loading = null;
     this.syncLoop();
   }
 
@@ -117,7 +129,8 @@ export class SoundBoard {
   private start(name: SoundName, loop: boolean): AudioBufferSourceNode | null {
     const context = this.context;
     const buffer = this.buffers.get(name);
-    if (!context || !buffer) return null;
+    // A one-shot asked for before audio is allowed would otherwise play late, all at once.
+    if (!context || !buffer || (!loop && context.state !== "running")) return null;
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = loop;

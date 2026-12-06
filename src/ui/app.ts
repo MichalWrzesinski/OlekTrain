@@ -119,8 +119,10 @@ export function createApp(root: Document, random: () => number = Math.random): v
   const unlockSound = () => {
     sounds.unlock();
   };
-  root.addEventListener("pointerdown", unlockSound, { capture: true });
-  root.addEventListener("keydown", unlockSound, { capture: true });
+  // Touch counts as a gesture only on release in some browsers (iOS), so listen to both ends.
+  for (const type of ["pointerdown", "pointerup", "click", "keydown"]) {
+    root.addEventListener(type, unlockSound, { capture: true });
+  }
   let frame = 0;
   let lastTime = 0;
   let ambientTimer = 0;
@@ -572,6 +574,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     frame = 0;
     lastTime = 0;
     sounds.setLoop(false);
+    sounds.stopShots();
   }
 
   // ---- Horn (top right in Jedź): sounds and lights up briefly ----
@@ -941,7 +944,12 @@ export function createApp(root: Document, random: () => number = Math.random): v
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
         drawCalls: () => stage?.renderer.info.render.calls ?? 0,
-        sound: () => ({ on: sounds.on, looping: sounds.looping, played: [...sounds.played] }),
+        sound: () => ({
+          on: sounds.on,
+          looping: sounds.looping,
+          played: [...sounds.played],
+          ...sounds.audible,
+        }),
       }),
     });
   }

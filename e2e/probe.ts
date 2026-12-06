@@ -22,7 +22,8 @@ interface Probe {
   /** Draw calls of the last rendered frame. */
   drawCalls(): number;
   /** Sound effects: on/off, whether the train loop should be heard, one-shots played. */
-  sound(): { on: boolean; looping: boolean; played: string[] };
+  /** `context` and `loop` say what is really audible: the audio context state, a loop node playing. */
+  sound(): { on: boolean; looping: boolean; played: string[]; context: string; loop: boolean };
 }
 
 declare global {
