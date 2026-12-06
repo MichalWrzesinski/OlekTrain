@@ -56,7 +56,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,webp,wav,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,wav,webmanifest}"],
         globIgnores: ["**/*.map"],
         // Only Vite's content-hashed files skip revisioning; public/assets keeps stable names
         // (logo.webp, ikona.svg…) and must be revisioned by content.
