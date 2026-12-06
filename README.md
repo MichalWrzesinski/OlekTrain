@@ -1,6 +1,6 @@
 # OlekTrain
 
-A single-player toy railway sandbox in Polish: press **Start**, drive a train around a floating island, then rebuild the tracks, pick the locomotive and wagons, and decorate the island. One codebase ships to the web, as an installable PWA and as Tauri apps for Windows, macOS, Linux, iOS and Android.
+A single-player toy railway sandbox in Polish: press **Start**, drive a train around a floating island, then rebuild the tracks, pick the locomotive and wagons, and decorate the island. Play it at https://olektrain.gitpush.app and install it as a PWA (release 1.0.0). The same codebase is planned to ship as Tauri apps for Windows, macOS, Linux, iOS and Android after longer testing.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ Open the printed local URL. The service worker is active only in production buil
 
 ## Documentation
 
-- [Product overview](docs/product/overview.md) · [Design and prototype](docs/design/README.md)
+- [Product overview](docs/product/overview.md) · [Design](docs/design/README.md)
 - [Technical profile](docs/technical-profile.md) · [Architecture](docs/architecture.md)
 - [Progress](docs/progress.md) · [Critical paths](docs/qa/critical-paths.md)
 - Agent instructions: [AGENTS.md](AGENTS.md); standards: [docs/standards/](docs/standards/)

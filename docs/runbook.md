@@ -4,10 +4,9 @@
 
 | Environment | URL                                       | Deployed by                                                        | Contents                            |
 | ----------- | ----------------------------------------- | ------------------------------------------------------------------ | ----------------------------------- |
-| Staging     | https://olektrain.gitpush.app (`noindex`) | _Deploy staging_ workflow after CI succeeds on `main`, or manually | The `dist/` artifact of that CI run |
-| Production  | not decided                               | —                                                                  | —                                   |
+| Production  | https://olektrain.gitpush.app (`noindex`) | _Deploy staging_ workflow after CI succeeds on `main`, or manually | The `dist/` artifact of that CI run |
 
-Decision: [ADR 0001](decisions/0001-staging-hosting.md). The site is static: no processes, database, runtime secrets or backups on the server. The owner's VPS (Debian, nginx, certbot) is shared with other sites.
+Decisions: [ADR 0001](decisions/0001-staging-hosting.md), [ADR 0002](decisions/0002-pwa-first-production.md): since release 1.0.0 the former staging site is production, and there is no separate staging. The workflow, secrets, server paths and the `infra/staging/` files keep the name `staging`. The site still sends `noindex` (search engines skip it); dropping it is an owner change to the nginx file and the smoke test. The site is static: no processes, database, runtime secrets or backups on the server. The owner's VPS (Debian, nginx, certbot) is shared with other sites.
 
 ## One-time staging setup (owner, with sudo)
 
