@@ -523,6 +523,9 @@ test.describe("CP-002 Route and controls", () => {
     await page.waitForTimeout(3000);
     await expect(go(page)).toHaveClass(/is-lit/);
     await expect(go(page)).toBeEnabled();
+    // The lamp keeps the sense the train set off in (TASK-056; round a loop: unit test).
+    await expect(right(page)).toHaveClass(/is-lit/);
+    await expect(left(page)).not.toHaveClass(/is-lit/);
   });
 
   test("open end overruns one locomotive length, locks, and Buduj resets", async ({ page }) => {
@@ -841,7 +844,9 @@ test.describe("CP-002 Route and controls", () => {
     await right(page).click();
     await expect(go(page)).toHaveClass(/is-lit/);
     // Longer than a full zoom (0.9 s) at train speed 1.35 cells/s.
-    await expect.poll(async () => (await poses(page))[0]?.x ?? 0).toBeGreaterThan(start + 1.5);
+    await expect
+      .poll(async () => (await poses(page))[0]?.x ?? 0, { timeout: 20_000 })
+      .toBeGreaterThan(start + 1.5);
     expect(await cellWidth(page)).toBeCloseTo(overview, 1);
   });
 

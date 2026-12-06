@@ -164,8 +164,9 @@ export class DriveSession {
   }
 
   /**
-   * Arrow lamp. The lit lamp always shows the way the train heads on screen (TASK-049): the
-   * other lamp reverses it, the lit one keeps it; either starts the train at rest.
+   * Arrow lamp. The lit lamp is the sense of travel chosen when the train set off (owner change
+   * 2026-12-06, TASK-056): it stays lit round loops even when the train heads the other way on
+   * screen. The other lamp reverses the train, the lit one keeps it; either starts it at rest.
    */
   pressArrow(choice: ScreenDirection): void {
     if (this.locked) return;
@@ -176,7 +177,6 @@ export class DriveSession {
       this.direction = this.direction > 0 ? -1 : 1;
       this.trimTrail();
       this.choice = choice;
-      this.followHeading();
     }
     this.running = true;
   }
@@ -207,7 +207,6 @@ export class DriveSession {
       }
       this.trimTrail();
     }
-    this.followHeading();
   }
 
   /** Car poses, locomotive first, oriented in the direction of travel. */
@@ -291,8 +290,8 @@ export class DriveSession {
   }
 
   /**
-   * Light the lamp of the way the locomotive heads on screen. On steep track (more vertical
-   * than horizontal on screen) the lamp keeps its last way, so it never flickers there.
+   * Light the lamp of the way the locomotive heads on screen when it sets off. On steep track
+   * (more vertical than horizontal on screen) it keeps the lamp passed in (the last one lit).
    */
   private followHeading(): void {
     const [bx, by] = this.project(

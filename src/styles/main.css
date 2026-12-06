@@ -352,17 +352,26 @@ button {
   left: auto;
   right: 0;
 }
-#turnouts.options {
+/* Turnouts and scenery (TASK-056) open in two columns. */
+#turnouts.options,
+#scenery-options.options {
   grid-auto-flow: column;
   grid-template: repeat(4, var(--control)) / repeat(2, var(--control));
+}
+#scenery-options.options {
+  grid-template: repeat(3, var(--control)) / repeat(2, var(--control));
 }
 @media (max-height: 300px) and (orientation: landscape) {
   #palette .options {
     grid-template-columns: repeat(2, var(--control));
   }
-  #turnouts.options {
+  #turnouts.options,
+  #scenery-options.options {
     grid-auto-flow: row;
     grid-template: repeat(2, var(--control)) / repeat(4, var(--control));
+  }
+  #scenery-options.options {
+    grid-template: repeat(2, var(--control)) / repeat(3, var(--control));
   }
 }
 
