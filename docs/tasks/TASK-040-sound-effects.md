@@ -1,6 +1,6 @@
 # TASK-040 Sound effects
 
-Status: IN REVIEW · Priority: high · Iteration: 3 · Depends on: TASK-039
+Status: DONE · Priority: high · Iteration: 3 · Depends on: TASK-039
 
 ## Goal and scope
 
