@@ -17,7 +17,9 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The browser tests render WebGL in software; with 66 of them they take 12–19 min on a
+    # runner (TASK-055: main runs hit the old 20 min cap without a failing test).
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
