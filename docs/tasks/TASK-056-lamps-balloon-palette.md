@@ -19,7 +19,7 @@ Owner report (2026-12-06):
 ## Verification
 
 - Unit tests: the lamp keeps its sense round a loop and swaps only when pressed; the balloon keeps its overview route at rest and stays above ground at rest and in the close-up.
-- Browser tests: on a closed loop the lamp the train set off with stays lit once the train heads the other way on screen; existing direction and sky tests pass.
+- Browser tests: on a closed loop the lamp the train set off with stays lit; existing direction and sky tests pass. Going round the loop in the browser was too slow on software WebGL in CI, so the unit test covers it.
 - Manual check in the dev build: scenery list in two columns, the balloon high over the island after Buduj → Jedź.
 
 ## Report
