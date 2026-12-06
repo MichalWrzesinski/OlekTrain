@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [build, e2e]
-    if: always()
+    if: ${{ !cancelled() }}
     steps:
       - name: Build and browser tests passed
         env:
