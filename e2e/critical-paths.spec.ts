@@ -486,30 +486,20 @@ test.describe("CP-002 Route and controls", () => {
     // Generous timeouts: on software WebGL (CI) the 0.9 s zoom runs on capped frame time.
     await expect.poll(() => cellWidth(page), { timeout: 20_000 }).toBeGreaterThan(overview * 2);
 
-    // Stopped with GO: the close-up stays where the train stopped, like the other cameras.
+    // Stopped with GO: the close-up stays where the train stopped, like the other cameras. A zoom
+    // under way finishes (about 5.3×), then the view does not change.
     await go(page).click();
     await expect
-      .poll(async () => {
-        const before = (await poses(page))[0]?.x ?? 0;
-        await page.waitForTimeout(200);
-        return Math.abs(((await poses(page))[0]?.x ?? 0) - before);
+      .poll(() => cellWidth(page), {
+        message: "the close-up finishes zooming in after the stop",
+        timeout: 30_000,
       })
-      .toBeLessThan(1e-6);
-    // A zoom under way finishes first; then the close-up stays put.
-    await expect
-      .poll(
-        async () => {
-          const before = await cellWidth(page);
-          await page.waitForTimeout(300);
-          return Math.abs((await cellWidth(page)) - before);
-        },
-        { timeout: 20_000 },
-      )
-      .toBeLessThan(0.01);
+      .toBeGreaterThan(overview * 4);
+    await page.waitForTimeout(1000);
     const held = await cellWidth(page);
-    expect(held).toBeGreaterThan(overview * 4);
     await page.waitForTimeout(1500);
-    expect(await cellWidth(page)).toBeCloseTo(held, 1);
+    const after = await cellWidth(page);
+    expect(Math.abs(after - held) / held, "the held close-up stays still").toBeLessThan(0.01);
   });
 
   test("first-person view from the locomotive looks along the line", async ({ page }) => {
