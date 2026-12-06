@@ -1,6 +1,6 @@
 # TASK-053 Śledzenie holds its view when the train stops
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-052
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-052
 
 ## Goal and scope
 

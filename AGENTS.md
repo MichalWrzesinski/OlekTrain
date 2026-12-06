@@ -5,7 +5,7 @@ Single-player toy railway sandbox on a floating island: Three.js + TypeScript + 
 ## Standards and knowledge sources
 
 - Standards: [`docs/standards/`](docs/standards/) (suite 5.0.0, see `COPY.md`). Start with [core](docs/standards/core.md), [routing](docs/standards/routing.md), [workflow](docs/standards/workflow.md).
-- Product requirements (OT-01…OT-14, targets): [`docs/product/overview.md`](docs/product/overview.md)
+- Product requirements (OT-01…OT-15, targets): [`docs/product/overview.md`](docs/product/overview.md)
 - Design: [`docs/design/`](docs/design/) — visual language, asset originals and icon sources; the game itself is the UX and mechanics reference
 - Technical profile: [`docs/technical-profile.md`](docs/technical-profile.md); architecture: [`docs/architecture.md`](docs/architecture.md)
 - Tasks: `docs/tasks/` (open tasks only; done ones are removed after the release covering them); progress: [`docs/progress.md`](docs/progress.md); critical paths: [`docs/qa/critical-paths.md`](docs/qa/critical-paths.md)
