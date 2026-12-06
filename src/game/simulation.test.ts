@@ -66,30 +66,31 @@ describe("drive session", () => {
     expect((drive.poses()[0]?.y ?? 0) - y0).toBeLessThan(0);
   });
 
-  it("lights the lamp of the way the train heads on screen, round a loop too (TASK-049)", () => {
+  it("keeps the lamp of the sense it set off in, round a loop too (TASK-056)", () => {
     const drive = DriveSession.create(loopLayout(5, 2, 10, 6), { cars: 4, project: topDown });
     if (!drive) throw new Error("route expected");
+    expect(drive.lamps.selected).toBe(1);
     drive.pressGo();
-    // Run until the train has come round to the other side of the loop and heads left.
-    let seconds = 0;
-    while (drive.lamps.selected === 1 && seconds < 30) {
-      run(drive, 0.1);
-      seconds += 0.1;
-    }
-    expect(drive.lamps.selected).toBe(-1);
     const heading = () => {
       const a = drive.poses()[0];
       run(drive, 0.2);
       const b = drive.poses()[0];
       return Math.sign((b?.x ?? 0) - (a?.x ?? 0));
     };
+    // Run until the train has come round to the other side of the loop and heads left.
+    let seconds = 0;
+    while (heading() !== -1 && seconds < 30) seconds += 0.2;
+    // Well onto the far straight, so the whole consist runs left.
+    run(drive, 1.5);
     expect(heading()).toBe(-1);
-    // The lit lamp keeps the way; the other one always turns the train round.
-    drive.pressArrow(-1);
-    expect(heading()).toBe(-1);
-    drive.pressArrow(1);
     expect(drive.lamps.selected).toBe(1);
+    // The lit lamp keeps the sense; the other one turns the train round and stays lit.
+    drive.pressArrow(1);
+    expect(heading()).toBe(-1);
+    drive.pressArrow(-1);
+    expect(drive.lamps.selected).toBe(-1);
     expect(heading()).toBe(1);
+    expect(drive.lamps.selected).toBe(-1);
   });
 
   it("is frame-rate independent", () => {

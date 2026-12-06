@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { BOARD_COLUMNS, BOARD_ROWS, type Layout } from "../game/board";
 import { definition } from "../game/catalogue";
 import { CabCamera, type LocomotivePose } from "./cab-camera";
-import { FollowCamera } from "./follow-camera";
+import { FOLLOW, FollowCamera } from "./follow-camera";
 import { createGirl } from "./girl";
 import { createSnowman } from "./snowman";
 import type { AmbientKind, Season } from "../game/ambient";
@@ -399,7 +399,11 @@ export class Stage {
       share === null || this.cameraMode === "cab"
         ? null
         : this.cameraMode === "follow"
-          ? { kind: "low", locomotive }
+          ? {
+              kind: "low",
+              locomotive,
+              engagement: (1 - share) / (1 - FOLLOW.closeUp),
+            }
           : {
               kind: "carried",
               camera: this.driveCamera,

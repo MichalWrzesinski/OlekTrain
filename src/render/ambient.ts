@@ -453,6 +453,8 @@ export type SkyView =
       /** Śledzenie: the usual route, lowered over the row of the locomotive (board units). */
       readonly kind: "low";
       readonly locomotive: { readonly x: number; readonly y: number };
+      /** How far the camera has closed in, 0 (the overview framing) to 1 (the close-up). */
+      readonly engagement: number;
     };
 
 export interface AmbientStart {
@@ -474,6 +476,12 @@ export const SKY_DROP = 0.15;
  */
 export const LOW_HEIGHT = 0.85;
 export const LOW_BEHIND = 0.5;
+/**
+ * Lowest a sky event's underside may go above the island top (world units). Śledzenie at rest
+ * shows the overview framing, so the lowering grows with the zoom only (owner report
+ * 2026-12-06, TASK-056: the balloon's basket sank under the map after Buduj → Jedź).
+ */
+export const SKY_CLEARANCE = 0.35;
 
 /**
  * Sky events (everything but the butterflies) are laid out for the fixed Jedź overview (the
@@ -493,6 +501,8 @@ export class AmbientView {
   private view: SkyView | null = null;
   /** Śledzenie: the lift and shift of the current event's route, fixed once chosen. */
   private low: { up: number; back: number } | null = null;
+  /** How far the current event reaches below its centre, in its route's units. */
+  private reach = 0;
   private readonly local = new THREE.Vector3();
   private readonly matrix = new THREE.Matrix4();
   private readonly step = new THREE.Matrix4();
@@ -526,8 +536,9 @@ export class AmbientView {
         up: LOW_HEIGHT - running.object.position.y,
         back: view.locomotive.y - LOW_BEHIND - running.object.position.z,
       };
-      this.sky.matrix.makeTranslation(0, this.low.up, this.low.back);
-      this.sky.matrixWorldNeedsUpdate = true;
+      const share = Math.max(0, Math.min(1, view.engagement));
+      this.sky.matrix.makeTranslation(0, this.low.up * share, this.low.back * share);
+      this.keepClear(running.object);
       return;
     }
     // Another camera chooses the low route afresh when it comes back.
@@ -554,6 +565,18 @@ export class AmbientView {
       .multiply(this.step.makeScale(scale, scale, scale))
       .multiply(reference.matrixWorldInverse);
     this.sky.matrix.copy(this.matrix);
+    this.keepClear(running.object);
+  }
+
+  /** Lift the carrier, if need be, so the event's underside stays `SKY_CLEARANCE` up. */
+  private keepClear(object: THREE.Object3D): void {
+    const bottom = this.local
+      .copy(object.position)
+      .setY(object.position.y - this.reach * object.scale.y)
+      .applyMatrix4(this.sky.matrix);
+    if (bottom.y < SKY_CLEARANCE) {
+      this.sky.matrix.premultiply(this.step.makeTranslation(0, SKY_CLEARANCE - bottom.y, 0));
+    }
     this.sky.matrixWorldNeedsUpdate = true;
   }
 
@@ -591,8 +614,25 @@ export class AmbientView {
     this.current = running;
     this.low = null;
     this.elapsed = 0;
-    (kind === "butterflies" ? this.group : this.sky).add(running.object);
+    // Measured on its own, at unit scale, before it joins the carrier: its extent below its
+    // centre (events grow in and out by scale, so `keepClear` applies the scale of the moment).
+    const { object } = running;
+    const placed = [
+      object.position.clone(),
+      object.quaternion.clone(),
+      object.scale.clone(),
+    ] as const;
+    object.position.set(0, 0, 0);
+    object.quaternion.identity();
+    object.scale.setScalar(1);
+    object.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(object);
+    object.position.copy(placed[0]);
+    object.quaternion.copy(placed[1]);
+    object.scale.copy(placed[2]);
+    this.reach = box.isEmpty() ? 0 : Math.max(0, -box.min.y);
     running.update(0);
+    (kind === "butterflies" ? this.group : this.sky).add(running.object);
     this.carry();
   }
 

@@ -1,7 +1,14 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { soundStart } from "../game/ambient";
-import { AmbientView, LOW_BEHIND, LOW_HEIGHT, SKY_DROP, SKY_GROWTH } from "./ambient";
+import {
+  AmbientView,
+  LOW_BEHIND,
+  LOW_HEIGHT,
+  SKY_CLEARANCE,
+  SKY_DROP,
+  SKY_GROWTH,
+} from "./ambient";
 
 describe("fly-by crossing times (TASK-044)", () => {
   for (const kind of ["plane", "sleigh", "birds"] as const) {
@@ -77,7 +84,7 @@ describe("sky events follow the camera (TASK-054)", () => {
     still.start({ kind: "plane", cell: null });
     const low = new AmbientView(() => 0.5);
     low.start({ kind: "plane", cell: null });
-    low.setSkyView({ kind: "low", locomotive: { x: 4, y: 6 } });
+    low.setSkyView({ kind: "low", locomotive: { x: 4, y: 6 }, engagement: 1 });
     const world = (view: AmbientView) => {
       const at = view.position(new THREE.Vector3());
       if (!at) throw new Error("no flier");
@@ -87,12 +94,35 @@ describe("sky events follow the camera (TASK-054)", () => {
       still.update(0.5);
       low.update(0.5);
       // The train moving on does not drag the flier along.
-      low.setSkyView({ kind: "low", locomotive: { x: 4 + t, y: 6 + t / 3 } });
+      low.setSkyView({ kind: "low", locomotive: { x: 4 + t, y: 6 + t / 3 }, engagement: 1 });
       const before = world(still);
       const after = world(low);
       expect(after.x).toBeCloseTo(before.x, 5);
       expect(after.z).toBeCloseTo(6 - LOW_BEHIND, 5);
       expect(Math.abs(after.y - LOW_HEIGHT)).toBeLessThan(0.15);
+    }
+  });
+
+  it("Śledzenie at rest keeps the overview route; the balloon's basket stays above ground (TASK-056)", () => {
+    const lowest = (view: AmbientView) => {
+      view.group.updateMatrixWorld(true);
+      return new THREE.Box3().setFromObject(view.group).min.y;
+    };
+    const still = new AmbientView(() => 0.5);
+    still.start({ kind: "balloon", cell: null });
+    const rest = new AmbientView(() => 0.5);
+    rest.start({ kind: "balloon", cell: null });
+    rest.setSkyView({ kind: "low", locomotive: { x: 4, y: 6 }, engagement: 0 });
+    const close = new AmbientView(() => 0.5);
+    close.start({ kind: "balloon", cell: null });
+    close.setSkyView({ kind: "low", locomotive: { x: 4, y: 6 }, engagement: 1 });
+    for (let t = 0; t < 7; t += 0.5) {
+      for (const view of [still, rest, close]) view.update(0.5);
+      const a = still.position(new THREE.Vector3());
+      const b = rest.position(new THREE.Vector3());
+      expect(b?.distanceTo(a ?? new THREE.Vector3())).toBeCloseTo(0, 5);
+      expect(lowest(rest)).toBeGreaterThan(SKY_CLEARANCE - 1e-6);
+      expect(lowest(close)).toBeGreaterThan(SKY_CLEARANCE - 1e-6);
     }
   });
 

@@ -517,12 +517,30 @@ test.describe("CP-002 Route and controls", () => {
   }
 
   test("closed loop keeps running", async ({ page }) => {
+    // Going round to the far side of the loop takes long on software WebGL.
+    test.setTimeout(180_000);
     await startGame(page);
     await drive(page).click();
     await right(page).click();
     await page.waitForTimeout(3000);
     await expect(go(page)).toHaveClass(/is-lit/);
     await expect(go(page)).toBeEnabled();
+    // The lamp keeps the sense the train set off in, round the loop (TASK-056): wait until the
+    // locomotive heads left on screen, then the right lamp is still the lit one.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const probe = window.__olektrain;
+            const a = probe.poses()[0]?.x ?? 0;
+            await new Promise((done) => setTimeout(done, 250));
+            return (probe.poses()[0]?.x ?? 0) - a;
+          }),
+        { timeout: 120_000, intervals: [250] },
+      )
+      .toBeLessThan(-0.05);
+    await expect(right(page)).toHaveClass(/is-lit/);
+    await expect(left(page)).not.toHaveClass(/is-lit/);
   });
 
   test("open end overruns one locomotive length, locks, and Buduj resets", async ({ page }) => {

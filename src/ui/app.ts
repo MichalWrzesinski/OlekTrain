@@ -467,7 +467,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     const lamps = state.drive?.lamps;
     const running = Boolean(lamps?.running);
     const locked = Boolean(lamps?.locked);
-    // The lit lamp follows the way the train heads on screen (TASK-049); the next Jedź starts so.
+    // The lit lamp is the sense the train set off in (TASK-056); the next Jedź starts so.
     if (lamps) state.choice = lamps.selected;
     const key = `${Boolean(state.drive)}:${running}:${locked}:${state.choice}`;
     if (key === lampsKey) {
@@ -1009,7 +1009,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
       drawTrain();
       updateLamps();
       stage?.requestRender();
-      announce(state.choice < 0 ? "Jazda w lewo." : "Jazda w prawo.");
+      announce(state.choice < 0 ? "Jazda, lewa lampka." : "Jazda, prawa lampka.");
       startLoop();
     });
   }
