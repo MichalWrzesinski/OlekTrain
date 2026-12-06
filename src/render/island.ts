@@ -75,7 +75,7 @@ export function createIsland(): THREE.Group {
   const meadow = contour(MEADOW);
 
   // Golden sandstone cliff with a grey band, tapering into a hanging rock (the owner's island
-  // illustration). Lower layers are roughened deterministically.
+  // illustration, removed before 1.0.0; in git history at f805c64). Lower layers are roughened deterministically.
   const strata: { scale: number; depth: number; color: number; rough: number }[] = [
     { scale: 1, depth: 0.9, color: PALETTE.sandstone, rough: 0 },
     { scale: 0.985, depth: 1.1, color: 0xd39450, rough: 0.03 },
