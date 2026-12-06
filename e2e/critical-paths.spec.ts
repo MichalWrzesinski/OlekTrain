@@ -200,7 +200,7 @@ test.describe("CP-001 Start, edit and drive", () => {
     const second = await items(page);
     expect(second).not.toEqual(first);
 
-    // Not every map has turnouts (Serpentyny has none), but every one can be driven.
+    // Every map can be driven.
     await drive(page).click();
     await right(page).click();
     await expect(go(page)).toHaveClass(/is-lit/);
