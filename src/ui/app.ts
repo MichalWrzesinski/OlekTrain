@@ -978,6 +978,11 @@ export function createApp(root: Document, random: () => number = Math.random): v
   };
   document.addEventListener("visibilitychange", resume);
   portrait.addEventListener("change", resume);
+  // Reduced motion turned on while a held Śledzenie close-up shows: one frame brings back the
+  // whole board (the loop may be idle at rest).
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches && state.mode === "drive") startLoop();
+  });
 
   updateConsistSlots();
   updatePaletteState();
