@@ -435,8 +435,12 @@ describe("Losuj maps", () => {
     expect(both("straight")?.closed).toBe(true);
     expect(layout.items.filter((item) => item.defId === "station-v")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "pine")).toHaveLength(36);
-    expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);
-    expect(layout.items.filter((item) => item.defId === "leaf")).toHaveLength(6);
+    // Owner's picture of 2026-12-06: a sheep pen between the hairpins.
+    expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(4);
+    expect(layout.items.filter((item) => item.defId === "leaf")).toHaveLength(4);
+    expect(layout.items.filter((item) => item.defId === "pen")).toEqual([
+      expect.objectContaining({ x: 9, y: 0 }),
+    ]);
   });
 
   it("Dwie pętle joins two 8 × 8 loops by one link, as in the owner's sketch", () => {
@@ -456,6 +460,11 @@ describe("Losuj maps", () => {
     expect(link.map((port) => network.neighbour(port)?.name)).toEqual(["branch", "branch"]);
     expect(layout.items.filter((item) => item.defId === "station-h")).toHaveLength(2);
     expect(layout.items.filter((item) => item.defId === "house")).toHaveLength(6);
+    // Owner's picture of 2026-12-06: two sheep pens in the left loop.
+    expect(layout.items.filter((item) => item.defId === "pen").map(({ x, y }) => [x, y])).toEqual([
+      [2, 2],
+      [4, 2],
+    ]);
   });
 
   it("recognises an unchanged ready map, but not an edited one", () => {

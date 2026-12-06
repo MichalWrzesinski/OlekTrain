@@ -79,7 +79,7 @@ const PASSING_LOOPS: readonly Entry[] = [
 const without = (entries: readonly Entry[], drop: readonly Entry[]) =>
   entries.filter(([id, x, y]) => !drop.some(([d, dx, dy]) => d === id && dx === x && dy === y));
 
-/** A wooded square of trees inside each loop: oak, two pines across two rows, oak. */
+/** A wooded square of trees inside a loop: oak, two pines across two rows, oak. */
 const grove = (x: number): Entry[] => [
   ["leaf", x + 1, 3],
   ["leaf", x + 2, 3],
@@ -97,8 +97,8 @@ const grove = (x: number): Entry[] => [
 
 /**
  * Medium (owner's sketch, 2026-12-05): two 8 × 8 loops at the ends of the board joined by a
- * link between their inner sides, a station above the right loop and below the left one, a grove
- * in each loop, and houses and trees along the link.
+ * link between their inner sides, a station above the right loop and below the left one, sheep
+ * pens in the left loop and a grove in the right one, and houses and trees along the link.
  */
 const TWIN_LOOPS: readonly Entry[] = [
   ...without(loopEntries(0, 1, 8, 8), [["straight-v", 7, 5]]),
@@ -109,7 +109,16 @@ const TWIN_LOOPS: readonly Entry[] = [
   ["turnout-v-rm", 11, 5],
   ["station-h", 15, 0],
   ["station-h", 2, 9],
-  ...grove(2),
+  // Owner's picture of 2026-12-06 (TASK-054): two sheep pens and scattered oaks in the left
+  // loop instead of its grove.
+  ["pen", 2, 2],
+  ["pen", 4, 2],
+  ["leaf", 1, 5],
+  ["leaf", 3, 5],
+  ["leaf", 2, 6],
+  ["leaf", 4, 6],
+  ["leaf", 5, 6],
+  ["leaf", 3, 7],
   ...grove(14),
   // Owner's picture of 2026-12-05: houses and trees round the loops and along the link.
   ["pine", 2, 0],
@@ -217,22 +226,21 @@ const SERPENTINES: readonly Entry[] = [
       [13, 6],
     ] as const
   ).map(([x, y]): Entry => ["pine", x, y]),
-  // Owner's picture of 2026-12-05: houses in the upper corners and between the hairpins, oaks
-  // at the top, above the bottom straight and in the bottom corners.
+  // Owner's picture of 2026-12-05: houses in the upper corners, oaks above the bottom straight
+  // and in the bottom corners.
   ...(
     [
       [2, 2],
       [3, 2],
-      [9, 1],
-      [10, 1],
       [16, 2],
       [17, 2],
     ] as const
   ).map(([x, y]): Entry => ["house", x, y]),
+  // Owner's picture of 2026-12-06 (TASK-054): a sheep pen between the hairpins, where two houses
+  // and two oaks stood.
+  ["pen", 9, 0],
   ...(
     [
-      [9, 0],
-      [10, 0],
       [9, 8],
       [10, 8],
       [0, 9],
@@ -262,12 +270,14 @@ const LINKED_PASSING_LOOPS: readonly Entry[] = [
   ["straight-h1", 13, 6],
   ["station-h", 5, 1],
   ["station-h", 12, 8],
+  // Owner's picture of 2026-12-06 (TASK-054): two sheep pens beside the upper station.
+  ["pen", 9, 1],
+  ["pen", 11, 1],
   ...(
     [
       [19, 0],
       [0, 1],
       [8, 1],
-      [11, 1],
       [2, 2],
       [19, 2],
       [6, 4],

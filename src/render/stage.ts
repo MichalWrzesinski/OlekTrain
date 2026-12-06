@@ -8,7 +8,8 @@ import { createSnowman } from "./snowman";
 import type { AmbientKind, Season } from "../game/ambient";
 import { AmbientView, type AmbientStart } from "./ambient";
 import { createIsland, setIslandWinter } from "./island";
-import { createSceneryMeshes, disposeScenery, setSceneryWinter } from "./scenery";
+import { createSceneryMeshes, disposeScenery, flockOf, setSceneryWinter } from "./scenery";
+import type { SheepFlock } from "./sheep";
 import { createTrackMeshes } from "./tracks";
 import { TrainView } from "./train";
 import { basePixelRatio, drawnPixelRatio } from "./resolution";
@@ -92,6 +93,10 @@ export class Stage {
   private readonly ambient = new AmbientView();
   private seasonNow: Season = "summer";
   private ghost: THREE.Group | null = null;
+  /** The locomotive's board position on the last camera update (the low sky route, TASK-054). */
+  private locomotive: { x: number; y: number } | null = null;
+  /** The sheep of the board's pens, animated in Jedź (TASK-054). */
+  private flock: SheepFlock | null = null;
   private ghostKey = "";
   private readonly highlight = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -199,6 +204,8 @@ export class Stage {
     }
     this.follow.reset();
     this.cab.reset();
+    // A new session: the last locomotive position belongs to the old one.
+    this.locomotive = null;
     this.placeDriveCamera();
     this.requestRender();
   }
@@ -217,6 +224,16 @@ export class Stage {
 
   get season(): Season {
     return this.seasonNow;
+  }
+
+  /** Advance the sheep's gentle motion by `seconds`. */
+  animateSheep(seconds: number): void {
+    this.flock?.update(seconds);
+  }
+
+  /** Board positions of the sheep (for tests). */
+  get sheepPositions(): { x: number; y: number; heading: number }[] {
+    return this.flock?.positions ?? [];
   }
 
   /** Start an ambient event in Jedź (replaces any event still showing). */
@@ -315,6 +332,7 @@ export class Stage {
    * on its own (zooming or turning).
    */
   updateDriveCamera(seconds: number, locomotive: LocomotivePose | null, follow: boolean): boolean {
+    this.locomotive = locomotive ? { x: locomotive.x, y: locomotive.y } : null;
     const moving =
       this.cameraMode === "cab"
         ? this.cab.update(seconds, locomotive)
@@ -376,10 +394,18 @@ export class Stage {
       this.driveCamera.updateProjectionMatrix();
     }
     this.driveCamera.updateMatrixWorld();
+    const locomotive = this.locomotive ?? this.follow.view.target;
     this.ambient.setSkyView(
       share === null || this.cameraMode === "cab"
         ? null
-        : { camera: this.driveCamera, reference: this.referenceCamera, distance: share },
+        : this.cameraMode === "follow"
+          ? { kind: "low", locomotive }
+          : {
+              kind: "carried",
+              camera: this.driveCamera,
+              reference: this.referenceCamera,
+              distance: share,
+            },
     );
   }
 
@@ -398,6 +424,7 @@ export class Stage {
     this.trackBounds = trackBounds(layout);
     this.refitOverview();
     this.scenery = createSceneryMeshes(layout);
+    this.flock = flockOf(this.scenery);
     this.scene.add(this.tracks, this.scenery);
     this.requestRender();
   }

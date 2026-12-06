@@ -33,7 +33,7 @@ import {
 import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
 import { WeatherClock } from "../game/weather";
 import { PrecipitationLayer } from "../render/precipitation";
-import { GreetingGate } from "../game/greeting";
+import { GreetingGate, SHEEP_DISTANCE } from "../game/greeting";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
@@ -130,6 +130,8 @@ export function createApp(root: Document, random: () => number = Math.random): v
   // unlocks it (cheap once done).
   const sounds = new SoundBoard();
   const greeting = new GreetingGate();
+  // The sheep bleat as the train passes a pen, at most once every 4 s for all pens (TASK-054).
+  const bleat = new GreetingGate(SHEEP_DISTANCE);
   const unlockSound = () => {
     sounds.unlock();
   };
@@ -533,6 +535,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     drawTrain();
     stage.train.animateSmoke(seconds, state.drive.lamps.running);
     stage.animateFigure(seconds);
+    stage.animateSheep(seconds);
     animateAmbient(ambientSeconds);
     handleEvents();
     updateLamps();
@@ -583,6 +586,14 @@ export function createApp(root: Document, random: () => number = Math.random): v
         ? Math.hypot(locomotive.x - girl.x - 0.5, locomotive.y - girl.y - 0.5)
         : null;
     if (greeting.update(seconds, distance, running)) sounds.play("greeting");
+    const pens = state.layout.items.filter((item) => item.defId === "pen");
+    const toPen =
+      locomotive && pens.length
+        ? Math.min(
+            ...pens.map((pen) => Math.hypot(locomotive.x - pen.x - 1, locomotive.y - pen.y - 1)),
+          )
+        : null;
+    if (bleat.update(seconds, toPen, running)) sounds.play("sheep");
   }
 
   /** Start the next random event when due and advance the one showing. */
@@ -744,6 +755,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.weather = null;
     precipitation.clear();
     greeting.reset();
+    bleat.reset();
     game.dataset.view = mode;
     // Only the button for the other mode is shown.
     for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
@@ -1078,6 +1090,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         ghost: () => stage?.ghostItem ?? null,
         ambient: () => stage?.ambientActive ?? null,
         ambientClient: () => stage?.ambientClient ?? null,
+        sheep: () => stage?.sheepPositions ?? [],
         weather: () => ({
           kind: state.weather?.kind ?? null,
           intensity: state.weather?.intensity ?? 0,

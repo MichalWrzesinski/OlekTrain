@@ -73,7 +73,7 @@ test.describe("CP-001 Start, edit and drive", () => {
     // The recordings are served with the game and decode as audio.
     const served = await page.evaluate(() =>
       Promise.all(
-        ["train", "hej-oli", "klakson", "plane", "sleigh", "birds"].map(async (name) => {
+        ["train", "hej-oli", "klakson", "plane", "sleigh", "birds", "sheep"].map(async (name) => {
           const response = await fetch(`assets/sounds/${name}.wav`);
           const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(
             await response.arrayBuffer(),
@@ -82,7 +82,7 @@ test.describe("CP-001 Start, edit and drive", () => {
         }),
       ),
     );
-    expect(served).toEqual([true, true, true, true, true, true]);
+    expect(served).toEqual([true, true, true, true, true, true, true]);
     // Start gives a ready map, a closed route, so the train runs until stopped.
     await drive(page).click();
     expect((await sound()).looping).toBe(false);
@@ -350,6 +350,33 @@ test.describe("CP-001 Start, edit and drive", () => {
       );
     }
     expect(await page.evaluate(() => window.__olektrain.free(6, 4))).toBe(true);
+  });
+
+  test("the sheep move in their pen and bleat once as the train passes (TASK-054)", async ({
+    page,
+  }) => {
+    test.setTimeout(test.info().timeout * 2);
+    await startGame(page);
+    await buildLine(page, [2, 4, 6, 8, 10, 12, 14]);
+    await choose(page, "Drzewa i dworce", "Zagroda z owcami");
+    await clickCell(page, 6, 2);
+    await drive(page).click();
+    const sheep = () => page.evaluate(() => window.__olektrain.sheep());
+    const before = await sheep();
+    expect(before).toHaveLength(5);
+    const bleats = async () =>
+      (await page.evaluate(() => window.__olektrain.sound())).played.filter(
+        (name) => name === "sheep",
+      ).length;
+    await right(page).click();
+    await expect.poll(bleats, { timeout: 30_000 }).toBe(1);
+    // Gently: they turn and shuffle, but stay in the pen (centre 7, 3).
+    const after = await sheep();
+    expect(after.some((s, i) => Math.abs(s.heading - (before[i]?.heading ?? 0)) > 1e-3)).toBe(true);
+    for (const s of after) {
+      expect(Math.abs(s.x - 7)).toBeLessThan(0.7);
+      expect(Math.abs(s.y - 3)).toBeLessThan(0.7);
+    }
   });
 
   test("the season chosen in Buduj shows in both modes, and random events appear", async ({
@@ -661,33 +688,32 @@ test.describe("CP-002 Route and controls", () => {
     await drive(page).click();
     const size = page.viewportSize();
     if (!size) throw new Error("no viewport");
-    const onScreen = async () => {
-      const at = await page.evaluate(() => window.__olektrain.ambientClient());
-      return Boolean(
-        at && at.visible && at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height,
-      );
-    };
     for (const mode of ["Cała mapa", "Śledzenie"]) {
       await choose(page, "Kamera", mode);
       if (mode === "Śledzenie") await right(page).click();
-      await page.evaluate(() => {
-        window.__olektrain.showAmbient("plane");
-      });
-      await expect.poll(onScreen, { timeout: 20_000 }).toBe(true);
-      // Its pass crosses the middle of the screen: the nearest it came, sampled while it flies.
-      let nearest = Infinity;
-      await expect
-        .poll(
-          async () => {
-            const at = await page.evaluate(() => window.__olektrain.ambientClient());
-            if (at) nearest = Math.min(nearest, Math.abs(at.x - size.width / 2));
-            return at === null || nearest < size.width * 0.15;
-          },
-          { timeout: 40_000 },
-        )
-        .toBe(true);
-      expect(nearest).toBeLessThan(size.width * 0.15);
-      if (mode === "Śledzenie") await go(page).click();
+      // Watch the whole pass frame by frame in the page: a fast pass through the close-up takes
+      // only a couple of seconds, too short for polling from the test.
+      const pass = await page.evaluate(
+        async ({ width, height }) => {
+          window.__olektrain.showAmbient("plane");
+          let frames = 0;
+          let nearest = Infinity;
+          const started = performance.now();
+          while (window.__olektrain.ambient() === "plane" && performance.now() - started < 40_000) {
+            await new Promise(requestAnimationFrame);
+            const at = window.__olektrain.ambientClient();
+            if (at?.visible && at.x > 0 && at.x < width && at.y > 0 && at.y < height) {
+              frames++;
+              nearest = Math.min(nearest, Math.abs(at.x - width / 2));
+            }
+          }
+          return { frames, nearest };
+        },
+        { width: size.width, height: size.height },
+      );
+      expect(pass.frames, `the plane shows in ${mode}`).toBeGreaterThan(0);
+      // In Cała mapa it crosses slowly through the middle of the screen.
+      if (mode === "Cała mapa") expect(pass.nearest).toBeLessThan(size.width * 0.15);
     }
   });
 

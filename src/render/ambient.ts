@@ -440,12 +440,20 @@ function disposeTree(object: THREE.Object3D): void {
 }
 
 /** The camera the sky events follow (see `AmbientView.setSkyView`). */
-export interface SkyView {
-  readonly camera: THREE.PerspectiveCamera;
-  readonly reference: THREE.PerspectiveCamera;
-  /** The camera's distance from its aim as a share of the overview's. */
-  readonly distance: number;
-}
+export type SkyView =
+  | {
+      /** Cała mapa: carried with the camera. */
+      readonly kind: "carried";
+      readonly camera: THREE.PerspectiveCamera;
+      readonly reference: THREE.PerspectiveCamera;
+      /** The camera's distance from its aim as a share of the overview's. */
+      readonly distance: number;
+    }
+  | {
+      /** Śledzenie: the usual route, lowered over the row of the locomotive (board units). */
+      readonly kind: "low";
+      readonly locomotive: { readonly x: number; readonly y: number };
+    };
 
 export interface AmbientStart {
   readonly kind: AmbientKind;
@@ -458,14 +466,23 @@ export const SKY_NEARNESS = 0.6;
 /** Sky events away from the overview are this much larger, and this share of the screen lower. */
 export const SKY_GROWTH = 1.6;
 export const SKY_DROP = 0.15;
+/**
+ * Śledzenie: the flier keeps its route across the board but flies this high and this far behind
+ * the locomotive's row when it starts (or when the camera changes to Śledzenie), so it passes
+ * through the close-up, at least in part, without moving with the train (owner change
+ * 2026-12-06: carried along it looked artificial).
+ */
+export const LOW_HEIGHT = 0.85;
+export const LOW_BEHIND = 0.5;
 
 /**
  * Sky events (everything but the butterflies) are laid out for the fixed Jedź overview (the
  * reference camera), where they cross the upper part of the screen. Closer or steeper cameras
- * would leave them above the view (owner report 2026-12-06, TASK-054), so a carrier carries them
- * along with the camera: each frame the flier keeps its overview position on screen and its
- * overview size, at `SKY_NEARNESS` of the camera's distance, so it passes in front of the
- * island, above the rails. The cab view, which shows them already, keeps them where they are.
+ * would leave them above the view (owner report 2026-12-06, TASK-054). In Cała mapa a carrier
+ * carries them along with the camera: each frame the flier keeps its overview position on
+ * screen, at `SKY_NEARNESS` of the camera's distance, so it passes in front of the island. In
+ * Śledzenie the route stays fixed on the board but is lowered over the locomotive's row
+ * (`LOW_HEIGHT`, `LOW_BEHIND`). The cab view, which shows them already, keeps them as they are.
  */
 export class AmbientView {
   readonly group = new THREE.Group();
@@ -474,6 +491,8 @@ export class AmbientView {
   private current: Running | null = null;
   private elapsed = 0;
   private view: SkyView | null = null;
+  /** Śledzenie: the lift and shift of the current event's route, fixed once chosen. */
+  private low: { up: number; back: number } | null = null;
   private readonly local = new THREE.Vector3();
   private readonly matrix = new THREE.Matrix4();
   private readonly step = new THREE.Matrix4();
@@ -497,10 +516,22 @@ export class AmbientView {
     const view = this.view;
     const running = this.current;
     if (!view || !running || running.object.parent !== this.sky) {
+      this.low = null;
       this.sky.matrix.identity();
       this.sky.matrixWorldNeedsUpdate = true;
       return;
     }
+    if (view.kind === "low") {
+      this.low ??= {
+        up: LOW_HEIGHT - running.object.position.y,
+        back: view.locomotive.y - LOW_BEHIND - running.object.position.z,
+      };
+      this.sky.matrix.makeTranslation(0, this.low.up, this.low.back);
+      this.sky.matrixWorldNeedsUpdate = true;
+      return;
+    }
+    // Another camera chooses the low route afresh when it comes back.
+    this.low = null;
     const { camera, reference, distance } = view;
     const half = (fov: number) => Math.tan(THREE.MathUtils.degToRad(fov / 2));
     const nearness = SKY_NEARNESS * distance;
@@ -558,6 +589,7 @@ export class AmbientView {
     else if (cell) running = butterflies(cell, r);
     if (!running) return;
     this.current = running;
+    this.low = null;
     this.elapsed = 0;
     (kind === "butterflies" ? this.group : this.sky).add(running.object);
     running.update(0);

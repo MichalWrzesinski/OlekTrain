@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { soundStart } from "../game/ambient";
-import { AmbientView, SKY_DROP, SKY_GROWTH } from "./ambient";
+import { AmbientView, LOW_BEHIND, LOW_HEIGHT, SKY_DROP, SKY_GROWTH } from "./ambient";
 
 describe("fly-by crossing times (TASK-044)", () => {
   for (const kind of ["plane", "sleigh", "birds"] as const) {
@@ -49,15 +49,15 @@ describe("sky events follow the camera (TASK-054)", () => {
   };
 
   for (const [name, current, share] of [
-    ["Śledzenie close-up", camera(59.7, 36.54, [4, 3], 11.21 * 0.189), 0.189],
     ["Cała mapa", camera(30, 45, [10, 6], 18), 18 / 11.21],
+    ["Cała mapa on an iPhone", camera(30, 45, [10, 5], 15), 15 / 11.21],
   ] as const) {
     it(`a plane crosses the ${name} where it crosses the overview, larger and lower`, () => {
       const still = new AmbientView(() => 0.5);
       still.start({ kind: "plane", cell: null });
       const carried = new AmbientView(() => 0.5);
       carried.start({ kind: "plane", cell: null });
-      carried.setSkyView({ camera: current, reference, distance: share });
+      carried.setSkyView({ kind: "carried", camera: current, reference, distance: share });
       for (let t = 0; t < 7; t += 0.5) {
         still.update(0.5);
         carried.update(0.5);
@@ -71,6 +71,30 @@ describe("sky events follow the camera (TASK-054)", () => {
       }
     });
   }
+
+  it("Śledzenie: the route stays on the board, lowered over the locomotive's row", () => {
+    const still = new AmbientView(() => 0.5);
+    still.start({ kind: "plane", cell: null });
+    const low = new AmbientView(() => 0.5);
+    low.start({ kind: "plane", cell: null });
+    low.setSkyView({ kind: "low", locomotive: { x: 4, y: 6 } });
+    const world = (view: AmbientView) => {
+      const at = view.position(new THREE.Vector3());
+      if (!at) throw new Error("no flier");
+      return at;
+    };
+    for (let t = 0; t < 7; t += 0.5) {
+      still.update(0.5);
+      low.update(0.5);
+      // The train moving on does not drag the flier along.
+      low.setSkyView({ kind: "low", locomotive: { x: 4 + t, y: 6 + t / 3 } });
+      const before = world(still);
+      const after = world(low);
+      expect(after.x).toBeCloseTo(before.x, 5);
+      expect(after.z).toBeCloseTo(6 - LOW_BEHIND, 5);
+      expect(Math.abs(after.y - LOW_HEIGHT)).toBeLessThan(0.15);
+    }
+  });
 
   it("leaves the sky where it is without a camera to follow (the cab)", () => {
     const view = new AmbientView(() => 0.5);
