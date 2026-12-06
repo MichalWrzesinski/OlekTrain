@@ -24,6 +24,7 @@ import {
 } from "../game/catalogue";
 import { AmbientDirector, butterflyCell, type Season } from "../game/ambient";
 import { chooseFigureCell, chooseSnowmanCell, type Cell } from "../game/figure";
+import { GreetingGate } from "../game/greeting";
 import { RANDOM_MAPS, chooseMap, readyMapIndex } from "../game/presets";
 import { requestLandscape } from "../platform/orientation";
 import { setupPwa } from "../platform/pwa";
@@ -38,6 +39,7 @@ import {
   vehicleIcon,
 } from "./icons";
 import { loadLayout, saveLayout } from "../platform/saved-layout";
+import { SoundBoard } from "../platform/sound";
 import { closeSlots, createSlot, type Slot } from "./slots";
 
 interface AppState {
@@ -46,7 +48,7 @@ interface AppState {
   mode: ViewMode;
   lastMap: number | null;
   cameraMode: CameraMode;
-  /** Sound effects on (for the app run); nothing plays sound yet. */
+  /** Sound effects on (for the app run). */
   sound: boolean;
   /** Chosen in Buduj and shown in both modes; not stored between runs. */
   season: Season;
@@ -110,6 +112,15 @@ export function createApp(root: Document, random: () => number = Math.random): v
     drive: null,
   };
   let stage: Stage | null = null;
+  // Sound effects (TASK-040): browsers allow audio only after a gesture, so every press or key
+  // unlocks it (cheap once done).
+  const sounds = new SoundBoard();
+  const greeting = new GreetingGate();
+  const unlockSound = () => {
+    sounds.unlock();
+  };
+  root.addEventListener("pointerdown", unlockSound, { capture: true });
+  root.addEventListener("keydown", unlockSound, { capture: true });
   let frame = 0;
   let lastTime = 0;
   let ambientTimer = 0;
@@ -464,6 +475,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     frame = 0;
     if (!state.drive || !stage || paused()) {
       lastTime = 0;
+      sounds.setLoop(false);
       return;
     }
     // Long gaps (stalls, resume) are capped for both the simulation and the smoke.
@@ -481,6 +493,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     handleEvents();
     updateLamps();
     const running = state.drive.lamps.running;
+    playSounds(seconds, running);
     const wasEngaged = stage.cameraEngaged;
     // Reduced motion keeps the overview in Śledzenie; Z lokomotywy is the player's explicit choice.
     if (wasEngaged && reducedMotion.matches && state.cameraMode === "follow") {
@@ -516,6 +529,18 @@ export function createApp(root: Document, random: () => number = Math.random): v
     }
   }
 
+  /** The running loop follows the train; the girl calls out once as it comes near her. */
+  function playSounds(seconds: number, running: boolean) {
+    sounds.setLoop(running);
+    const locomotive = state.drive?.poses()[0];
+    const girl = stage?.figureVisible ? state.figure : null;
+    const distance =
+      locomotive && girl
+        ? Math.hypot(locomotive.x - girl.x - 0.5, locomotive.y - girl.y - 0.5)
+        : null;
+    if (greeting.update(seconds, distance, running)) sounds.play("greeting");
+  }
+
   /** Start the next random event when due and advance the one showing. */
   function animateAmbient(seconds: number) {
     if (!stage || !state.drive) return;
@@ -546,11 +571,13 @@ export function createApp(root: Document, random: () => number = Math.random): v
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
+    sounds.setLoop(false);
   }
 
-  // ---- Horn (top right in Jedź): lights up briefly; the sound comes in a later iteration ----
+  // ---- Horn (top right in Jedź): sounds and lights up briefly ----
   let hornTimer = 0;
   hornButton.addEventListener("click", () => {
+    sounds.play("horn");
     window.clearTimeout(hornTimer);
     hornButton.classList.add("is-lit");
     hornTimer = window.setTimeout(() => {
@@ -607,6 +634,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
     state.mode = mode;
     state.drive = null;
     state.ambient = null;
+    greeting.reset();
     game.dataset.view = mode;
     // Only the button for the other mode is shown.
     for (const button of modeButtons) button.hidden = button.dataset.mode === mode;
@@ -775,7 +803,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   updateCameraSlot();
 
   // ---- Sound on/off next to the camera slot (owner request 2026-12-05) ----
-  // A plain toggle with no options. Nothing plays sound yet; effects will read `state.sound`.
+  // A plain toggle with no options; it turns every sound effect on or off.
   const soundButton = root.createElement("button");
   soundButton.type = "button";
   soundButton.id = "sound";
@@ -791,6 +819,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
   soundButton.addEventListener("click", () => {
     closeSlots();
     state.sound = !state.sound;
+    sounds.on = state.sound;
     updateSoundButton();
     announce(state.sound ? "Dźwięk włączony." : "Dźwięk wyłączony.");
   });
@@ -912,6 +941,7 @@ export function createApp(root: Document, random: () => number = Math.random): v
         free: (x: number, y: number) => !occupantAt(state.layout, x, y),
         toClient: (x: number, y: number) => stage?.toClient(x, y) ?? null,
         drawCalls: () => stage?.renderer.info.render.calls ?? 0,
+        sound: () => ({ on: sounds.on, looping: sounds.looping, played: [...sounds.played] }),
       }),
     });
   }
