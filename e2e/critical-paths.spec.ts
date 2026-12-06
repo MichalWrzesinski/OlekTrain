@@ -539,7 +539,7 @@ test.describe("CP-002 Route and controls", () => {
     await expect(camera).toBeHidden();
   });
 
-  test("Cała mapa shows the whole board a little closer; the slot shows a camera until the train moves (TASK-050)", async ({
+  test("Cała mapa fits the tracks to the screen; the slot shows a camera until the train moves (TASK-050, TASK-052)", async ({
     page,
   }) => {
     test.setTimeout(test.info().timeout * 2);
@@ -559,10 +559,24 @@ test.describe("CP-002 Route and controls", () => {
     await choose(page, "Kamera", "Cała mapa");
     await expect(camera).toHaveAccessibleName("Kamera · Cała mapa");
     await expect(camera).toHaveAttribute("data-icon", "overview");
-    // About 10% closer than the overview (0.9 of its distance), and it stays put while driving.
-    await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 1.05);
+    // The tracks fill the screen (far closer than the whole-board overview), both ends of the
+    // line stay in view, and the camera stays put while driving.
+    await expect.poll(() => cellWidth(page)).toBeGreaterThan(overview * 1.5);
     const close = await cellWidth(page);
-    expect(close).toBeLessThan(overview * 1.2);
+    const [first, last] = await page.evaluate(() => [
+      window.__olektrain.cellCenter(2, 4),
+      window.__olektrain.cellCenter(15, 4),
+    ]);
+    const size = page.viewportSize();
+    if (!first || !last || !size) throw new Error("not laid out");
+    for (const end of [first, last]) {
+      expect(end.x).toBeGreaterThan(0);
+      expect(end.x).toBeLessThan(size.width);
+      expect(end.y).toBeGreaterThan(0);
+      expect(end.y).toBeLessThan(size.height);
+    }
+    // Spans most of the screen width: no wide margin left round the tracks.
+    expect(last.x - first.x).toBeGreaterThan(size.width * 0.6);
     const start = (await poses(page))[0]?.x ?? 0;
     await right(page).click();
     await expect
