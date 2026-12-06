@@ -615,6 +615,11 @@ test.describe("CP-002 Route and controls", () => {
     const orange = "rgb(245, 165, 58)";
     await expect(turnLeft).toHaveCSS("color", orange);
     await expect(left(page)).toHaveCSS("color", orange);
+    // The Y arrows (TASK-041): the button's own way in the symbol colour, the other way muted,
+    // on the dark lens and on the lit one.
+    await expect(turnLeft.locator(".route-off")).toHaveCSS("color", "rgb(140, 123, 100)");
+    await expect(turnRight).toHaveCSS("color", "rgb(51, 33, 13)");
+    await expect(turnRight.locator(".route-off")).toHaveCSS("color", "rgb(138, 90, 34)");
     // GO keeps its own pale symbol.
     await expect(go(page)).toHaveCSS("color", "rgb(236, 255, 244)");
     await right(page).click();

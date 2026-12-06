@@ -45,5 +45,6 @@ Plan for the first release (brief sequence). Task files in `docs/tasks/` hold st
 | 4aj. Track symbols on the turnout buttons                                          | TASK-037 | Done                                                                      |
 | 4ak. The owner's three ready maps                                                  | TASK-038 | Done                                                                      |
 | 4al. Middle junction on Serpentyny                                                 | TASK-039 | Done                                                                      |
-| 4am. Sound effects: train loop, greeting, horn, sound button                       | TASK-040 | In review                                                                 |
+| 4am. Sound effects: train loop, greeting, horn, sound button                       | TASK-040 | Done                                                                      |
+| 4an. Y-arrow symbols on the turnout buttons                                        | TASK-041 | In review                                                                 |
 | 5. Versioned candidate, staging verification across the matrix, release evidence   | planned  | Needs owner decisions: hosting, bundle IDs, signing, store accounts       |
