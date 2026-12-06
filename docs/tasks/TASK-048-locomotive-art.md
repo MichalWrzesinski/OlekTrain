@@ -1,6 +1,6 @@
 # TASK-048 Locomotive art: coupling rod on crank pins, left cab glass
 
-Status: IN REVIEW · Priority: medium · Iteration: 4 · Depends on: TASK-045
+Status: DONE · Priority: medium · Iteration: 4 · Depends on: TASK-045
 
 ## Goal and scope
 
