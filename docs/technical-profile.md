@@ -74,6 +74,14 @@ Scenery draw calls, measured 2026-12-05 for TASK-022 with `main` at 1b793dd as t
 
 Frame time is capped by vsync on this Mac, so the gain shows as idle main-thread time, which a weaker phone needs to hold 60 fps. On software WebGL (SwiftShader, as on CI) both builds take about 117 ms per frame, because fill rate limits them, not draw calls. `e2e/performance.spec.ts` keeps a 200-item board under 150 draw calls in both modes.
 
+Smoothness on large Retina screens (TASK-047, 2026-12-06): Safari on an M1 MacBook Pro stuttered slightly while iPhones and iPads ran smoothly. The scene was already light: about 100 draw calls and no shadow maps. The cost that grows with a Mac's screen is fill rate, because the canvas drew every pixel at 2× with MSAA. A full-screen 16" window at 2× is about 7.7 million pixels, against about 3 million on a 2048 × 1536 canvas. Changes:
+
+- **Pixel budget** (`src/render/resolution.ts`): the canvas draws at the device ratio, at most 2×, and at most 4.2 million device pixels. A 1728 × 1000 window at 2× therefore draws at about 1.56×. It never goes below 1× unless the screen itself does. The budget applies to computers (fine pointer) only; touch phones and tablets, which ran smoothly, keep their full ratio up to 2×. The DOM interface is not affected and stays sharp.
+- **Frame governor** (`FrameGovernor`): while the Jedź loop runs, if more than 30% of 1.5 s of frames miss the device's steady interval (longer than 1.5× the fastest quarter and over 20 ms), the ratio steps down by 15%. It goes no lower than 0.6 of the start and never below 1×, and never steps back up during the app run, so the picture does not pump. Stalls over 0.25 s are ignored, and a steadily throttled device (Low Power Mode at 30 fps, a 30 Hz display) is left alone. A change of screen pixel ratio (moving the window between displays) resizes the canvas. `window.__olektrain.pixelRatio()` reports the ratio in use. A local check with uneven frames forced at 1728 × 1000 and 2× brought it from 1.56× to 1.13×.
+- **Less garbage and DOM work per frame**: smoke puffs reuse the materials of finished puffs instead of creating and disposing one per puff. The driving lamps write to the DOM only when their state changes, as the turnout buttons already did.
+
+Not measured on the MacBook itself: Playwright here has no WebKit. The owner checks it on the device.
+
 ## Quality checks
 
 `npm run check` = Prettier check, ESLint (typescript-eslint strict type-checked), `tsc --noEmit`, Vitest, production build. `npm run test:e2e` runs Playwright against the production build (desktop 1440 × 810 and Pixel 7 landscape). CI job `check` runs both and archives `dist/`. GitHub runners have no GPU (software WebGL), so Playwright allows 90 s per test on CI; local runs keep 30 s. Browser tests read state through `window.__olektrain`, a frozen read-only probe that exists only when the URL contains `?e2e`.

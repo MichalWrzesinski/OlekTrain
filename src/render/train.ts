@@ -132,6 +132,8 @@ export class TrainView {
   private key = "";
   private types: readonly VehicleId[] = [];
   private emission = 0;
+  /** Materials of finished puffs, reused for new ones instead of made and dropped each time. */
+  private readonly spare: THREE.SpriteMaterial[] = [];
 
   constructor(private readonly random: () => number = Math.random) {
     // Fixed shapes, so the look does not depend on the session's random source.
@@ -186,8 +188,7 @@ export class TrainView {
       if (!puff) continue;
       puff.age += seconds;
       if (puff.age >= puff.life) {
-        this.smoke.remove(puff.sprite);
-        puff.sprite.material.dispose();
+        this.retire(puff);
         this.puffs.splice(i, 1);
         continue;
       }
@@ -202,21 +203,16 @@ export class TrainView {
   private emit(origin: THREE.Vector3, style: SmokeStyle) {
     if (this.puffs.length >= MAX_PUFFS) {
       const oldest = this.puffs.shift();
-      if (oldest) {
-        this.smoke.remove(oldest.sprite);
-        oldest.sprite.material.dispose();
-      }
+      if (oldest) this.retire(oldest);
     }
     const r = this.random;
-    const material = new THREE.SpriteMaterial({
-      map: this.textures[Math.floor(r() * this.textures.length)] ?? null,
-      color: style.color,
-      transparent: true,
-      depthWrite: false,
-      opacity: 1,
-      // A slight tilt so consecutive puffs do not look stamped.
-      rotation: (r() - 0.5) * 0.4,
-    });
+    const material =
+      this.spare.pop() ?? new THREE.SpriteMaterial({ transparent: true, depthWrite: false });
+    material.map = this.textures[Math.floor(r() * this.textures.length)] ?? null;
+    material.color.set(style.color);
+    material.opacity = 1;
+    // A slight tilt so consecutive puffs do not look stamped.
+    material.rotation = (r() - 0.5) * 0.4;
     const sprite = new THREE.Sprite(material);
     // Anchor the bottom of the puff on the emitter, so it rises out of the chimney.
     sprite.center.set(0.5, PUFF_BASE);
@@ -236,12 +232,15 @@ export class TrainView {
   }
 
   resetSmoke(): void {
-    for (const puff of this.puffs) {
-      this.smoke.remove(puff.sprite);
-      puff.sprite.material.dispose();
-    }
+    for (const puff of this.puffs) this.retire(puff);
     this.puffs.length = 0;
     this.emission = 0;
+  }
+
+  /** Take a puff off the scene and keep its material for the next one. */
+  private retire(puff: Puff): void {
+    this.smoke.remove(puff.sprite);
+    this.spare.push(puff.sprite.material);
   }
 
   hide(): void {
